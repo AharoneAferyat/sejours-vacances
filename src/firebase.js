@@ -79,6 +79,14 @@ export async function refreshAccount() {
   try { await user.reload(); if (auth.currentUser.emailVerified !== before) await auth.currentUser.getIdToken(true) } catch {}
 }
 
+// Ce que Google (ou l'inscription par e-mail) nous apprend sur le compte
+export const accountInfo = u => ({
+  photo: u.photoURL || null,
+  provider: u.providerData.some(p => p.providerId === 'google.com') ? 'google' : 'email',
+  accountCreatedAt: Date.parse(u.metadata.creationTime) || null,
+  lastLoginAt: Date.parse(u.metadata.lastSignInTime) || null,
+})
+
 export const usesPassword = () => !!auth.currentUser?.providerData.some(p => p.providerId === 'password')
 
 // Supprime le compte, ses séjours, et le retire des séjours des autres
@@ -88,11 +96,7 @@ export const deleteAccount = password => attempt(async () => {
   else await reauthenticateWithPopup(user, new GoogleAuthProvider())
   const mine = await getDocs(query(collection(db, 'trips'), where('memberUids', 'array-contains', user.uid)))
   for (const t of mine.docs) {
-    if (t.data().ownerUid === user.uid) await deleteTripCloud(t.id, user.uid)
-    else {
-      await updateDoc(t.ref, { voyageurs: (t.data().voyageurs || []).map(v => v.uid === user.uid ? { id: v.id, name: v.name } : v) })
-      await leaveTrip(t.id, user.uid)
-    }
+    await forgetPerson(t, user.uid)
   }
   await deleteDoc(userRef(user.uid))
   await deleteUser(user)
@@ -109,7 +113,7 @@ export const saveUser = (uid, changes) => setDoc(userRef(uid), { ...changes, upd
 // ─── SÉJOURS (un document chacun, partagé entre ses membres) ───────────────
 
 // Ces champs ont leurs propres actions, ou restent propres à chaque appareil
-const NOT_CONTENT = new Set(['id', 'ownerUid', 'memberUids', 'invitedEmails', 'joinCode', 'activeVoyageurId', 'createdAt', 'updatedAt'])
+const NOT_CONTENT = new Set(['id', 'ownerUid', 'memberUids', 'invitedEmails', 'invitedDays', 'joinCode', 'activeVoyageurId', 'createdAt', 'updatedAt'])
 export function tripContent(trip) {
   return Object.fromEntries(Object.entries(trip || {}).filter(([k, v]) => !NOT_CONTENT.has(k) && v !== undefined))
 }
@@ -152,6 +156,23 @@ export async function deleteTripCloud(tripId, uid) {
   await deleteDoc(tripRef(tripId))
 }
 
+const deleteLinks = async (tripId, uid) => {
+  const links = await getDocs(query(collection(db, 'invites'), where('ownerUid', '==', uid)))
+  for (const d of links.docs) if (d.data().tripId === tripId) await deleteDoc(d.ref)
+}
+
+// Une personne supprime son compte : le séjour continue pour les autres.
+// Si elle l'organisait, le premier arrivé parmi les autres devient l'organisateur.
+async function forgetPerson(snap, uid) {
+  const trip = snap.data()
+  const others = trip.memberUids.filter(m => m !== uid)
+  if (!others.length) return deleteTripCloud(snap.id, uid)
+  await updateDoc(snap.ref, { voyageurs: (trip.voyageurs || []).map(v => (v.uid === uid ? { id: v.id, name: v.name, ...(v.days && { days: v.days }) } : v)) })
+  if (trip.ownerUid !== uid) return leaveTrip(snap.id, uid)
+  await deleteLinks(snap.id, uid)
+  await updateDoc(snap.ref, { ownerUid: others[0], memberUids: arrayRemove(uid), updatedAt: Date.now() })
+}
+
 export const leaveTrip = (tripId, uid) => updateDoc(tripRef(tripId), { memberUids: arrayRemove(uid), updatedAt: Date.now() })
 
 // Anciennes données (tous les séjours dans le document de l'utilisateur) : un document par séjour.
@@ -171,7 +192,11 @@ export async function migrateOldTrips(uid, email, old) {
     const invitedEmails = [...new Set(trip.voyageurs.slice(1).map(v => cleanEmail(v.email)).filter(e => e && e !== cleanEmail(email)))].slice(0, 50)
     const exists = (await getDoc(tripRef(id))).exists()
     if (!exists) await createTrip(uid, { ...trip, id, invitedEmails })
-    for (const [i, p] of photos.entries()) if (p.data) await setDoc(doc(db, 'trips', id, 'photos', `old_${i}`), p)
+    // Une reprise interrompue recommence ici sans renvoyer les photos déjà rangées
+    for (const [i, p] of photos.entries()) {
+      const ref = doc(db, 'trips', id, 'photos', `old_${i}`)
+      if (p.data && !(await getDoc(ref)).exists()) await setDoc(ref, p)
+    }
   }
   const activeTripId = old.activeTripId ? `${old.activeTripId}_${uid.slice(0, 8)}` : null
   await saveUser(uid, { migratedAt: Date.now(), activeTripId })
@@ -188,7 +213,13 @@ export const removePhoto = (tripId, photoId) => deleteDoc(doc(db, 'trips', tripI
 // ─── INVITATIONS ───────────────────────────────────────────────────────────
 
 // Par e-mail : l'invitation apparaît dans le compte de la personne
-export const inviteEmail = (tripId, email) => updateDoc(tripRef(tripId), { invitedEmails: arrayUnion(cleanEmail(email)), updatedAt: Date.now() })
+// `days` : dates de présence, ou null pour tout le séjour
+export const inviteEmail = (tripId, email, days = null) => runTransaction(db, async tx => {
+  const e = cleanEmail(email)
+  const others = ((await tx.get(tripRef(tripId))).data().invitedDays || []).filter(i => i.email !== e)
+  tx.update(tripRef(tripId), { invitedEmails: arrayUnion(e), invitedDays: days ? [...others, { email: e, days }] : others, updatedAt: Date.now() })
+})
+export const invitedDaysOf = (trip, email) => trip.invitedDays?.find(i => i.email === cleanEmail(email))?.days || null
 export const uninviteEmail = (tripId, email) => updateDoc(tripRef(tripId), { invitedEmails: arrayRemove(cleanEmail(email)), updatedAt: Date.now() })
 export const removeMember = (tripId, uid) => leaveTrip(tripId, uid)
 
@@ -199,22 +230,22 @@ export function subscribeToInvitations(email, cb) {
 export const declineInvitation = (tripId, email) => uninviteEmail(tripId, email)
 
 // Relie le nouveau membre à son voyageur (même e-mail), ou l'ajoute à la liste
-function addMyself(tripId, me) {
+function addMyself(tripId, me, days = null) {
   return runTransaction(db, async tx => {
     const snap = await tx.get(tripRef(tripId))
     const list = snap.data().voyageurs || []
     if (list.some(v => v.uid === me.uid)) return
     const mine = list.findIndex(v => !v.uid && v.email && cleanEmail(v.email) === cleanEmail(me.email))
     const voyageurs = mine >= 0
-      ? list.map((v, i) => (i === mine ? { ...v, uid: me.uid } : v))
-      : [...list, { id: 'v_' + Date.now(), name: me.name, email: me.email, uid: me.uid }]
+      ? list.map((v, i) => (i === mine ? { ...v, uid: me.uid, ...(days && { days }) } : v))
+      : [...list, { id: 'v_' + Date.now(), name: me.name, email: me.email, uid: me.uid, ...(days && { days }) }]
     tx.update(tripRef(tripId), { voyageurs, updatedAt: Date.now() })
   })
 }
 
 export async function acceptInvitation(trip, me) {
   await updateDoc(tripRef(trip.id), { memberUids: arrayUnion(me.uid), invitedEmails: arrayRemove(cleanEmail(me.email)), updatedAt: Date.now() })
-  await addMyself(trip.id, me)
+  await addMyself(trip.id, me, invitedDaysOf(trip, me.email))
 }
 
 // Par lien, code ou QR code
@@ -223,6 +254,7 @@ export async function generateShareCode(uid, tripId, tripName = '', options = {}
   const code = 'SHR-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), n => letters[n % 32]).join('')
   await setDoc(doc(db, 'invites', code), {
     ownerUid: uid, tripId, tripName, createdAt: Date.now(), usedCount: 0,
+    days: options.days || null,                                           // null = tout le séjour
     maxUses: options.maxUses || null,                                     // null = illimité
     expiresAt: options.expiresIn ? Date.now() + options.expiresIn : null, // null = jamais
   })
@@ -245,7 +277,7 @@ export async function joinWithShareCode(invite, me) {
   batch.update(tripRef(invite.tripId), { memberUids: arrayUnion(me.uid), joinCode: invite.code, updatedAt: Date.now() })
   batch.update(doc(db, 'invites', invite.code), { usedCount: increment(1) })
   await batch.commit()
-  await addMyself(invite.tripId, me)
+  await addMyself(invite.tripId, me, invite.days)
 }
 
 export async function getShareLinks(uid, tripId) {
@@ -263,8 +295,9 @@ export async function getAllUsersWithTrips() {
     return users.docs.map(d => {
       const u = d.data()
       return {
-        uid: d.id, email: u.email || null, name: u.name || null, joinedAt: u.createdAt || null, updatedAt: u.updatedAt || 0,
-        trips: all.filter(t => t.ownerUid === d.id), waitingMigration: !!u.trips?.length && !u.migratedAt,
+        uid: d.id, email: u.email || null, name: u.name || null, photo: u.photo || null, provider: u.provider || null,
+        joinedAt: u.createdAt || null, lastLoginAt: u.lastLoginAt || null, updatedAt: u.updatedAt || 0,
+        trips: all.filter(t => t.ownerUid === d.id), oldTrips: u.migratedAt ? [] : u.trips || [],
       }
     }).sort((a, b) => b.updatedAt - a.updatedAt)
   } catch (e) { console.warn('Administration :', e.code); return [] }
@@ -277,8 +310,8 @@ export async function adminLoadUserData(uid) {
 export const adminDeleteTrip = (uid, tripId) => deleteTripCloud(tripId, uid)
 
 export async function adminDeleteUser(uid) {
-  const { trips } = await adminLoadUserData(uid)
-  for (const t of trips) await deleteTripCloud(t.id, uid)
+  const mine = await getDocs(query(collection(db, 'trips'), where('memberUids', 'array-contains', uid)))
+  for (const t of mine.docs) await forgetPerson(t, uid)
   await deleteDoc(userRef(uid))
 }
 

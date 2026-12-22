@@ -1,15 +1,12 @@
-import { useState } from 'react'
-import Budget from './Budget'
 
 function fmt(n) {
   return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0)
 }
 
-export default function GlobalBudget({ trips, onClose, isOwner, activeVoyageurId, onUpdateTrip, inline = false }) {
-  const [selectedTrip, setSelectedTrip] = useState(null)
+export default function GlobalBudget({ trips, onClose, onOpen, inline = false }) {
 
   const tripStats = trips.map(t => {
-    const expenses = t.expenses || []
+    const expenses = (t.expenses || []).filter(e => !e.settled)
     const total = expenses.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0)
     const budget = t.budget || 0
     const pct = budget > 0 ? Math.round(total / budget * 100) : null
@@ -19,42 +16,9 @@ export default function GlobalBudget({ trips, onClose, isOwner, activeVoyageurId
   const grandTotal = tripStats.reduce((s, t) => s + t.total, 0)
   const grandBudget = tripStats.reduce((s, t) => s + t.budget, 0)
 
-  // If a trip is selected, show its full budget
-  if (selectedTrip) {
-    const ts = tripStats.find(t => t.trip.id === selectedTrip)
-    if (!ts) return null
-    const t = ts.trip
-    return (
-      <div className={inline ? '' : 'modal-overlay'} onClick={e => !inline && e.target === e.currentTarget && onClose()}>
-        <div className={inline ? '' : 'modal'} style={inline ? {} : { maxWidth: 520 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', marginBottom: '1rem' }}>
-            <button className="btn" style={{ fontSize: '.8rem', padding: '4px 10px' }} onClick={() => setSelectedTrip(null)}>
-              ← Retour
-            </button>
-            <div>
-              <div style={{ fontWeight: 600 }}>{t.name}</div>
-              <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>Budget détaillé</div>
-            </div>
-          </div>
-          <Budget
-            trip={t}
-            voyageurs={t.voyageurs || []}
-            isGuest={!isOwner}
-            activeVoyageurId={activeVoyageurId}
-            onUpdate={(changes) => onUpdateTrip && onUpdateTrip(t.id, changes)}
-          />
-          <div className="modal-actions" style={{ marginTop: '1rem' }}>
-            {!inline && <button className="btn btn-primary" onClick={onClose}>Fermer</button>}
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className={inline ? '' : 'modal-overlay'} onClick={e => !inline && e.target === e.currentTarget && onClose()}>
       <div className={inline ? '' : 'modal'} style={inline ? {} : { maxWidth: 480 }}>
-        <h2>💰 Budget global</h2>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.5rem', marginBottom: '1rem' }}>
           <div style={{ background: 'var(--gray-light)', borderRadius: 'var(--radius)', padding: '.75rem .9rem' }}>
@@ -68,13 +32,13 @@ export default function GlobalBudget({ trips, onClose, isOwner, activeVoyageurId
         </div>
 
         <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.5rem' }}>
-          Par séjour — cliquez pour le détail
+          Clique sur un séjour pour voir le détail
         </div>
 
         {tripStats.map(({ trip, total, budget, pct }) => {
           const barColor = pct === null ? '#1c5f98' : pct >= 100 ? '#E24B4A' : pct >= 80 ? '#EF9F27' : '#1c5f98'
           return (
-            <div key={trip.id} onClick={() => setSelectedTrip(trip.id)}
+            <div key={trip.id} onClick={() => onOpen(trip.id)}
               style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '.8rem 1rem', marginBottom: '.5rem', cursor: 'pointer', transition: 'border-color .15s' }}
               onMouseOver={e => e.currentTarget.style.borderColor = 'var(--green)'}
               onMouseOut={e => e.currentTarget.style.borderColor = 'var(--border)'}

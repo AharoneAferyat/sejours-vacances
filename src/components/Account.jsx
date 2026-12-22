@@ -7,7 +7,8 @@ export default function Account({ user, invitations, trips, onAccepted, onSignOu
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const mine = trips.filter(t => t.ownerUid === user.uid)
+  const shared = trips.filter(t => t.memberUids?.length > 1)
+  const alone = trips.filter(t => !shared.includes(t))
 
   const remove = async e => {
     e.preventDefault()
@@ -18,7 +19,6 @@ export default function Account({ user, invitations, trips, onAccepted, onSignOu
 
   return (
     <div className="q9-compte">
-      <h2 className="q9-titre">Mon compte</h2>
       <div className="info-card">
         <h3>{user.name || 'Voyageur'}</h3>
         <p>{user.email}</p>
@@ -32,7 +32,9 @@ export default function Account({ user, invitations, trips, onAccepted, onSignOu
       </div>
       <div className="info-card">
         <h3>Supprimer mon compte</h3>
-        <p>Ton compte et {mine.length > 1 ? `les ${mine.length} séjours que tu organises` : mine.length ? 'le séjour que tu organises' : 'tes données'} seront effacés pour toujours, y compris pour tes invités. Tu quitteras aussi les séjours de tes amis.</p>
+        <p>Ton compte et tes réglages seront effacés pour toujours.</p>
+        {alone.length > 0 && <p>{alone.length > 1 ? 'Ces séjours, où tu es seul, seront supprimés' : 'Ce séjour, où tu es seul, sera supprimé'} : {alone.map(t => t.name).join(', ')}.</p>}
+        {shared.length > 0 && <p>{shared.length > 1 ? 'Ces séjours continuent' : 'Ce séjour continue'} pour tes amis : {shared.map(t => t.name).join(', ')}. Ton prénom y reste, sans ton e-mail. Si tu l'organises, un ami devient l'organisateur.</p>}
         {!closing ? <button className="btn btn-danger" onClick={() => setClosing(true)}>Supprimer mon compte</button> : (
           <form onSubmit={remove} className="form-group">
             {usesPassword() && <><label htmlFor="mdp-suppr">Ton mot de passe, pour confirmer</label>

@@ -121,17 +121,34 @@
 .q9-dialog input.q9-code { text-transform: uppercase; }
 .q9-dialog input { text-transform: none; font-weight: 500; }
 .q9-auth { display: grid; gap: 12px; }
-.q9-auth form { gap: 12px; }
+.q9-auth form { gap: 10px; }
 .q9-auth label { display: grid; gap: 4px; font-weight: 600; }
 .q9-auth label small { font-weight: 400; color: var(--gris); }
 .q9-auth .q9-lien { justify-self: center; }
-.q9-onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-right: 40px; padding: 4px; border-radius: 12px; background: var(--bleu); }
-.q9-onglets button { min-height: 44px; border: 0; border-radius: 9px; background: none; color: var(--encre); font-size: 16px; font-weight: 600; }
-.q9-onglets [aria-selected=true] { background: #fff; font-weight: 700; }
 .q9-google { gap: 10px; border-color: var(--encre); }
 .q9-ou { text-align: center; color: var(--gris); }
 .q9-mdp { position: relative; display: block; }
 .q9-mdp input { padding-right: 84px; }
 .q9-mdp button { position: absolute; right: 4px; top: 4px; bottom: 4px; padding: 0 12px; border: 0; border-radius: 9px; background: #fff; color: var(--encre); font-size: 15px; font-weight: 600; text-decoration: underline; }
 .q9-ok { color: #14507f; font-size: 16px; }
-.q9-intro strong { display: block; margin-right: 40px; font: 800 32px/1.05 var(--titre); }
+.q9-dialog:has(.q9-auth) { padding: 0; overflow: hidden auto; }
+.q9-dialog:has(.q9-auth) .q9-fermer { color: #fff; }
+.q9-auth { padding: 0 24px 24px; }
+.q9-auth-tete, .q9-bascule { max-width: none !important; }
+.q9-auth-tete { margin: 0 -24px 10px; padding: 24px 24px 42px; color: #fff; background: radial-gradient(circle at 28px 100%, #fff 17px, transparent 17.5px) 0 0 / 56px 100% repeat-x var(--encre); }
+.q9-auth-tete h2 { margin-right: 40px; font-size: 44px; line-height: 1; }
+.q9-auth-tete p { margin-top: 8px; line-height: 1.4; }
+.q9-auth-tete b { display: block; margin: 0 40px 6px 0; color: var(--jaune, #ffc552); font-size: 18px; line-height: 1.3; }
+.q9-bascule { display: grid; gap: 8px; margin: 6px -24px -24px; padding: 18px 24px 24px; background: #e2f0fa; text-align: center; font-weight: 600; }
+.q9-bascule .q9-btn { border-color: var(--encre); }
+.q9-acces { display: flex; align-items: center; gap: 18px; }
+.q9-acces .q9-btn { min-height: 44px; padding: 0 16px; font-size: 16px; }
+@media (max-width: 480px) {
+  .q9-top .q9-logo { font-size: 28px !important; }
+  .q9-acces { gap: 10px; }
+  .q9-acces .q9-lien, .q9-acces .q9-btn { font-size: 14px; white-space: nowrap; }
+  .q9-acces .q9-btn { padding: 0 10px; }
+  .q9-auth-tete { padding: 18px 24px 36px; }
+  .q9-auth-tete h2 { font-size: 38px; }
+}
+@media (max-width: 360px) { .q9-acces .q9-btn { display: none; } .q9-acces .q9-lien { font-size: 16px; } }

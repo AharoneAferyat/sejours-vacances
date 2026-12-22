@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { auth } from '../firebase'
 
 const GEMINI_URL = '/.netlify/functions/gemini'
@@ -220,11 +220,11 @@ function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, s
 
 // ── Composant principal ───────────────────────────────────────────────────────
 
-export default function AIRandoSearch({ trip, destination, days, targetDayId, onSelectActivity, onClose, inline = false }) {
+export default function AIRandoSearch({ trip, destination, days, targetDayId, onSelectActivity, onClose, demande = '', inline = false }) {
   const [mode, setMode] = useState('search') // 'search' | 'planning'
 
   // Mode recherche libre
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(demande)
   const [loading, setLoading] = useState(false)
   const [results, setResults] = useState(null)
   const [error, setError] = useState(null)
@@ -350,6 +350,10 @@ IMPORTANT: Le champ "type" détermine les liens. distanceKm et dplus uniquement 
     finally { setPlanLoading(false) }
   }
 
+  // Demande écrite sur l'écran « Séjour » : la recherche part toute seule
+  const lancee = useRef(false)
+  useEffect(() => { if (demande && !lancee.current) { lancee.current = true; search() } }, [])
+
   const getAlternative = async (dayId, dayLabel, currentTitle) => {
     setAltLoading(prev => ({ ...prev, [dayId]: true }))
     const acceptedTitles = Object.entries(planStatus)
@@ -394,9 +398,10 @@ Réponds UNIQUEMENT avec un objet JSON:
   return (
     <div className={inline ? undefined : 'modal-overlay'} onClick={e => !inline && e.target === e.currentTarget && onClose()}>
       <div className={inline ? 'q9-ia-page' : 'modal'} style={{ maxWidth: inline ? undefined : 600 }}>
-        <h2 className="q9-titre">Que faire à {destination || 'destination'} ?</h2>
-
-        <p className="q9-ia-aide">L'IA connaît ta destination et ce qui est déjà prévu. Tu as 30 demandes par jour.</p>
+        {!inline && <>
+          <h2 className="q9-titre">Que faire à {destination || 'destination'} ?</h2>
+          <p className="q9-ia-aide">L'IA connaît ta destination et ce qui est déjà prévu. Tu as 30 demandes par jour.</p>
+        </>}
 
         {/* Sélecteur de mode */}
         <div style={{ display: 'flex', gap: '.4rem', marginBottom: '1rem', background: 'var(--gray-light)', borderRadius: 10, padding: '3px' }}>

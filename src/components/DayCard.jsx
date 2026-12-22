@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { escapeHtml, safeUrl } from '../utils/safe'
 import { DIFFICULTY } from '../data/defaults'
-import { calcDayStats, formatDuration, formatDateShort, displayToISO } from '../utils'
+import { calcDayStats, formatDuration, displayToISO } from '../utils'
+import { jourMois, jourNumero, nombre } from '../utils/texte'
 import ActivityForm from './ActivityForm'
 
 // Convertit **gras** et _italique_ en HTML
@@ -66,23 +67,10 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
 
   return (
     <>
-      <div className="act-main" onClick={() => setOpen(o => !o)}>
-        <div className="act-main-icon" style={{ background: diff.color }}>
-          {act.emoji}
-        </div>
-        <div className="act-main-info">
-          <div className="act-main-title" style={act.done ? { textDecoration: 'line-through', color: 'var(--text-muted)' } : act.skipped ? { textDecoration: 'line-through', color: 'var(--text-muted)', opacity: .5 } : {}}>
-            {act.title}
-          </div>
-          {act.subtitle && <div className="act-main-sub">{act.subtitle}</div>}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-          {act.skipped && <span style={{ fontSize: '.8rem', padding: '1px 6px', borderRadius: 6, background: 'var(--amber-light)', color: 'var(--amber)', fontWeight: 600 }}>Non fait</span>}
-          {act.done && <span style={{ fontSize: '.8rem', padding: '1px 6px', borderRadius: 6, background: 'var(--green-light)', color: 'var(--green)', fontWeight: 600 }}>✅</span>}
-          <span className={`badge badge-${act.difficulty}`}>{diff.label}</span>
-          <span style={{ color: 'var(--text-muted)', fontSize: '.8rem' }}>{open ? '▴' : '▾'}</span>
-        </div>
-      </div>
+      <button className="q9-arret" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <b>{act.title}</b>
+        <small>{[act.skipped ? 'Non fait' : act.done && 'Fait', act.subtitle, diff.id !== 'facile' && diff.label].filter(Boolean).join(', ') || 'Voir le détail'}</small>
+      </button>
 
       {open && (
         <div className="act-detail">
@@ -141,7 +129,7 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
               {act.done ? '✅ Validée' : '○ Valider'}
             </button>
             <button className={`btn${act.skipped ? ' btn-skipped' : ''}`} onClick={() => onUpdate({ skipped: !act.skipped, done: false })} style={act.skipped ? { background: 'var(--amber-light)', color: 'var(--amber)', borderColor: 'var(--amber)' } : {}}>
-              {act.skipped ? '⏭ Non fait' : '⏭ Non fait'}
+              ⏭ Non fait
             </button>
             <button className="btn" onClick={() => setEditing(true)}>✏️ Modifier</button>
             <button className="btn" onClick={() => setMoving(true)}>📅 Déplacer</button>
@@ -170,93 +158,59 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
   )
 }
 
-export default function DayCard({ day, tripId, isToday, onValidateDay, onDeleteDay,
+// Une journée du planning = une grande section, avec les activités comme arrêts
+export default function DayCard({ day, couleur, isToday, absent, onValidateDay, onDeleteDay,
   onAddActivity, onUpdateActivity, onDeleteActivity, onMoveActivity, onValidateActivity, onAISearch, onReorderActivities }) {
   const [showForm, setShowForm] = useState(false)
   const [dragIdx, setDragIdx] = useState(null)
   const [dragOverIdx, setDragOverIdx] = useState(null)
 
   const stats = calcDayStats(day.activities)
-  const isVoyage = day.activities.some(a => a.type === 'voyage')
+  const total = [stats.totalKm > 0 && `${nombre(stats.totalKm)} km`, stats.totalDplus > 0 && `${stats.totalDplus} m de montée`, stats.totalMin > 0 && formatDuration(stats.totalMin)].filter(Boolean).join(', ')
+  const drop = () => {
+    if (dragIdx !== null && dragOverIdx !== null && dragIdx !== dragOverIdx) onReorderActivities?.(day.id, dragIdx, dragOverIdx)
+    setDragIdx(null); setDragOverIdx(null)
+  }
 
   return (
-    <>
-      <div className={`card${isToday ? ' today' : ''}`} style={isVoyage ? { borderLeft: '4px solid var(--blue)', background: 'linear-gradient(90deg, var(--blue-light) 0%, var(--card) 15%)' } : {}}>
-        <div className="card-header" style={{ cursor: 'default' }}>
-          <div className="card-icon" style={{ background: isVoyage ? 'var(--blue)' : 'var(--blue-light)', color: isVoyage ? '#fff' : 'inherit', fontSize: '.9rem' }}>
-            {isVoyage ? '🚄' : isToday ? '📍' : '📅'}
+    <section id={'day-' + day.id} className={`q9-journee ${couleur}`}>
+      <div className="q9-in q9-duo q9-haut q9-jour-duo">
+        <div>
+          {isToday && <span className="q9-aujourdhui">Aujourd'hui</span>}
+          <h2>{jourNumero(day.date)}</h2>
+          <p>{day.activities.length ? total || jourMois(day.date) : 'Rien de prévu pour le moment.'}</p>
+          {absent?.length > 0 && <p className="q9-absents">Sans {absent.join(', ')}</p>}
+          <div className="q9-actions">
+            <button className="q9-btn q9-jaune" onClick={() => setShowForm(true)}>Ajouter une activité</button>
+            <button className="q9-btn" onClick={() => onAISearch(day.id)}>Demander à l'IA</button>
           </div>
-          <div className="card-info">
-            <div className="card-title">
-              {isToday && <span style={{ color: 'var(--green-mid)' }}>▶ </span>}
-              {day.label}
-              {isVoyage && <span style={{ marginLeft: '.4rem', fontSize: '.8rem', fontWeight: 600, color: 'var(--blue)', background: 'var(--blue-light)', padding: '1px 7px', borderRadius: 12, verticalAlign: 'middle' }}>TRAJET</span>}
-            </div>
-            {(stats.totalKm > 0 || stats.totalMin > 0) && (
-              <div className="card-sub">
-                {stats.totalKm > 0 && `${stats.totalKm}km`}
-                {stats.totalDplus > 0 && ` · ${stats.totalDplus}m D+`}
-                {stats.totalMin > 0 && ` · ${formatDuration(stats.totalMin)}`}
-              </div>
-            )}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-            <div className={`check-circle${day.validated ? ' done' : ''}`}
-              onClick={onValidateDay} title="Valider la journée">
-              {day.validated ? '✓' : ''}
-            </div>
-            <button className="btn-icon"
-              onClick={() => confirm('Supprimer ce jour et toutes ses activités ?') && onDeleteDay()}
-              title="Supprimer le jour">🗑</button>
+          <div className="q9-discret">
+            {day.activities.length > 0 && <button className="q9-lien" aria-pressed={!!day.validated} onClick={onValidateDay}>{day.validated ? 'Journée faite ✓' : 'Marquer comme faite'}</button>}
+            <button className="q9-lien" onClick={() => confirm('Supprimer ce jour et toutes ses activités ?') && onDeleteDay()}>Supprimer le jour</button>
           </div>
         </div>
-
-        <div style={{ padding: '.15rem .9rem .8rem' }}>
-          {/* Activities list */}
-          {day.activities.map((act, actIdx) => (
-            <div key={act.id}
-              draggable
-              onDragStart={() => setDragIdx(actIdx)}
-              onDragOver={e => { e.preventDefault(); setDragOverIdx(actIdx) }}
-              onDragEnd={() => {
-                if (dragIdx !== null && dragOverIdx !== null && dragIdx !== dragOverIdx && onReorderActivities) {
-                  onReorderActivities(day.id, dragIdx, dragOverIdx)
-                }
-                setDragIdx(null); setDragOverIdx(null)
-              }}
-              onTouchStart={(e) => { setDragIdx(actIdx) }}
-              style={{ transition: 'transform .15s', transform: dragOverIdx === actIdx && dragIdx !== actIdx ? 'translateY(4px)' : 'none', opacity: dragIdx === actIdx ? .5 : 1, cursor: 'grab', position: 'relative' }}
-            >
-              {dragIdx !== null && dragOverIdx === actIdx && dragIdx !== actIdx && (
-                <div style={{ position: 'absolute', top: -2, left: 0, right: 0, height: 3, background: 'var(--green)', borderRadius: 2 }} />
-              )}
-            <ActivityDetail
-              act={act}
-              onUpdate={(updated) => onUpdateActivity(day.id, act.id, updated)}
-              onDelete={() => onDeleteActivity(day.id, act.id)}
-              onMove={(date) => onMoveActivity(day.id, act.id, date)}
-              onValidate={() => onValidateActivity(day.id, act.id)}
-            />
-            </div>
-          ))}
-
-          {/* Add activity button */}
-          <div style={{ display: 'flex', gap: '.4rem', marginTop: '.4rem' }}>
-            <button className="btn" style={{ flex: 1, justifyContent: 'center', borderStyle: 'dashed' }}
-              onClick={() => setShowForm(true)}>＋ Ajouter une activité</button>
-            <button className="btn" style={{ fontSize: '.8rem', whiteSpace: 'nowrap' }}
-              onClick={() => onAISearch && onAISearch(day.id)}>🤖 IA</button>
-          </div>
-        </div>
+        {day.activities.length > 0 && (
+          <ul className="q9-arrets">
+            {day.activities.map((act, i) => (
+              <li key={act.id} draggable className={`${act.done || act.skipped ? 'fait' : ''}${dragOverIdx === i && dragIdx !== i ? ' ici' : ''}`}
+                onDragStart={() => setDragIdx(i)} onDragOver={e => { e.preventDefault(); setDragOverIdx(i) }} onDragEnd={drop} style={{ opacity: dragIdx === i ? .5 : 1 }}>
+                <time>{act.startTime}</time>
+                <div>
+                  <ActivityDetail act={act}
+                    onUpdate={updated => onUpdateActivity(day.id, act.id, updated)}
+                    onDelete={() => onDeleteActivity(day.id, act.id)}
+                    onMove={date => onMoveActivity(day.id, act.id, date)}
+                    onValidate={() => onValidateActivity(day.id, act.id)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {showForm && (
-        <ActivityForm
-          title="Nouvelle activité"
-          onSave={(act) => { onAddActivity(day.id, act); setShowForm(false) }}
-          onClose={() => setShowForm(false)}
-        />
+        <ActivityForm title="Nouvelle activité" onSave={act => { onAddActivity(day.id, act); setShowForm(false) }} onClose={() => setShowForm(false)} />
       )}
-    </>
+    </section>
   )
 }

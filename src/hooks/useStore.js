@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { genId } from '../utils'
+import { genId, getTodayStr } from '../utils'
 import { merge3, same } from '../utils/merge'
 import {
-  onAuthChange, signOutUser, refreshAccount, loadUser, saveUser, migrateOldTrips,
+  onAuthChange, accountInfo, signOutUser, refreshAccount, loadUser, saveUser, migrateOldTrips,
   subscribeToTrips, createTrip, saveTrip, deleteTripCloud, leaveTrip, removeMember, inviteEmail, tripContent,
   subscribeToInvitations,
 } from '../firebase'
@@ -78,7 +78,7 @@ export function useStore() {
   useEffect(() => onAuthChange(u => {
     // Retenu pour ne pas montrer la page d'accueil publique aux habitués pendant la connexion
     try { u ? localStorage.setItem('q9_connecte', '1') : localStorage.removeItem('q9_connecte') } catch {}
-    setUser(u ? { uid: u.uid, email: u.email || '', name: u.displayName || '', emailVerified: u.emailVerified } : null)
+    setUser(u ? { uid: u.uid, email: u.email || '', name: u.displayName || '', emailVerified: u.emailVerified, ...accountInfo(u) } : null)
     setAuthLoading(false)
   }), [])
 
@@ -135,7 +135,7 @@ export function useStore() {
       const mine = await loadUser(uid)
       let activeTripId = mine?.activeTripId || null
       if (mine?.trips?.length && !mine.migratedAt) activeTripId = await migrateOldTrips(uid, user.email, mine)
-      await saveUser(uid, { email: user.email, name: user.name, ...(mine?.createdAt ? {} : { createdAt: Date.now() }) })
+      await saveUser(uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, lastLoginAt: user.lastLoginAt, ...(mine?.createdAt ? {} : { createdAt: user.accountCreatedAt || Date.now() }) })
       if (cancelled) return
       apply({ ...EMPTY, activeTripId, notes: mine?.notes || [] })
 
@@ -152,11 +152,11 @@ export function useStore() {
         const notSentYet = s.trips.filter(t => !received.current.has(t.id) && !docs.some(d => d.id === t.id))
         received.current = new Map(docs.map(d => [d.id, fixTrip(d)]))
         const trips = [...incoming, ...notSentYet].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''))
-        apply({ ...s, trips, activeTripId: trips.some(t => t.id === s.activeTripId) ? s.activeTripId : trips[0]?.id || null })
+        apply({ ...s, trips, activeTripId: trips.some(t => t.id === s.activeTripId) ? s.activeTripId : (trips.find(t => !t.archived && (t.endDate || '') >= getTodayStr()) || trips.at(-1))?.id || null })
         setDataLoaded(true)
-      }, e => { console.warn('Séjours :', e.code); setLoadError(true) })
+      }, e => { console.warn('Séjours :', e.code); setLoadError(e.code || 'inconnue') })
     }
-    start().catch(e => { console.warn('Chargement :', e.code || e); if (!cancelled) setLoadError(true) })
+    start().catch(e => { console.warn('Chargement :', e.code || e); if (!cancelled) setLoadError(e.code || 'inconnue') })
     return () => { cancelled = true; stop(); clearTimeout(timer.current) }
   }, [uid])
 
@@ -337,9 +337,9 @@ export function useStore() {
 
   // ─── VOYAGEURS ─────────────────────────────────────────────────────────────
   // Avec un e-mail, la personne reçoit aussi l'invitation dans son compte
-  const inviteToTrip = useCallback(async (tripId, email) => {
+  const inviteToTrip = useCallback(async (tripId, email, days) => {
     const e = email.trim().toLowerCase()
-    try { await inviteEmail(tripId, e); return true } catch (err) { console.warn('Invitation :', err.code); return false }
+    try { await inviteEmail(tripId, e, days); return true } catch (err) { console.warn('Invitation :', err.code); return false }
   }, [])
 
   const removeVoyageur = useCallback((tripId, vid) => {

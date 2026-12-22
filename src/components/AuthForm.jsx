@@ -1,8 +1,14 @@
 import { useState } from 'react'
 import { signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } from '../firebase'
 
+const TITRES = {
+  signup: ['Créer un compte', "C'est gratuit. Tu pourras préparer tes séjours et inviter tes amis."],
+  login: ['Se connecter', 'Retrouve tes séjours et tes invitations.'],
+  reset: ['Mot de passe oublié', 'Entre ton e-mail pour en choisir un nouveau.'],
+}
+
 // Créer un compte ou se connecter, avec un e-mail ou avec Google
-export default function AuthForm({ mode: first = 'signup', intro }) {
+export default function AuthForm({ mode: first = 'signup', invite }) {
   const [mode, setMode] = useState(first) // signup | login | reset
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [visible, setVisible] = useState(false)
@@ -30,17 +36,15 @@ export default function AuthForm({ mode: first = 'signup', intro }) {
 
   return (
     <div className="q9-auth">
-      {intro}
-      {mode === 'reset' ? <h2>Mot de passe oublié</h2> : (
-        <div className="q9-onglets" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === 'signup'} onClick={() => go('signup')}>Créer un compte</button>
-          <button type="button" role="tab" aria-selected={mode === 'login'} onClick={() => go('login')}>Se connecter</button>
-        </div>
-      )}
+      <header className="q9-auth-tete">
+        {invite && <b>{invite}</b>}
+        <h2>{TITRES[mode][0]}</h2>
+        <p>{TITRES[mode][1]}</p>
+      </header>
       {mode !== 'reset' && <>
         <button type="button" className="q9-btn q9-google" disabled={busy} onClick={() => run(signInWithGoogle)}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z" /><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.300 5.500-4.800 7.200l7.700 6C44.400 38 47 31.900 47 24.600z" /><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z" /><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z" /></svg>
-          Continuer avec Google
+          {mode === 'signup' ? "S'inscrire avec Google" : 'Se connecter avec Google'}
         </button>
         <p className="q9-ou">ou avec ton e-mail</p>
       </>}
@@ -61,6 +65,12 @@ export default function AuthForm({ mode: first = 'signup', intro }) {
       </form>
       {mode === 'login' && <button type="button" className="q9-lien" onClick={() => go('reset')}>Mot de passe oublié ?</button>}
       {mode === 'reset' && <button type="button" className="q9-lien" onClick={() => go('login')}>Retour à la connexion</button>}
+      {mode !== 'reset' && (
+        <p className="q9-bascule">
+          {mode === 'signup' ? 'Tu as déjà un compte ?' : 'Première fois sur Quai 9 ?'}
+          <button type="button" className="q9-btn" onClick={() => go(mode === 'signup' ? 'login' : 'signup')}>{mode === 'signup' ? 'Se connecter' : 'Créer un compte'}</button>
+        </p>
+      )}
     </div>
   )
 }

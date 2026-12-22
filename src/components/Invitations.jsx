@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { acceptInvitation, declineInvitation, resendVerification } from '../firebase'
+import { presenceText } from '../utils/presence'
+import { invitedDaysOf, acceptInvitation, declineInvitation, resendVerification } from '../firebase'
 
 const court = d => new Date(d + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 
@@ -12,11 +13,11 @@ export default function Invitations({ user, invitations, onAccepted }) {
     setBusy(null)
   }
   return invitations.map(t => {
-    const from = t.voyageurs?.[0]?.name
+    const from = (t.voyageurs?.find(v => v.uid && v.uid === t.ownerUid) || t.voyageurs?.[0])?.name
     return (
       <div key={t.id} className="q9-invitation">
         <p><strong>{t.name}</strong>
-          {from && from !== 'Moi' ? `${from} t'invite` : "Tu es invité"}{t.destination && t.destination !== t.name ? `, ${t.destination}` : ''}{t.startDate && `, du ${court(t.startDate)} au ${court(t.endDate)}`}</p>
+          {from && from !== 'Moi' ? `${from} t'invite` : "Tu es invité"}{t.destination && t.destination !== t.name ? `, ${t.destination}` : ''}{t.startDate && `, du ${court(t.startDate)} au ${court(t.endDate)}`}{invitedDaysOf(t, user.email) && `. Tu es attendu : ${presenceText(invitedDaysOf(t, user.email))}`}</p>
         <div className="q9-actions">
           <button className="q9-btn q9-jaune" disabled={busy === t.id} onClick={() => act(t, () => acceptInvitation(t, user), () => onAccepted?.(t.id))}>Monter à bord</button>
           <button className="q9-btn q9-vide" disabled={busy === t.id} onClick={() => confirm(`Refuser l'invitation à « ${t.name} » ?`) && act(t, () => declineInvitation(t.id, user.email))}>Refuser</button>

@@ -85,11 +85,11 @@ export default function Valise({ items, voyageurs, activeVoyageurId, suggestions
               <span style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>{catDone}/{catTotal}</span>
             </div>
             {catItems.map(item => (
-              <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '.4rem', padding: '.35rem .5rem', borderRadius: 8, background: item.done ? 'var(--green-light)' : 'transparent', marginBottom: 2 }}>
-                <button onClick={() => onToggle(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.85rem', padding: 0, lineHeight: 1 }}>
+              <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '.4rem', padding: '.1rem .5rem', borderRadius: 8, background: item.done ? 'var(--green-light)' : 'transparent', marginBottom: 2 }}>
+                <button onClick={() => onToggle(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.15rem', padding: '6px 4px', lineHeight: 1 }}>
                   {item.done ? '✅' : '⬜'}
                 </button>
-                <span style={{ flex: 1, fontSize: '.82rem', textDecoration: (item.done || item.consumed) ? 'line-through' : 'none', color: (item.done || item.consumed) ? 'var(--text-muted)' : 'var(--text)', opacity: item.consumed ? .5 : 1 }}>
+                <span style={{ flex: 1, fontSize: '.95rem', textDecoration: (item.done || item.consumed) ? 'line-through' : 'none', color: (item.done || item.consumed) ? 'var(--text-muted)' : 'var(--text)', opacity: item.consumed ? .5 : 1 }}>
                   {item.text}
                 </span>
                 {item.qty > 1 && <span style={{ fontSize: '.8rem', color: 'var(--text-muted)', background: 'var(--bg)', padding: '1px 6px', borderRadius: 4 }}>x{item.qty}</span>}
@@ -98,11 +98,11 @@ export default function Valise({ items, voyageurs, activeVoyageurId, suggestions
                 {item.consumed && <span style={{ fontSize: mob ? '.55rem' : '.58rem', padding: '1px 5px', borderRadius: 4, background: 'var(--green-light)', color: 'var(--green)', fontWeight: 600 }}>Consommé</span>}
                 {item.sharedWith && <span style={{ fontSize: '.8rem', padding: '1px 5px', borderRadius: 4, background: 'var(--blue-light)', color: 'var(--blue)' }}>{voyageurs.find(v => v.id === item.sharedWith)?.name || '?'} aussi</span>}
                 <div style={{ display: 'flex', gap: 2, flexShrink: 0, alignItems: 'center' }}>
-                  <button onClick={() => onUpdateQty(item.id, (item.qty || 1) + 1)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--text-muted)', padding: '2px' }}>＋</button>
-                  {(item.qty || 1) > 1 && <button onClick={() => onUpdateQty(item.id, Math.max(1, (item.qty || 1) - 1))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--text-muted)', padding: '2px' }}>−</button>}
-                  {onMoveToSac && <button onClick={() => { onMoveToSac(item); onRemove(item.id) }} title="Déplacer dans le sac" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--blue)', padding: '2px' }}>🎒→</button>}
-                  {item.consumable && onConsume && <button onClick={() => onConsume(item.id)} title="Consommer" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: item.consumed ? 'var(--green)' : 'var(--amber)', padding: '2px' }}>{item.consumed ? '✓' : '🔥'}</button>}
-                  <button onClick={() => onRemove(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--red)', padding: '2px' }}>✕</button>
+                  <button onClick={() => onUpdateQty(item.id, (item.qty || 1) + 1)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--text-muted)', padding: '8px 7px' }}>＋</button>
+                  {(item.qty || 1) > 1 && <button onClick={() => onUpdateQty(item.id, Math.max(1, (item.qty || 1) - 1))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--text-muted)', padding: '8px 7px' }}>−</button>}
+                  {onMoveToSac && <button onClick={() => { onMoveToSac(item); onRemove(item.id) }} title="Déplacer dans le sac" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--blue)', padding: '8px 7px' }}>🎒→</button>}
+                  {item.consumable && onConsume && <button onClick={() => onConsume(item.id)} title="Consommer" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: item.consumed ? 'var(--green)' : 'var(--amber)', padding: '8px 7px' }}>{item.consumed ? '✓' : '🔥'}</button>}
+                  <button onClick={() => onRemove(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--red)', padding: '8px 7px' }}>✕</button>
                 </div>
               </div>
             ))}
@@ -124,7 +124,7 @@ export default function Valise({ items, voyageurs, activeVoyageurId, suggestions
 
       {/* Add item */}
       <div style={{ display: 'flex', gap: '.35rem', marginTop: '.65rem', alignItems: mob ? 'stretch' : 'center', flexDirection: mob ? 'column' : 'row' }}>
-        <input value={newText} onChange={e => setNewText(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAdd()} placeholder="Ajouter un item..." style={{ flex: 1, border: '1px solid var(--border)', borderRadius: 8, padding: '7px 10px', fontSize: '.82rem', fontFamily: 'inherit', background: 'var(--card)' }} />
+        <input value={newText} onChange={e => setNewText(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAdd()} placeholder="Ajouter un objet" style={{ flex: 1, border: '1px solid var(--border)', borderRadius: 8, padding: '7px 10px', fontSize: '.82rem', fontFamily: 'inherit', background: 'var(--card)' }} />
         <select value={newCat} onChange={e => setNewCat(e.target.value)} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '7px 8px', fontSize: '.8rem', fontFamily: 'inherit', background: 'var(--card)', width: mob ? '100%' : 'auto' }}>
           {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.icon} {c.label}</option>)}
         </select>

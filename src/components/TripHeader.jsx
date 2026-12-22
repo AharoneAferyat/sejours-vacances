@@ -1,0 +1,181 @@
+import { useEffect, useState } from 'react'
+import Logo from './Logo'
+import Icon from './Icon'
+import Fenetre from './Fenetre'
+import ShareModal from './ShareModal'
+import { Paysage } from './Paysage'
+import Voie, { TrainDuPont } from './Voie'
+import { couleurs } from '../utils/ciel'
+import { useVisitPhotos } from '../utils/photos'
+import { photoDest, tripPhoto } from '../utils/tripPhoto'
+import { getTodayStr, calcDayStats, formatDuration } from '../utils'
+import { cap, ecart, enLettres, euros, jourCourt, jourMois, nombre, periode } from '../utils/texte'
+
+const PAGES = {
+  compte: ['Mon compte', 'Tes invitations et tes réglages'],
+  globalbudget: ['Tous tes budgets', 'Séjour par séjour'],
+  faq: ['Besoin d\'aide ?', 'Les réponses aux questions courantes'],
+  admin: ['Administration', 'Les comptes et les séjours du site'],
+}
+
+const s = n => (n > 1 ? 's' : '')
+
+// Le grand titre et la phrase du haut, pour chaque écran
+function titres(tab, { trip, days, valise, depense, nom, valiseDe }) {
+  if (PAGES[tab]) return PAGES[tab]
+  if (!trip) return [nom ? `Bienvenue à bord, ${nom}` : 'Bienvenue à bord', 'Choisis une destination et des dates : la photo et la météo arrivent toutes seules, et l\'IA t\'aide à remplir les journées.']
+  const lieu = trip.destination || trip.name
+  const faits = valise.filter(i => i.done).length
+  const manque = valise.length - faits
+  if (tab === 'planning') {
+    const t = calcDayStats(days.flatMap(d => d.activities || []))
+    const total = [t.totalKm > 0 && `${nombre(t.totalKm)} km`, t.totalDplus > 0 && `${t.totalDplus} m de montée`, t.totalMin > 0 && `${formatDuration(t.totalMin)} d'activités`].filter(Boolean).join(', ')
+    return [days.length ? `${cap(enLettres(days.length))} jour${s(days.length)} à ${lieu}` : lieu, [days.length && periode(days[0].date, days.at(-1).date), total].filter(Boolean).join('. ')]
+  }
+  if (tab === 'ai') return [`Que faire à ${lieu} ?`, 'L\'IA connaît ta destination et ce qui est déjà prévu. Tu as 30 demandes par jour.']
+  if (tab === 'budget') {
+    if (!trip.budget) return [`${euros(depense)} dépensés`, 'Fixe un budget pour savoir ce qu\'il vous reste.']
+    return [depense > trip.budget ? `${euros(depense - trip.budget)} de trop` : `Il vous reste ${euros(trip.budget - depense)}`, `${euros(depense)} dépensés sur ${euros(trip.budget)}`]
+  }
+  if (tab === 'bagages') {
+    const la = valiseDe ? `La valise de ${valiseDe}` : 'Ta valise'
+    if (!valise.length) return [`${la} est vide`, 'Ajoute ce que tu veux emporter.']
+    return [manque ? (faits >= valise.length / 2 ? `${la} est presque prête` : `${la} est à finir`) : `${la} est prête`, `${faits} affaire${s(faits)} sur ${valise.length} ${faits > 1 ? 'sont' : 'est'} dedans`]
+  }
+  if (tab === 'infos') return ['Tout est là', 'Adresses, horaires et numéros du séjour']
+
+  // Écran « Séjour »
+  const today = getTodayStr()
+  if (!trip.startDate) return [lieu, 'Choisis des dates pour lancer le compte à rebours.']
+  const avant = ecart(today, trip.startDate), apres = ecart(trip.endDate || trip.startDate, today)
+  const n = trip.voyageurs?.length || 1
+  const vides = (trip.days || []).filter(d => d.date >= today && !d.activities?.some(a => !a.skipped)).length
+  const reste = [vides > 0 && `${enLettres(vides)} jour${s(vides)} à remplir`, manque > 0 && 'ta valise à finir'].filter(Boolean).join(' et ')
+  const phrase = reste ? `Il reste ${reste}.` : 'Tout est prêt.'
+  if (apres > 0) return [`${lieu}, c'était bien`, apres === 1 ? 'Vous êtes rentrés hier.' : `Vous êtes rentrés il y a ${apres} jours.`]
+  if (avant <= 0) return [`${lieu}, jour ${1 - avant}`, phrase]
+  return [`${lieu}, ${avant === 1 ? 'c\'est demain' : `dans ${avant} jours`}`, `${n > 1 ? `Vous partez à ${enLettres(n)}. ` : ''}${phrase}`]
+}
+
+function Billet({ trip }) {
+  const nuits = trip.startDate && trip.endDate ? ecart(trip.startDate, trip.endDate) : 0
+  const gens = trip.voyageurs || []
+  return (
+    <div className="q9-billet">
+      <div className="q9-bande"><span>Billet de séjour</span><span>Quai 9</span></div>
+      <div className="q9-photo"><img src={tripPhoto(trip)} alt="" /><strong>{trip.name}</strong></div>
+      <dl>
+        {trip.startDate && <div><dt>Départ</dt><dd>{jourCourt(trip.startDate)}</dd></div>}
+        {trip.endDate && <div><dt>Retour</dt><dd>{jourCourt(trip.endDate)}</dd></div>}
+        {nuits > 0 && <div><dt>Durée</dt><dd>{nuits} nuit{s(nuits)}</dd></div>}
+      </dl>
+      <div className="q9-talon">
+        <dl><div><dt>À bord</dt><dd>{gens.slice(0, 5).map(v => v.name).join(', ')}{gens.length > 5 ? ` et ${gens.length - 5} de plus` : ''}</dd></div></dl>
+        <svg aria-hidden="true" width="104" height="44" viewBox="0 0 104 44"><path d="M2 0V44M8 0V44M17 0V44M22 0V44M33 0V44M39 0V44M44 0V44M55 0V44M64 0V44M69 0V44M80 0V44M86 0V44M95 0V44M101 0V44" stroke="#1d1838" strokeWidth="3" /></svg>
+      </div>
+    </div>
+  )
+}
+
+function MesSejours({ trips, trip, uid, onClose, onSelect, onNew, onEdit, onDelete, onArchive }) {
+  const rows = [...trips].sort((a, b) => !!a.archived - !!b.archived)
+  const mine = t => t.ownerUid === uid
+  const remove = t => confirm(mine(t) ? `Supprimer « ${t.name} » pour tout le monde ? On ne peut pas revenir en arrière.` : `Quitter « ${t.name} » ? Le séjour reste chez les autres voyageurs.`) && onDelete(t.id)
+  return (
+    <Fenetre titre="Mes séjours" onClose={onClose}>
+      <ul className="q9-sejours">
+        {rows.map(t => (
+          <li key={t.id}>
+            <button className="q9-choisir" aria-current={t.id === trip?.id || undefined} onClick={() => { onSelect(t.id); onClose() }}>
+              <img src={tripPhoto(t)} alt="" />
+              <span><b>{t.name}</b><small>{t.archived ? 'Archivé' : t.startDate ? `${jourMois(t.startDate)} au ${jourMois(t.endDate)}` : 'Sans date'}</small></span>
+            </button>
+            <div>
+              <button className="btn" onClick={() => { onEdit(t); onClose() }} aria-label={`Modifier ${t.name}`}>Modifier</button>
+              {t.archived && <button className="btn" onClick={() => onArchive(t.id, false)}>Désarchiver</button>}
+              <button className="btn btn-danger" onClick={() => remove(t)} aria-label={`${mine(t) ? 'Supprimer' : 'Quitter'} ${t.name}`}>{mine(t) ? 'Supprimer' : 'Quitter'}</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <button className="q9-btn q9-jaune" style={{ width: '100%' }} onClick={() => { onNew(); onClose() }}>Nouveau séjour</button>
+    </Fenetre>
+  )
+}
+
+export default function TripHeader({ tab, setTab, train, trip, trips, days, valise, valiseDe, depense, uid, userName, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
+  onSelectTrip, onNewTrip, onEditTrip, onDeleteTrip, onUpdateTrip, onOpenVoyageurs, onSignOut }) {
+  const [ouvert, setOuvert] = useState(null) // null | 'sejours' | 'compte' | 'partage'
+  const [c, setC] = useState(couleurs)
+  useVisitPhotos(trips.filter(t => !t.archived || t.id === trip?.id).map(photoDest))
+
+  // Le ciel suit l'heure, même si la page reste ouverte
+  useEffect(() => { const id = setInterval(() => setC(couleurs()), 60000); return () => clearInterval(id) }, [])
+
+  const page = !!PAGES[tab]
+  const [titre, phrase] = titres(tab, { trip, days, valise, depense, nom: userName, valiseDe })
+  const grand = tab === 'dashboard' && trip
+  const fermer = () => setOuvert(null)
+  const va = t => { setTab(t); fermer() }
+  const compte = [
+    ['compte', invitations ? `Mon compte (${invitations} invitation${s(invitations)})` : 'Mon compte', () => va('compte')],
+    trip && ['voyageurs', 'Voyageurs du séjour', () => { onOpenVoyageurs(); fermer() }],
+    trips.length > 0 && ['globalbudget', 'Tous mes budgets', () => va('globalbudget')],
+    ['faq', 'Aide', () => va('faq')],
+    isAdmin && ['admin', 'Administration', () => va('admin')],
+    ['sortie', 'Se déconnecter', () => { fermer(); onSignOut() }],
+  ].filter(Boolean)
+
+  return (
+    <>
+      <header className={`q9-hero${grand ? '' : ' court'}${train.tire ? ' tire' : ''}`} style={{ background: c.sky, '--gare': train.gare }}>
+        <Paysage c={c} />
+        <TrainDuPont c={c} train={train} actif={!!trip} />
+        <div className="q9-in">
+          <div className="q9-top">
+            <button className="q9-accueil" onClick={() => setTab('dashboard')} aria-label="Quai 9, retour au séjour"><Logo size={36} /></button>
+            <div>
+              {syncing && <small role="status">Enregistrement…</small>}
+              {trips.length > 0 && <button className="q9-pilule" onClick={() => setOuvert('sejours')}>Mes séjours</button>}
+              <button className="q9-moi" aria-label="Mon compte et le menu" onClick={() => setOuvert('compte')}>{initiale}{!!invitations && <i aria-label="Invitation reçue" />}</button>
+            </div>
+          </div>
+          <div key={tab} className={`q9-glisse${train.retour ? ' retour' : ''}${grand ? ' q9-duo' : ''}`}>
+            <div>
+              <h1>{titre}</h1>
+              {phrase && <p className="q9-lead">{phrase}</p>}
+              {!page && trip && etapes.length > 1 && (
+                <div className="q9-etapes-choix" role="group" aria-label="Étape du séjour">
+                  {etapes.map((d, i) => <button key={d.id} className="q9-pilule" aria-pressed={i === etape} onClick={() => setEtape(i)}>{d.name}</button>)}
+                </div>
+              )}
+              {grand && (
+                <div className="q9-actions">
+                  {!(trip.endDate < getTodayStr()) && <button className="q9-btn" onClick={() => document.getElementById('a-bord')?.scrollIntoView({ behavior: 'smooth' })}>Inviter un ami</button>}
+                  <button className="q9-btn q9-vide" onClick={() => setOuvert('partage')}>Partager</button>
+                  <button className="q9-btn q9-vide" onClick={() => onEditTrip(trip)}>Modifier</button>
+                </div>
+              )}
+              {tab === 'planning' && trip && (
+                <div className="q9-actions">
+                  <button className="q9-btn q9-jaune" onClick={() => setTab('ai')}>Demander à l'IA</button>
+                  <button className="q9-btn q9-vide" onClick={onAddEtape}>Ajouter une étape</button>
+                </div>
+              )}
+            </div>
+            {grand && <Billet trip={trip} />}
+          </div>
+        </div>
+      </header>
+      {trip && <Voie tab={tab} setTab={setTab} train={train} couleur={c.near} />}
+
+      {ouvert === 'sejours' && <MesSejours trips={trips} trip={trip} uid={uid} onClose={fermer} onSelect={onSelectTrip} onNew={onNewTrip} onEdit={onEditTrip} onDelete={onDeleteTrip} onArchive={(id, archived) => onUpdateTrip(id, { archived })} />}
+      {ouvert === 'compte' && (
+        <Fenetre titre={userName || 'Mon compte'} onClose={fermer}>
+          {compte.map(([icon, nom, fn]) => <button key={icon} className="q9-entree" onClick={fn}><Icon name={icon} size={22} />{nom}</button>)}
+        </Fenetre>
+      )}
+      {ouvert === 'partage' && <ShareModal trip={trips.find(t => t.id === trip.id)} uid={uid} onClose={fermer} />}
+    </>
+  )
+}

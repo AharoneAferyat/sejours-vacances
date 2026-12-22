@@ -13,7 +13,26 @@ function fmtTripDate(dateStr) {
   return `${d} ${months[m - 1]} ${y}`
 }
 
-function TripDetailView({ trip, ownerEmail, onBack, onManage, onDelete }) {
+// Qui est cette personne ? Son compte d'abord, sinon ce que disent ses anciens séjours
+function identity(u) {
+  const old = u.oldTrips.map(t => t.voyageurs?.[0]).find(v => v?.name || v?.email)
+  const title = u.name || u.email || old?.name || old?.email || 'Compte sans nom'
+  // Avant la connexion Google, chaque appareil recevait un identifiant user_… : personne ne peut plus s'y connecter
+  const device = u.uid.startsWith('user_')
+  const email = u.email || old?.email
+  return { title, email: email !== title ? email : null, device, neverBack: !u.provider }
+}
+
+function Avatar({ user, title }) {
+  const [broken, setBroken] = useState(false)
+  return user.photo && !broken
+    ? <img className="q9-avatar" src={user.photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+    : <span className="q9-avatar" aria-hidden="true">{title[0].toUpperCase()}</span>
+}
+
+const PROVIDERS = { google: 'Google', email: 'E-mail et mot de passe' }
+
+function TripDetailView({ trip, users, ownerEmail, onBack, onManage, onDelete }) {
   const totalDays = trip.days?.length || 0
   const totalActivities = trip.days?.reduce((sum, d) => sum + (d.activities?.length || 0), 0) || 0
   const totalDistance = trip.days?.reduce((sum, d) => sum + (d.activities?.reduce((s, a) => s + (a.distanceKm || 0), 0) || 0), 0) || 0
@@ -26,7 +45,7 @@ function TripDetailView({ trip, ownerEmail, onBack, onManage, onDelete }) {
       </button>
 
       <div style={{ background: trip.color || 'var(--green)', borderRadius: 14, padding: '1.5rem', color: '#fff', marginBottom: '1.25rem' }}>
-        <div style={{ fontSize: '.8rem', opacity: .85, marginBottom: '.3rem' }}>{ownerEmail || 'Email inconnu'}</div>
+        <div style={{ fontSize: '.8rem', opacity: .85, marginBottom: '.3rem' }}>{ownerEmail || 'E-mail inconnu'}</div>
         <div style={{ fontFamily: 'var(--titre)', fontSize: '1.6rem', fontWeight: 700, marginBottom: '.3rem' }}>{trip.name}</div>
         <div style={{ fontSize: '.85rem', opacity: .9 }}>{trip.destination}</div>
         {trip.startDate && trip.endDate && (
@@ -69,7 +88,7 @@ function TripDetailView({ trip, ownerEmail, onBack, onManage, onDelete }) {
                   {v.uid && <span style={{ fontSize: '.8rem', padding: '1px 6px', borderRadius: 6, background: 'var(--blue-light)', color: 'var(--blue)', fontWeight: 500 }}>🔗 Compte lié</span>}
                   {!v.uid && <span style={{ fontSize: '.8rem', padding: '1px 6px', borderRadius: 6, background: 'var(--gray-light)', color: 'var(--text-muted)', fontWeight: 500 }}>Sans compte</span>}
                 </div>
-                {v.uid && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontFamily: 'var(--titre)' }}>UID: {v.uid}</div>}
+                {(() => { const u = users.find(x => x.uid === v.uid); return u && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem' }}>Compte : {[u.name, u.email].filter(Boolean).join(' · ') || u.uid}</div> })()}
                 <div style={{ display: 'flex', gap: '1.2rem', flexWrap: 'wrap', fontSize: '.8rem', color: 'var(--text-muted)' }}>
                   <span>🧳 Valise : {valise.filter(i => i.done).length}/{valise.length}</span>
                   <span>🎒 Sac : {sac.filter(i => i.done).length}/{sac.length}</span>
@@ -146,7 +165,7 @@ function UsersTree({ users, loading, onSelectTrip, onRefresh }) {
   const toggle = (uid) => setExpanded(prev => ({ ...prev, [uid]: !prev[uid] }))
 
   const handleDeleteUser = async (u) => {
-    if (!confirm(`SUPPRIMER DÉFINITIVEMENT ${u.email || 'cet utilisateur'} ?\nSes séjours et ses réglages seront supprimés. Irréversible. Son accès (e-mail) se supprime dans Firebase, Authentication.`)) return
+    if (!confirm(`SUPPRIMER DÉFINITIVEMENT ${[u.name, u.email].filter(Boolean).join(', ') || `${identity(u).title} (${u.uid})`} ?\nSes réglages et ses séjours en solo seront supprimés. Les séjours partagés continuent pour les autres. Irréversible. Son accès (e-mail) se supprime dans Firebase, Authentication.`)) return
     await adminDeleteUser(u.uid)
     onRefresh()
   }
@@ -168,21 +187,29 @@ function UsersTree({ users, loading, onSelectTrip, onRefresh }) {
             display: 'flex', alignItems: 'center', gap: '.65rem',
             background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '.75rem 1rem'
           }} className="admin-user-row">
-            <span style={{ fontSize: '1.1rem', cursor: 'pointer' }} onClick={() => toggle(u.uid)}>{expanded[u.uid] ? '📂' : '📁'}</span>
-            <div style={{ flex: 1, cursor: 'pointer' }} onClick={() => toggle(u.uid)}>
-              <div style={{ fontWeight: 600, fontSize: '.88rem' }}>
-                {u.email || (u.name ? u.name : u.trips[0]?.voyageurs?.[0]?.name ? `${u.trips[0].voyageurs[0].name} (sans email)` : `Utilisateur anonyme · ${u.uid.slice(0, 8)}…`)}
-              </div>
+            <Avatar user={u} title={identity(u).title} />
+            <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => toggle(u.uid)}>
+              <div style={{ fontWeight: 700, fontSize: '.95rem', overflowWrap: 'anywhere' }}>{identity(u).title}</div>
+              {identity(u).email && <div style={{ fontSize: '.85rem', overflowWrap: 'anywhere' }}>{identity(u).email}</div>}
               <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>
-                {u.trips.length} séjour{u.trips.length > 1 ? 's' : ''} propre{u.trips.length > 1 ? 's' : ''}
-                {u.joinedAt && ` · rejoint le ${fmtDate(u.joinedAt)}`}
-                {u.waitingMigration && ' · anciens séjours en attente de sa prochaine connexion'}
+                {[
+                  PROVIDERS[u.provider],
+                  `${u.trips.length} séjour${u.trips.length > 1 ? 's' : ''}`,
+                  u.joinedAt && `inscrit le ${fmtDate(u.joinedAt)}`,
+                  u.lastLoginAt && `dernière connexion le ${fmtDate(u.lastLoginAt)}`,
+                ].filter(Boolean).join(' · ')}
               </div>
+              {identity(u).neverBack && (
+                <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>
+                  {identity(u).device ? "Ancien essai sans compte, d'avant la connexion Google" : "Pas revenu depuis la nouvelle version : son nom et son e-mail s'afficheront à sa prochaine connexion"}
+                  {u.oldTrips.length > 0 && `. Anciens séjours : ${u.oldTrips.map(t => t.name || t.destination || 'sans nom').join(', ')}`}
+                </div>
+              )}
               {/* Show trips where this user is a voyageur (in other users' trips) */}
               {(() => {
                 const guestIn = users.filter(other => other.uid !== u.uid).flatMap(other =>
                   other.trips.filter(t => t.voyageurs?.some(v => v.uid === u.uid || (v.email && v.email === u.email)))
-                    .map(t => ({ tripName: t.name, ownerEmail: other.email }))
+                    .map(t => ({ tripName: t.name, ownerEmail: other.name || other.email || 'compte sans nom' }))
                 )
                 return guestIn.length > 0 ? (
                   <div style={{ fontSize: '.8rem', color: 'var(--blue)', marginTop: 2 }}>
@@ -204,6 +231,7 @@ function UsersTree({ users, loading, onSelectTrip, onRefresh }) {
 
           {expanded[u.uid] && (
             <div style={{ paddingLeft: '1.5rem', marginTop: '.4rem' }}>
+              <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', overflowWrap: 'anywhere', marginBottom: '.35rem' }}>Identifiant : {u.uid}</div>
               {u.trips.length === 0 ? (
                 <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', padding: '.5rem 0' }}>Aucun séjour créé</div>
               ) : u.trips.map(trip => (
@@ -247,7 +275,7 @@ function GlobalBudgetView({ users, loading }) {
 
   const allTrips = users.flatMap(u => (u.trips || []).map(t => ({ ...t, ownerEmail: u.email, ownerUid: u.uid })))
   const tripStats = allTrips.map(t => {
-    const expenses = t.expenses || []
+    const expenses = (t.expenses || []).filter(e => !e.settled)
     const perso = Object.values(t.voyageurData || {}).flatMap(vd => vd.depenses || [])
     const total = [...expenses, ...perso].reduce((s, e) => s + (parseFloat(e.amount) || 0), 0)
     const budget = t.budget || 0
@@ -352,7 +380,6 @@ export default function AdminPanel({ uid, adminEmail, onClose, onManageTrip, inl
       )}
       {inline && (
         <div style={{ padding: '1rem 1.5rem .5rem', borderBottom: '1px solid var(--border)' }}>
-          <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text)' }}>⚙️ Administration</h2>
           <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginTop: '.1rem' }}>
             {users.length} utilisateur{users.length > 1 ? 's' : ''} · {totalTrips} séjour{totalTrips > 1 ? 's' : ''}
           </div>
@@ -387,6 +414,7 @@ export default function AdminPanel({ uid, adminEmail, onClose, onManageTrip, inl
         ) : (
           <TripDetailView
             trip={selected.trip}
+            users={users}
             ownerEmail={selected.user.email}
             onBack={() => setSelected(null)}
             onManage={() => onManageTrip(selected.user, selected.trip)}

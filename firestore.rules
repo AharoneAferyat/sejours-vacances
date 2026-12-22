@@ -28,6 +28,12 @@ service cloud.firestore {
           && before().memberUids.hasAll(after().memberUids) && request.auth.uid in after().memberUids
           && after().invitedEmails.size() <= 50 && !changed().hasAny(['joinCode']);
       }
+      // L'organisateur s'en va et confie le séjour à un autre membre
+      function handsOver() {
+        return isOwner() && changed().hasOnly(['ownerUid', 'memberUids', 'updatedAt'])
+          && after().ownerUid != request.auth.uid && after().ownerUid in before().memberUids
+          && after().memberUids == before().memberUids.removeAll([request.auth.uid]);
+      }
       function memberUpdate() { return isMember() && !changed().hasAny(sharing()); }
       function leaves() {
         return isMember() && !isOwner() && changed().hasOnly(['memberUids', 'updatedAt'])
@@ -54,7 +60,7 @@ service cloud.firestore {
       allow list: if signedIn() && (isMember() || isInvited() || isAdmin());
       allow create: if signedIn() && after().ownerUid == request.auth.uid && after().memberUids == [request.auth.uid]
         && after().invitedEmails.size() <= 50;
-      allow update: if signedIn() && (isAdmin() || ownerUpdate() || memberUpdate() || leaves()
+      allow update: if signedIn() && (isAdmin() || ownerUpdate() || handsOver() || memberUpdate() || leaves()
         || acceptsEmailInvite() || declinesEmailInvite() || joinsWithCode());
       allow delete: if signedIn() && (isOwner() || isAdmin());
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import InvitePanel from './InvitePanel'
+import { cap, jourCourt } from '../utils/texte'
 
 const ICONS = ['📋','🏕','🚄','📞','🗺','🛡','🚌','🍽','💊','🏥','💰','🔑','⚠️','📸','🎒','🌤','🏊','⛷','🦌','🌿','🏔','🌊','🎯','📍','🗓','💡']
 
@@ -59,7 +59,7 @@ function renderContent(text) {
 }
 
 
-export default function InfosTab({ trip, uid, onInvite, onUpdateTrip }) {
+export default function InfosTab({ trip, onUpdateTrip, onEditTrip }) {
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState(null)
 
@@ -82,50 +82,54 @@ export default function InfosTab({ trip, uid, onInvite, onUpdateTrip }) {
 
   if (!trip) return null
 
+  const adresse = trip.accommodation
   return (
-    <div>
-      {/* Section partage — en premier */}
-      <div className="info-card" style={{ borderLeft: '3px solid var(--green)', marginBottom: '1rem' }}>
-        <h3>Inviter des amis</h3>
-        <InvitePanel trip={trip} uid={uid} onInvite={onInvite} />
-      </div>
-      {blocks.length === 0 && !adding && (
-        <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted)' }}>
-          <div style={{ fontSize: '2rem', marginBottom: '.5rem' }}>📋</div>
-          <div style={{ fontSize: '.85rem' }}>Aucune info pour ce séjour.</div>
-          <div style={{ fontSize: '.8rem', marginTop: '.25rem' }}>Ajoute des catégories : hébergement, transport, urgences…</div>
-        </div>
-      )}
-
-      {blocks.map(block => (
-        editingId === block.id
-          ? <BlockForm key={block.id} initial={block} onSave={save} onClose={() => setEditingId(null)} />
-          : (
-            <div key={block.id} className="info-card">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.4rem' }}>
-                <h3>{block.icon} {block.title}</h3>
-                <div style={{ display: 'flex', gap: '.2rem' }}>
-                  <button className="btn-icon" onClick={() => setEditingId(block.id)}>✏️</button>
-                  <button className="btn-icon" onClick={() => confirm(`Supprimer "${block.title}" ?`) && del(block.id)}>🗑</button>
-                </div>
-              </div>
-              <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
-                {renderContent(block.content)}
-              </div>
+    <>
+      <section className="q9-bleu">
+        <div className="q9-in q9-duo q9-haut">
+          <div>
+            <h2>Où vous dormez</h2>
+            <p>{adresse || 'Pas encore de logement. Ajoute son adresse en modifiant le séjour.'}</p>
+            <div className="q9-actions">
+              {adresse && <a className="q9-btn" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`} target="_blank" rel="noreferrer">Voir sur la carte</a>}
+              <button className="q9-btn" onClick={onEditTrip}>{adresse ? 'Modifier' : 'Ajouter le logement'}</button>
             </div>
-          )
-      ))}
+          </div>
+          <ul className="q9-lignes">
+            {trip.startDate && <li><b>Arrivée</b><b>{cap(jourCourt(trip.startDate))}</b></li>}
+            {trip.endDate && <li><b>Départ</b><b>{cap(jourCourt(trip.endDate))}</b></li>}
+            {trip.accommodationPhone && <li><b>Téléphone</b><a href={`tel:${trip.accommodationPhone.replace(/\s/g, '')}`}>{trip.accommodationPhone}</a></li>}
+          </ul>
+        </div>
+      </section>
 
-      {adding
-        ? <BlockForm onSave={add} onClose={() => setAdding(false)} />
-        : (
-          <button className="btn" onClick={() => setAdding(true)}
-            style={{ width: '100%', justifyContent: 'center', borderStyle: 'dashed', marginTop: '.25rem' }}>
-            ＋ Nouvelle catégorie d'infos
-          </button>
-        )
-      }
-    
-</div>
+      <section>
+        <div className="q9-in">
+          <h2>Bon à savoir</h2>
+          <p>Transport, code de la porte, contacts : tout le groupe voit ces infos.</p>
+          <div className="q9-infos">
+            {blocks.map(block => (editingId === block.id
+              ? <BlockForm key={block.id} initial={block} onSave={save} onClose={() => setEditingId(null)} />
+              : (
+                <article key={block.id}>
+                  <h3>{block.icon} {block.title}</h3>
+                  <div>{renderContent(block.content)}</div>
+                  <p className="q9-outils"><button className="q9-lien" onClick={() => setEditingId(block.id)}>Modifier</button><button className="q9-lien" onClick={() => confirm(`Supprimer « ${block.title} » ?`) && del(block.id)}>Supprimer</button></p>
+                </article>
+              )))}
+            {adding && <BlockForm onSave={add} onClose={() => setAdding(false)} />}
+          </div>
+          {!adding && <button className="q9-btn q9-jaune" onClick={() => setAdding(true)}>Ajouter une info</button>}
+        </div>
+      </section>
+
+      <section className="q9-nuit">
+        <div className="q9-in">
+          <h2>En cas de besoin</h2>
+          <p>En France. Le 112 marche dans toute l'Europe.</p>
+          <div className="q9-secours">{[['112', 'Urgences'], ['15', 'Samu'], ['18', 'Pompiers']].map(([n, l]) => <a key={n} href={`tel:${n}`}><b>{n}</b>{l}</a>)}</div>
+        </div>
+      </section>
+    </>
   )
 }

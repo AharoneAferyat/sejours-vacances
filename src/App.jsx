@@ -2,15 +2,14 @@ import { useState, useEffect, useRef } from 'react'
 import { useStore } from './hooks/useStore'
 import { getTodayStr, dateToStr, genId, formatDate, displayToISO } from './utils'
 import { validateShareCode, adminLoadUserData, adminUpdateTrip, adminAddActivity, adminUpdateActivity, adminDeleteActivity, adminValidateDay } from './firebase'
-import Header from './components/Header'
+import TripHeader from './components/TripHeader'
+import { useTrain } from './components/Voie'
 import EmptyState from './components/EmptyState'
 import Account from './components/Account'
 import Invitations, { ConfirmEmail } from './components/Invitations'
 import Dashboard from './components/Dashboard'
 import JoinTripModal from './components/JoinTripModal'
-import MainHeader from './components/MainHeader'
-import BottomNav from './components/BottomNav'
-import WeatherStrip from './components/WeatherStrip'
+import { isThere } from './utils/presence'
 import { useWeather, geocodeAddress } from './hooks/useWeather'
 import DayCard from './components/DayCard'
 import Valise from './components/Valise'
@@ -26,6 +25,7 @@ import AdminPanel from './components/AdminPanel'
 import FAQ from './components/FAQ'
 import Landing from './components/Landing'
 import Logo from './components/Logo'
+import { DessinSac } from './components/Paysage'
 
 
 // Ce navigateur a-t-il déjà été connecté ? (évite d'afficher la page d'accueil une seconde aux habitués)
@@ -36,6 +36,8 @@ function wasConnected() {
 export default function App() {
   const store = useStore()
   const [tab, setTab] = useState('dashboard')
+  const train = useTrain(tab, setTab)
+  const [demandeIA, setDemandeIA] = useState('') // recherche écrite sur l'écran « Séjour »
   const [shareCode, setShareCode] = useState(() => {
     const params = new URLSearchParams(window.location.search)
     return params.get('share') || null
@@ -46,8 +48,6 @@ export default function App() {
   const [editingTrip, setEditingTrip] = useState(null)
   const [showVoyageurs, setShowVoyageurs] = useState(false)
   const [showAI, setShowAI] = useState(false)
-  const [showGlobalBudget, setShowGlobalBudget] = useState(false)
-  const [showAdmin, setShowAdmin] = useState(false)
   const [aiTargetDayId, setAiTargetDayId] = useState(null)
   const [scrollToDayId, setScrollToDayId] = useState(null)
   const [activeDestIdx, setActiveDestIdx] = useState(0) // multi-destination: which destination is active
@@ -181,6 +181,9 @@ export default function App() {
 
   // Déconnexion ou autre compte : on repart du tableau de bord
   useEffect(() => { setTab('dashboard') }, [store.uid])
+  useEffect(() => { setActiveDestIdx(0) }, [trip?.id])
+  // Chaque écran s'ouvre en haut : on voit le train arriver
+  useEffect(() => { window.scrollTo(0, 0); if (tab !== 'ai') setDemandeIA('') }, [tab])
 
   // Le lieu est trouvé tout seul à partir du nom de la destination : c'est ce qui permet la météo
   const lieu = trip && !isAdminManaging && !(destLat && destLon) ? (destName || destAccommodation).trim() : ''
@@ -273,7 +276,7 @@ export default function App() {
     return (
       <div className="q9-attente"><Logo size={48} />
         {store.loadError
-          ? <><p>Tes séjours n'ont pas pu être chargés. Vérifie ta connexion internet.</p><button className="q9-btn q9-jaune" onClick={() => window.location.reload()}>Réessayer</button><button className="q9-lien" onClick={store.signOut}>Se déconnecter</button></>
+          ? <><p>{store.loadError === 'unavailable' ? "Tes séjours n'ont pas pu être chargés. Vérifie ta connexion internet." : `Tes séjours n'ont pas pu être chargés, mais ils ne sont pas perdus. Le site a un souci (${store.loadError}).`}</p><button className="q9-btn q9-jaune" onClick={() => window.location.reload()}>Réessayer</button><button className="q9-lien" onClick={store.signOut}>Se déconnecter</button></>
           : <p>Chargement de tes séjours…</p>}
       </div>
     )
@@ -289,22 +292,15 @@ export default function App() {
   }
   const me = { ...store.user, name: store.userDisplayName?.split(' ')[0] || store.userEmail.split('@')[0] }
 
-  // Voyageurs filtered for active destination
-  const getDestVoyageurs = (voyageurs, destId) => {
-    if (!destId || !voyageurs) return voyageurs || []
-    return voyageurs.filter(v => !v.destinationIds || v.destinationIds.includes(destId))
-  }
-  const destVoyageurs = getDestVoyageurs(trip?.voyageurs, activeDest?.id)
-
   const tripVoyageurs = isAdminManaging ? (trip?.voyageurs || []) : store.tripVoyageurs
-  const visibleVoyageurs = tripVoyageurs
-
-  const totalDays = destDays.length || 0
-  const validatedDays = destDays.filter(d => d.validated).length || 0
-  const pct = totalDays ? Math.round(validatedDays / totalDays * 100) : 0
-
-
-
+  // Mon voyageur : l'écran Bagages peut montrer la valise d'un autre, pas l'accueil ni mes dépenses perso
+  const monId = (!isAdminManaging && tripVoyageurs.find(v => v.uid === store.uid)?.id) || vid
+  const maValise = trip?.voyageurData?.[monId]?.valise || []
+  const autre = monId !== vid ? tripVoyageurs.find(v => v.id === vid)?.name : ''
+  const total = list => (list || []).reduce((t, e) => t + (e.settled ? 0 : parseFloat(e.amount) || 0), 0)
+  const depense = total(trip?.expenses) + total(trip?.voyageurData?.[monId]?.depenses)
+  const premierVide = destDays.find(d => d.date >= today && !d.activities.some(a => !a.skipped))
+  const selectTrip = id => { if (isAdminManaging) adminSelectTrip(id); else openTrip(id) }
 
   const handleAIResult = (activity, targetDayId) => {
     if (!trip) return
@@ -348,104 +344,26 @@ export default function App() {
     startDate: isMultiDest ? destinations[0]?.startDate : trip.startDate,
     endDate: isMultiDest ? destinations[destinations.length-1]?.endDate : trip.endDate,
   } : null
-  const tripColor = destColor
-
   return (
-    <div className="app-shell">
-      {/* ── SIDEBAR (desktop) + MOBILE TOP BAR ── */}
-      <Header
-        trips={trips}
-        activeTrip={normalizedTrip}
-        onSelectTrip={id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); setTab('dashboard') } }}
-        onNewTrip={() => setShowTripForm(true)}
-        onEditTrip={t => setEditingTrip(t)}
-        onDeleteTrip={id => store.deleteTrip(id)}
-        voyageurs={tripVoyageurs}
-        onOpenVoyageurs={() => setShowVoyageurs(true)} onOpenFAQ={() => setTab('faq')}
-        syncing={store.syncing}
-        onOpenGlobalBudget={() => setTab('globalbudget')}
-        userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.userDisplayName || store.userEmail)}
-        onSignOut={store.signOut}
-        invitations={store.invitations.length}
-        isAdmin={store.isAdmin}
-        onOpenAdmin={store.isAdmin ? () => setShowAdmin(true) : null}
-        tab={tab}
-        setTab={setTab}
+    <div className="q9 q9-appli">
+      <TripHeader
+        tab={tab} setTab={setTab} train={train} trip={normalizedTrip} trips={trips} days={destDays} depense={depense}
+        valise={tab !== 'bagages' ? maValise : isAdminManaging ? adminValise : store.currentValise} valiseDe={autre}
+        uid={isAdminManaging ? adminMode.uid : store.uid} userName={me.name} initiale={me.name.charAt(0).toUpperCase()}
+        invitations={store.invitations.length} isAdmin={store.isAdmin} syncing={store.syncing}
+        etapes={isMultiDest ? destinations : []} etape={activeDestIdx} setEtape={setActiveDestIdx} onAddEtape={() => setShowAddDest(true)}
+        onSelectTrip={selectTrip} onNewTrip={() => setShowTripForm(true)} onEditTrip={t => setEditingTrip(trips.find(x => x.id === t.id))} onDeleteTrip={store.deleteTrip}
+        onUpdateTrip={store.updateTrip} onOpenVoyageurs={() => setShowVoyageurs(true)} onSignOut={store.signOut}
       />
 
-      {/* ── ZONE PRINCIPALE (décalée par sidebar desktop) ── */}
-      <div className="app-main">
-
-        {/* MOBILE BOTTOM NAV */}
-        <BottomNav
-          tab={tab} setTab={setTab}
-          onOpenVoyageurs={() => setShowVoyageurs(true)} onOpenFAQ={() => setTab('faq')}
-          onOpenGlobalBudget={() => setTab('globalbudget')}
-          onOpenAI={() => setTab('ai')}
-          invitations={store.invitations.length}
-          isAdmin={store.isAdmin}
-          onOpenAdmin={store.isAdmin ? () => setShowAdmin(true) : null}
-          onSignOut={store.signOut}
-          userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.userDisplayName || store.userEmail)}
-          trip={trip}
-        />
-
-        {/* ── HEADER PLEINE LARGEUR (titre + horloge + photo) — DESKTOP UNIQUEMENT ── */}
-        <MainHeader uid={isAdminManaging ? adminMode.uid : store.uid} trips={trips} activeTrip={normalizedTrip} onSelectTrip={id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); setTab('dashboard') } }} onEditTrip={t => setEditingTrip(t)} onDeleteTrip={id => store.deleteTrip(id)} onNewTrip={() => setShowTripForm(true)} onOpenVoyageurs={() => setShowVoyageurs(true)} onOpenFAQ={() => setTab('faq')} onOpenGlobalBudget={() => setTab('globalbudget')} isAdmin={store.isAdmin} onOpenAdmin={store.isAdmin ? () => setShowAdmin(true) : null} onSignOut={store.signOut} userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.userDisplayName || store.userEmail)} syncing={store.syncing} tab={tab} />
-
-        {/* ── BANDEAU SÉJOUR + DESTINATIONS + MÉTÉO ── */}
-        {trip && !['admin', 'compte', 'globalbudget', 'faq'].includes(tab) && (
-          <div className="app-header-zone">
-            <DangerAlert weather={tomorrowWeather} destination={destName || trip.name} />
-            {/* Destination tabs (multi-destination only) */}
-            {isMultiDest && (
-              <div style={{ display: 'flex', gap: '.35rem', padding: '.5rem 1rem', overflowX: 'auto', scrollbarWidth: 'none', background: 'var(--card)' }}>
-                {destinations.map((dest, idx) => (
-                  <button key={dest.id} onClick={() => setActiveDestIdx(idx)} style={{
-                    display: 'flex', alignItems: 'center', gap: '.4rem',
-                    padding: '.4rem .85rem', borderRadius: 10,
-                    border: `2px solid ${idx === activeDestIdx ? (dest.color || '#0F6E56') : 'var(--border)'}`,
-                    background: idx === activeDestIdx ? (dest.color || '#0F6E56') : 'transparent',
-                    color: idx === activeDestIdx ? '#fff' : 'var(--text)',
-                    cursor: 'pointer', fontFamily: 'inherit', fontSize: '.8rem', fontWeight: idx === activeDestIdx ? 600 : 400,
-                    whiteSpace: 'nowrap', flexShrink: 0, transition: 'all .15s'
-                  }}>
-                    <span style={{ fontSize: '.8rem' }}>{dest.name}</span>
-                    <span style={{ fontSize: '.8rem', opacity: .7 }}>
-                      {dest.startDate && new Date(dest.startDate+'T00:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short' })}
-                      {dest.endDate && (' → ' + new Date(dest.endDate+'T00:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short' }))}
-                    </span>
-                  </button>
-                ))}
-                <button onClick={() => setShowAddDest(true)} style={{
-                  padding: '.4rem .7rem', borderRadius: 10, border: '2px dashed var(--border)',
-                  background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: '.8rem',
-                  color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: 0
-                }}>＋ Étape</button>
-              </div>
-            )}
-
-            <WeatherStrip lat={destLat} lon={destLon} locationName={destName || trip.name} />
-            {!isMultiDest && ['dashboard', 'planning'].includes(tab) && <div className="q9-etape"><button className="btn" onClick={() => setShowAddDest(true)}>＋ Ajouter une étape</button></div>}
-          </div>
-        )}
-
-        {/* ── CONTENU selon onglet ── */}
-        <div className="app-content">
-          {store.saveError && <p className="q9-alerte" role="alert">Tes derniers changements ne sont pas encore enregistrés. On réessaie automatiquement, garde cette page ouverte.</p>}
-          {tab === 'dashboard' && !isAdminManaging && <>
-            <Invitations user={me} invitations={store.invitations} onAccepted={openTrip} />
-            <ConfirmEmail user={me} />
-          </>}
-          {tab === 'compte' && <div className="content-pane"><Account user={me} invitations={store.invitations} trips={store.trips} onAccepted={openTrip} onSignOut={store.signOut} /></div>}
-
-          {/* BUDGET GLOBAL — inline */}
-          {tab === 'globalbudget' && (
-            <div className="content-pane">
-              <GlobalBudget trips={trips} inline={true} onClose={() => setTab('dashboard')} />
-            </div>
-          )}
-
+      <main key={tab} className={`q9-glisse${train.retour ? ' retour' : ''}`}>
+          <div className="q9-avis">
+            {trip && !['admin', 'compte', 'globalbudget', 'faq'].includes(tab) && <DangerAlert weather={tomorrowWeather} destination={destName || trip.name} />}
+            {store.saveError && <p className="q9-alerte" role="alert">Tes derniers changements ne sont pas encore enregistrés. On réessaie automatiquement, garde cette page ouverte.</p>}
+            {tab === 'dashboard' && !isAdminManaging && <>
+              <Invitations user={me} invitations={store.invitations} onAccepted={openTrip} />
+              <ConfirmEmail user={me} />
+            </>}
           {/* ADMIN BANNER when managing another user's trip */}
           {isAdminManaging && (
             <div style={{ background: 'linear-gradient(135deg, #2a1a3e, #1e2540)', color: '#fff', borderRadius: 12, padding: '.65rem 1rem', marginBottom: '.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.4rem' }}>
@@ -459,69 +377,55 @@ export default function App() {
             </div>
           )}
 
+          </div>
+
           {/* ADMIN — inline, avec header+sidebar visibles */}
           {tab === 'admin' && store.isAdmin && (
-            <AdminPanel
+            <section className="q9-page"><div className="q9-in"><AdminPanel
               uid={store.uid}
               adminEmail={store.userEmail}
               onClose={() => setTab('dashboard')}
               onManageTrip={(user, t) => enterAdminMode(user, t)}
               inline={true}
-            />
+            /></div></section>
           )}
-
-
-          {/* FAQ */}
-          {tab === 'faq' && (
-            <div className="content-pane">
-              <FAQ onClose={() => setTab('dashboard')} inline={true} />
-            </div>
-          )}
+          {tab === 'compte' && <section className="q9-page"><div className="q9-in"><Account user={me} invitations={store.invitations} trips={store.trips} onAccepted={openTrip} onSignOut={store.signOut} /></div></section>}
+          {tab === 'globalbudget' && <section className="q9-page"><div className="q9-in q9-etroit"><GlobalBudget trips={trips} inline onOpen={id => { selectTrip(id); setTab('budget') }} /></div></section>}
+          {tab === 'faq' && <section className="q9-page"><div className="q9-in q9-etroit"><FAQ /></div></section>}
 
           {/* TABLEAU DE BORD / ACCUEIL */}
-          {tab === 'dashboard' && trips.length === 0 && <EmptyState userName={me.name} onCreateTrip={m => { setModele(m); setShowTripForm(true) }} />}
-          {tab === 'dashboard' && trips.length > 0 && (
+          {tab === 'dashboard' && trips.length === 0 && <EmptyState onCreateTrip={m => { setModele(m); setShowTripForm(true) }} />}
+          {tab === 'dashboard' && trip && (
             <Dashboard
-              onInvite={store.inviteToTrip}
-              trips={trips}
-              onSelectTrip={id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); setTab('planning') } }}
-              onCreateTrip={() => setShowTripForm(true)}
-              userName={me.name}
-              activeTrip={normalizedTrip}
-              tomorrowWeather={tomorrowWeather}
-              onUpdateDay={(dayId, changes) => { if (!trip) return; if (isAdminManaging) adminUpdateTripLocal({ days: (isMultiDest ? trip.destinations[activeDestIdx]?.days : trip.days).map(d => d.id === dayId ? { ...d, ...changes } : d) }); else if (isMultiDest) { const nd = destDays.map(d => d.id === dayId ? { ...d, ...changes } : d); saveDestDays(nd) } else store.updateDay(trip.id, dayId, changes) }}
+              key={trip.id} trip={normalizedTrip} uid={store.uid} valise={maValise} depense={depense} lieu={destName || trip.name}
+              onToggleValise={id => isAdminManaging ? adminToggleItem('valise', id) : store.toggleValiseItem(trip.id, monId, id)}
+              onUpdateDay={(dayId, changes) => {
+                const set = days => days.map(d => d.id === dayId ? { ...d, ...changes } : d)
+                const update = isMultiDest ? { destinations: trip.destinations.map(d => ({ ...d, days: set(d.days || []) })) } : { days: set(trip.days) }
+                if (isAdminManaging) adminUpdateTripLocal(update); else store.updateTrip(trip.id, update)
+              }}
               onUpdateTrip={(tripId, changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(tripId, changes)}
-              onScrollToDay={(dayId) => { setScrollToDayId(dayId); setTab('planning') }}
-              setTab={setTab}
-              uid={store.uid}
+              onScrollToDay={dayId => { setActiveDestIdx(Math.max(0, destinations.findIndex(d => d.days?.some(x => x.id === dayId)))); setScrollToDayId(dayId); setTab('planning') }}
+              onAskAI={texte => { setDemandeIA(texte); setTab('ai') }}
+              onInvite={store.inviteToTrip} onOpenVoyageurs={() => setShowVoyageurs(true)} setTab={setTab}
             />
           )}
 
         {/* PLANNING */}
         {tab === 'planning' && trip && (() => {
-          // Scroll to target day after render
+          // Aller au jour demandé, une fois l'écran affiché
           if (scrollToDayId) {
             setTimeout(() => {
-              const el = document.getElementById('day-' + scrollToDayId)
-              if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.style.outline = '2px solid var(--green)'; el.style.borderRadius = '14px'; setTimeout(() => { el.style.outline = 'none' }, 2000) }
+              document.getElementById('day-' + scrollToDayId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               setScrollToDayId(null)
             }, 100)
           }
           return (
-          <div className="content-pane">
-            <div className="progress-wrap">
-              <div className="progress-bar"><div className="progress-bar-fill" style={{ width: pct + '%' }} /></div>
-              <div className="progress-text">{validatedDays} / {totalDays} validées</div>
-            </div>
-            {destDays.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)', fontSize: '.85rem' }}>
-                Aucun jour dans ce séjour. Modifie le séjour pour définir les dates.
-              </div>
-            )}
-            {destDays.map(day => (
-              <div key={day.id} id={'day-' + day.id}>
+          <>
+            {destDays.length === 0 && <section className="q9-bleu"><div className="q9-in"><h2>Aucun jour pour le moment</h2><p>Choisis les dates du séjour pour créer les journées.</p><button className="q9-btn q9-jaune" onClick={() => setEditingTrip(trip)}>Choisir les dates</button></div></section>}
+            {destDays.map((day, i) => (
               <DayCard
-                day={day} tripId={trip.id} isToday={day.date === today}
+                key={day.id} day={day} couleur={day === premierVide ? 'q9-rouge' : ['', 'q9-bleu', 'q9-soleil'][i % 3]} absent={(trip.voyageurs || []).filter(v => !isThere(v, day.date, trip)).map(v => v.name)} isToday={day.date === today}
                 onValidateDay={() => doValidateDay(trip.id, day.id)}
                 onDeleteDay={() => { if (isMultiDest) { saveDestDays(destDays.filter(d => d.id !== day.id)) } else store.deleteDay(trip.id, day.id) }}
                 onAddActivity={(dayId, act) => doAddActivity(trip.id, dayId, act)}
@@ -532,37 +436,35 @@ export default function App() {
                 onValidateActivity={(dayId, actId) => doValidateActivity(trip.id, dayId, actId)}
                 onAISearch={(dayId) => { setAiTargetDayId(dayId); setShowAI(true) }}
               />
-              </div>
             ))}
-          </div>
+          </>
           )
         })()}
 
         {/* INFOS */}
-        {tab === 'infos' && (
-          <div className="content-pane">
-            <InfosTab uid={store.uid} onInvite={store.inviteToTrip} trip={{...trip, destination: destName, accommodation: destAccommodation, lat: destLat, lon: destLon, days: destDays}} onUpdateTrip={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
-          </div>
+        {tab === 'infos' && trip && (
+            <InfosTab onEditTrip={() => setEditingTrip(trip)} trip={{...trip, destination: destName, accommodation: destAccommodation, accommodationPhone: activeDest?.accommodationPhone || trip.accommodationPhone, startDate: activeDest?.startDate || trip.startDate, endDate: activeDest?.endDate || trip.endDate, lat: destLat, lon: destLon, days: destDays}} onUpdateTrip={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
         )}
 
         {/* BUDGET */}
         {tab === 'budget' && trip && (
-          <div className="content-pane">
-            <Budget trip={normalizedTrip} voyageurs={destVoyageurs} isGuest={false} activeVoyageurId={vid} onUpdate={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
-          </div>
+            <Budget trip={normalizedTrip} voyageurs={trip.voyageurs || []} activeVoyageurId={monId} onUpdate={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
         )}
 
-        {/* VALISE */}
-        {tab === 'valise' && (
-          <div className="content-pane">
-            <div className="col-head"><h2>🧳 Valise</h2></div>
-            {visibleVoyageurs.length > 1 && (
-              <div className="tabs" style={{ marginBottom: '.5rem' }}>
-                {visibleVoyageurs.map(v => (
-                  <button key={v.id} className={`tab-btn${v.id === vid ? ' active' : ''}`} onClick={() => isAdminManaging ? setAdminVid(v.id) : store.setActiveVoyageur(trip.id, v.id)}>{v.name}</button>
-                ))}
-              </div>
-            )}
+        {/* BAGAGES */}
+        {tab === 'bagages' && trip && <>
+          <section className="q9-soleil"><div className="q9-in q9-duo q9-haut">
+            <div>
+              <h2>La valise</h2>
+              <p>Une valise par voyageur. Coche ce qui est dedans.</p>
+              {tripVoyageurs.length > 1 && (
+                <div className="q9-onglets" role="group" aria-label="La valise de">
+                  {tripVoyageurs.map(v => <button key={v.id} aria-pressed={v.id === vid} onClick={() => isAdminManaging ? setAdminVid(v.id) : store.setActiveVoyageur(trip.id, v.id)}>{v.name}</button>)}
+                </div>
+              )}
+              <DessinSac />
+            </div>
+            <div className="q9-carte">
             <Valise
               items={isAdminManaging ? adminValise : store.currentValise}
               voyageurs={tripVoyageurs}
@@ -587,20 +489,11 @@ export default function App() {
                 else store.updateTrip(trip.id, { voyageurData: { ...vd, [vid]: { ...myVd, valise: updated } } })
               }}
             />
-          </div>
-        )}
-
-        {/* SAC À DOS */}
-        {tab === 'sac' && (
-          <div className="content-pane">
-            <div className="col-head"><h2>🎒 Sac à dos</h2></div>
-            {visibleVoyageurs.length > 1 && (
-              <div className="tabs" style={{ marginBottom: '.5rem' }}>
-                {visibleVoyageurs.map(v => (
-                  <button key={v.id} className={`tab-btn${v.id === vid ? ' active' : ''}`} onClick={() => isAdminManaging ? setAdminVid(v.id) : store.setActiveVoyageur(trip.id, v.id)}>{v.name}</button>
-                ))}
-              </div>
-            )}
+            </div>
+          </div></section>
+          <section><div className="q9-in q9-duo q9-haut">
+            <div><h2>Le sac à dos</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p></div>
+            <div className="q9-carte cadre">
             <SacADos
               baseItems={isAdminManaging ? adminSac : store.currentSac}
               days={destDays}
@@ -623,22 +516,23 @@ export default function App() {
                 else store.updateDay(trip.id, dayId, changes)
               }}
             />
-          </div>
-        )}
+            </div>
+          </div></section>
+        </>}
 
         {/* IA RANDOS */}
         {tab === 'ai' && trip && (
-          <div className="content-pane">
+          <section className="q9-rouge"><div className="q9-in q9-etroit"><div className="q9-carte">
             <AIRandoSearch
               trip={trip} destination={destName || trip.name} days={destDays}
               targetDayId={null}
-              onSelectActivity={(activity, targetDayId) => { store.addActivity(trip.id, targetDayId, { ...activity, id: genId('act'), notes: activity.notes || [], done: activity.done || false }); setTab('planning') }}
+              onSelectActivity={(activity, targetDayId) => { doAddActivity(trip.id, targetDayId, { ...activity, id: genId('act'), notes: activity.notes || [], done: activity.done || false }); setTab('planning') }}
               onClose={() => setTab('planning')}
-              inline={true}
+              inline={true} demande={demandeIA}
             />
-          </div>
+          </div></div></section>
         )}
-      </div>
+      </main>
 
       {/* MODALS */}
       {(showTripForm || editingTrip) && (
@@ -726,14 +620,13 @@ export default function App() {
           trip={normalizedTrip}
           voyageurs={tripVoyageurs}
           canInvite={isAdminManaging || trip.ownerUid === store.uid}
-          destinations={destinations}
-          onAdd={(name, email, destinationIds) => {
+          onAdd={(name, email, days) => {
             const newV = { id: 'v_'+Date.now(), name, email }
-            if (destinationIds) newV.destinationIds = destinationIds
+            if (days) newV.days = days
             if (isAdminManaging) { adminUpdateTripLocal({ voyageurs: [...(trip.voyageurs||[]), newV] }) }
             else {
               store.updateTrip(trip.id, { voyageurs: [...(trip.voyageurs||[]), newV] })
-              if (email && trip.ownerUid === store.uid) store.inviteToTrip(trip.id, email)
+              if (email && trip.ownerUid === store.uid) store.inviteToTrip(trip.id, email, days)
             }
           }}
           onRemove={vId => {
@@ -755,15 +648,6 @@ export default function App() {
         />
       )}
 
-      {showAdmin && store.isAdmin && (
-        <AdminPanel
-          uid={store.uid}
-          adminEmail={store.userEmail}
-          onClose={() => setShowAdmin(false)}
-          onManageTrip={(user, trip) => enterAdminMode(user, trip)}
-        />
-      )}
-
       {showAI && trip && (
         <AIRandoSearch
           trip={trip}
@@ -774,7 +658,6 @@ export default function App() {
           onClose={() => setShowAI(false)}
         />
       )}
-      </div>{/* end app-main */}
     </div>
   )
 }

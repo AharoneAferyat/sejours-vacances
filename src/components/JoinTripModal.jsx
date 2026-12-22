@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { validateShareCode, joinWithShareCode } from '../firebase'
+import { presenceText } from '../utils/presence'
 import Logo from './Logo'
 
 // Après la connexion : rejoindre le séjour du lien ou du code
@@ -27,7 +28,7 @@ export default function JoinTripModal({ shareCode, me, trips, onJoined, onClose 
         {error ? <><h2 className="q9-titre">Oups</h2><p role="alert">{error}</p></>
           : !invite ? <p>Vérification de l'invitation…</p>
             : <><h2 className="q9-titre">{already ? 'Tu es déjà à bord' : `Tu es invité : ${invite.tripName}`}</h2>
-              <p>{already ? invite.tripName : `Tu vas rejoindre le séjour avec le compte ${me.email}.`}</p>
+              <p>{already ? invite.tripName : `Tu vas rejoindre le séjour avec le compte ${me.email}.${invite.days ? ` Tu es attendu : ${presenceText(invite.days)}.` : ''}`}</p>
               <button className="q9-btn q9-jaune" disabled={busy} onClick={join}>{already ? 'Ouvrir le séjour' : busy ? 'Un instant…' : 'Monter à bord'}</button></>}
         <button className="q9-lien" onClick={onClose}>{error ? 'Continuer' : 'Plus tard'}</button>
       </div>

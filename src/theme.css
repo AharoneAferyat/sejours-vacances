@@ -1,87 +1,42 @@
-/* ─── L'INTÉRIEUR, ACCORDÉ À LA PAGE D'ACCUEIL ────────────────────────────── */
-h1, h2, h3 { text-wrap: balance; }
+/* ─── L'INTÉRIEUR, ACCORDÉ À LA PAGE D'ACCUEIL ────────────────────────────── */h1, h2, h3 { text-wrap: balance; }
 .modal h2, .q9-titre { font-family: var(--titre); font-size: 1.6rem; font-weight: 800; line-height: 1.05; color: var(--text); }
-.app-content { max-width: 1240px; margin: 0 auto; }
+
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--jaune); outline-offset: 2px; }
 
-/* Menu */
-.q9-nav { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 42px; padding: 0 .75rem; margin-bottom: 2px; border: 0; border-radius: 10px; background: none; color: rgba(255,255,255,.86); font: 500 .92rem inherit; font-family: inherit; text-align: left; cursor: pointer; }
-.q9-nav:hover { background: rgba(255,255,255,.12); }
-.q9-nav.on { background: var(--jaune); color: var(--encre); font-weight: 700; }
-.bn-item { font-size: .74rem; }
-.bn-item.active { color: var(--encre); font-weight: 700; }
-.bn-item .bn-icon { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 15px; }
-.bn-item.active .bn-icon { background: var(--jaune); }
-
 /* Bandeau photo : la voie, et un wagon par séjour */
-.q9-tete { position: relative; overflow: hidden; color: #fff; }
-.q9-tete-photo { position: absolute; inset: 0; background-size: cover; background-position: center; }
-.q9-tete-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,16,45,.62) 0%, rgba(20,16,45,.18) 55%, rgba(20,16,45,.45) 100%); }
-.q9-tete-haut { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.5rem 3.6rem; }
-.q9-tete-nom { font: 800 clamp(2.4rem, 5vw, 4rem)/.95 var(--titre); text-shadow: 0 2px 14px rgba(12,10,30,.45); }
-.q9-tete-sous { margin-top: .35rem; font-size: .95rem; font-weight: 600; text-shadow: 0 1px 8px rgba(12,10,30,.7); }
-.q9-horloge { flex: none; padding: .5rem .8rem .55rem; border-radius: 12px; background: var(--encre); text-align: right; font-size: .78rem; line-height: 1.3; }
-.q9-horloge b { display: block; font: 800 1.9rem/1.05 var(--titre); color: var(--jaune); font-variant-numeric: tabular-nums; letter-spacing: .03em; }
-.q9-horloge small { font-size: .7rem; color: #cfcae2; }
-.q9-voie { position: relative; }
-.q9-voie::after { content: ''; display: block; height: 30px; background: var(--encre) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='30'%3E%3Cpath d='M9 30V27A19 19 0 0 1 47 27V30Z' fill='%23bfe0f3'/%3E%3C/svg%3E") 0 100% repeat-x; }
-.q9-train-sejours { display: flex; align-items: flex-end; gap: 4px; padding: 0 1.5rem; overflow-x: auto; scrollbar-width: none; }
-.q9-wagon { position: relative; flex: none; display: flex; align-items: center; border-radius: 8px 8px 3px 3px; background: rgba(255,255,255,.8); color: var(--encre); border-bottom: 7px solid #8b86a3; }
-.q9-wagon.on { background: #fff; border-bottom-color: var(--rouge); }
-.q9-wagon:last-of-type { border-top-right-radius: 26px; padding-right: 10px; }
-.q9-wagon > button { min-height: 50px; padding: .35rem .3rem .35rem .85rem; border: 0; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
-.q9-wagon > button b { display: block; font-size: .92rem; font-weight: 700; line-height: 1.2; }
-.q9-wagon > button span { font-size: .76rem; color: var(--gris); }
-.q9-wagon .outils { display: flex; padding-right: .3rem; }
-.q9-wagon .outils button { width: 30px; height: 44px; border: 0; background: none; font-size: .8rem; cursor: pointer; opacity: .75; }
-.q9-wagon .outils button:hover { opacity: 1; }
-.q9-nouveau { flex: none; align-self: center; min-height: 44px; margin-left: 8px; padding: 0 1rem; border: 2px solid #fff; border-radius: 12px; background: rgba(20,16,45,.55); color: #fff; font: 700 .88rem inherit; font-family: inherit; cursor: pointer; }
 
-/* Le billet du séjour, comme sur l'accueil */
-.q9-billet.dedans { transform: none; display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); margin-bottom: 1.25rem; box-shadow: none; }
+
+/* Le billet du séjour, comme sur l'accueil */.q9-billet.dedans { transform: none; display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); margin-bottom: 1.25rem; box-shadow: none; }
 .dedans .q9-bande { grid-column: 1 / -1; padding: .7rem 1.25rem; }
 .dedans .q9-photo { height: auto; min-height: 230px; }
 .dedans .q9-photo strong { left: 1.25rem; right: 1.25rem; font-size: clamp(2.6rem, 5vw, 4rem); line-height: .95; }
-.dedans .q9-cote { padding: 1.1rem 1.25rem 1.2rem; border-left: 2px dashed #bdb8cf; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
+
 .dedans dl { padding: 0; }
 .dedans dt { font-size: .84rem; }
 .dedans .q9-actions { gap: .6rem; }
 .dedans .q9-btn { min-height: 46px; padding: 0 1.1rem; font-size: .95rem; border-color: var(--encre); }
 
-/* Blocs de couleur du tableau de bord */
-.q9-bloc { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: .9rem; min-height: 168px; padding: 1.15rem 1.25rem 1.2rem; border: 0; border-radius: 18px; background: #fff; color: var(--encre); font: 400 .95rem/1.4 inherit; font-family: inherit; text-align: left; cursor: pointer; }
+/* Blocs de couleur du tableau de bord */.q9-bloc { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: .9rem; min-height: 168px; padding: 1.15rem 1.25rem 1.2rem; border: 0; border-radius: 18px; background: #fff; color: var(--encre); font: 400 .95rem/1.4 inherit; font-family: inherit; text-align: left; cursor: pointer; }
 .q9-bloc strong { display: block; margin-bottom: .3rem; font: 800 1.75rem/1 var(--titre); }
 .q9-bloc u { font-weight: 700; text-underline-offset: 5px; }
 .q9-bloc:hover u { text-decoration-thickness: 3px; }
-.q9-bloc.rouge { background: var(--rouge); color: #fff; }
-.q9-bloc.jaune { background: var(--jaune); }
-.q9-blocs { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
-.q9-jauge { width: 100%; height: 8px; margin-top: .6rem; border-radius: 4px; background: var(--bleu); overflow: hidden; }
-.q9-jauge i { display: block; height: 100%; border-radius: 4px; background: var(--encre); }
 
-/* Planning : en-tête de jour bleu, comme la carte de l'accueil */
-.card-title, .info-card h3 { font-family: var(--titre); font-size: 1.45rem; font-weight: 800; line-height: 1.1; }
-.content-pane .card > .card-header { background: var(--bleu); }
-.content-pane .card.today > .card-header { background: var(--jaune); }
-.content-pane .card > .card-header .card-icon { display: none; }
-.card.today { border-color: var(--encre); box-shadow: none; }
-.card-header .check-circle { width: 28px; height: 28px; border-color: var(--encre); background: #fff; }
-.act-main-title { font-size: 1rem; }
+
+/* Planning : en-tête de jour bleu, comme la carte de l'accueil */.info-card h3 { font-family: var(--titre); font-size: 1.45rem; font-weight: 800; line-height: 1.1; }
 
 @media (max-width: 768px) {
-  .q9-tete-haut { padding: .8rem .9rem 2.2rem; }
-  .q9-train-sejours { padding: 0 .9rem; }
-  .q9-horloge { padding: .4rem .6rem; }
-  .q9-horloge b { font-size: 1.4rem; }
-  .q9-horloge small { display: none; }
-  .q9-billet.dedans, .q9-blocs { grid-template-columns: minmax(0,1fr); }
+  
+  
+  
+  
+  
+  .q9-billet.dedans { grid-template-columns: minmax(0,1fr); }
   .dedans .q9-photo { min-height: 180px; }
-  .dedans .q9-cote { border-left: 0; border-top: 2px dashed #bdb8cf; }
+  
   .q9-bloc { min-height: 0; }
 }
 
-/* Invitations, compte, attente */
-.q9-invitation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding: 1.1rem 1.25rem; border-radius: 18px; background: var(--encre); color: #fff; }
+/* Invitations, compte, attente */.q9-invitation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding: 1.1rem 1.25rem; border-radius: 18px; background: var(--encre); color: #fff; }
 .q9-invitation strong { display: block; font: 800 1.8rem/1.05 var(--titre); }
 .info-card .q9-invitation p { color: #fff; }
 .info-card .q9-invitation strong { color: #fff; }
@@ -99,7 +54,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .q9-ligne small { display: block; font-weight: 400; color: var(--gris); }
 .q9-qr { width: 100%; display: flex; justify-content: center; padding: .6rem 0; }
 .q9-inviter .q9-ligne:first-of-type { margin-top: .8rem; }
-.q9-pastille { position: absolute; width: 10px; height: 10px; margin: -14px 0 0 24px; border-radius: 50%; background: var(--rouge); }
+
 .q9-attente { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 2rem; background: var(--encre); color: #fff; text-align: center; }
 .q9-rejoindre { min-height: 100vh; display: grid; place-items: center; padding: 1.2rem; background: linear-gradient(180deg,#1b629f,#9fd0ea); }
 .q9-rejoindre > div { display: grid; justify-items: start; gap: 1rem; width: 100%; max-width: 440px; padding: 1.8rem; border-radius: 18px; background: #fff; }
@@ -111,9 +66,22 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .q9-modeles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 1rem; }
 .m-rando { background: var(--jaune); } .m-ski { background: #fff; } .m-ville { background: var(--rouge); color: #fff; } .m-mer { background: var(--encre); color: #fff; }
 
-/* Page IA */
-.q9-ia-page { padding: 1.4rem 1.5rem 1.6rem; border-radius: 18px; background: #fff; }
+/* Page IA */.q9-ia-page { padding: 1.4rem 1.5rem 1.6rem; border-radius: 18px; background: #fff; }
 .q9-ia-page .q9-titre { font-size: clamp(1.9rem, 4vw, 2.6rem); }
 .q9-ia-aide { margin: .4rem 0 1.1rem; font-size: .92rem; color: var(--text-muted); }
 .modal a { color: var(--accent); }
-.q9-etape { padding: .5rem 1.5rem 0; text-align: right; }
+
+/* Photo du compte */.q9-avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--jaune, #ffc552); color: var(--encre); font-weight: 800; font-size: 1.1rem; }
+
+/* Jours de présence */.q9-jours { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 1rem; border: 0; }
+.q9-jours legend { margin-bottom: 6px; font-size: .88rem; font-weight: 600; }
+.q9-jours button { min-height: 44px; padding: 0 .9rem; border: 2px solid var(--encre); border-radius: 22px; background: #fff; color: var(--encre); font: 600 .88rem inherit; font-family: inherit; cursor: pointer; }
+.q9-jours button[aria-pressed=true] { background: var(--encre); color: #fff; }
+.q9-nuits { display: flex; align-items: center; gap: .6rem; min-height: 44px; margin-top: .4rem; font-size: .88rem; text-transform: none; letter-spacing: 0; }
+.q9-nuits input { width: 20px; height: 20px; }
+
+/* Partager */.q9-partage textarea { width: 100%; margin: .4rem 0 .6rem; padding: .8rem .9rem; border: 2px solid var(--encre); border-radius: 12px; background: #fff; color: var(--encre); font: 400 1rem/1.45 Figtree, sans-serif; resize: vertical; }
+.q9-partage label { font-size: .88rem; font-weight: 600; }
+.q9-envois { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: .7rem; }
+.q9-envois .btn { min-height: 46px; justify-content: center; color: var(--encre); font-size: .92rem; font-weight: 600; text-decoration: none; }
+.q9-partage [role=status] { min-height: 1.4em; margin-top: .7rem; font-size: .88rem; }

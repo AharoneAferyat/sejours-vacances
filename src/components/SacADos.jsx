@@ -75,7 +75,7 @@ export default function SacADos({ baseItems, days, voyageurs, activeVoyageurId, 
       {/* BASE TAB */}
       {isBase && (
         <div>
-          <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.5rem' }}>Ces items sont dans ton sac chaque jour :</div>
+          <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.5rem' }}>Ces objets sont dans ton sac chaque jour :</div>
 
           {/* Progress */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginBottom: '.75rem' }}>
@@ -86,19 +86,19 @@ export default function SacADos({ baseItems, days, voyageurs, activeVoyageurId, 
           </div>
 
           {myBase.map(item => (
-            <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '.4rem', padding: '.35rem .5rem', borderRadius: 8, background: item.done ? 'var(--green-light)' : 'transparent', marginBottom: 2 }}>
-              <button onClick={() => onToggle(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.85rem', padding: 0 }}>{item.done ? '✅' : '⬜'}</button>
-              <span style={{ flex: 1, fontSize: '.82rem', textDecoration: item.done ? 'line-through' : 'none', color: item.done ? 'var(--text-muted)' : 'var(--text)' }}>{item.text}</span>
+            <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '.4rem', padding: '.1rem .5rem', borderRadius: 8, background: item.done ? 'var(--green-light)' : 'transparent', marginBottom: 2 }}>
+              <button onClick={() => onToggle(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.15rem', padding: '6px 4px' }}>{item.done ? '✅' : '⬜'}</button>
+              <span style={{ flex: 1, fontSize: '.95rem', textDecoration: item.done ? 'line-through' : 'none', color: item.done ? 'var(--text-muted)' : 'var(--text)' }}>{item.text}</span>
               {item.consumable && <span style={{ fontSize: '.8rem', padding: '1px 5px', borderRadius: 4, background: 'var(--red-light)', color: 'var(--red)', fontWeight: 600 }}>Conso.</span>}
-                            {onMoveToValise && <button onClick={() => { onMoveToValise(item); onRemove(item.id) }} title="Déplacer dans la valise" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--blue)', padding: '2px' }}>🧳→</button>}
-              <button onClick={() => onRemove(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--red)', padding: '2px' }}>✕</button>
+                            {onMoveToValise && <button onClick={() => { onMoveToValise(item); onRemove(item.id) }} title="Déplacer dans la valise" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--blue)', padding: '8px 7px' }}>🧳→</button>}
+              <button onClick={() => onRemove(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--red)', padding: '8px 7px' }}>✕</button>
             </div>
           ))}
 
           {/* Shared items */}
           {sharedItems.length > 0 && (
             <div style={{ marginTop: '.65rem', padding: '.55rem .65rem', background: 'var(--blue-light)', borderRadius: 10, border: '1px solid rgba(55,138,221,.15)' }}>
-              <div style={{ fontSize: '.8rem', color: 'var(--blue)', fontWeight: 500, marginBottom: '.35rem' }}>👥 Items partagés (un seul prend pour le groupe)</div>
+              <div style={{ fontSize: '.8rem', color: 'var(--blue)', fontWeight: 500, marginBottom: '.35rem' }}>👥 Objets partagés (un seul prend pour le groupe)</div>
               {sharedItems.map(item => (
                 <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '.4rem', padding: '.25rem 0', fontSize: '.8rem' }}>
                   <span>{item.text}</span>
@@ -111,7 +111,7 @@ export default function SacADos({ baseItems, days, voyageurs, activeVoyageurId, 
           )}
 
           <div style={{ display: 'flex', gap: '.35rem', marginTop: '.65rem' }}>
-            <input value={newText} onChange={e => setNewText(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddBase()} placeholder="Ajouter au sac de base..." style={{ flex: 1, border: '1px solid var(--border)', borderRadius: 8, padding: '7px 10px', fontSize: '.82rem', fontFamily: 'inherit', background: 'var(--card)' }} />
+            <input value={newText} onChange={e => setNewText(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddBase()} placeholder="Ajouter au sac de base" style={{ flex: 1, border: '1px solid var(--border)', borderRadius: 8, padding: '7px 10px', fontSize: '.82rem', fontFamily: 'inherit', background: 'var(--card)' }} />
             <button onClick={handleAddBase} className="btn btn-primary" style={{ padding: '7px 14px', borderRadius: 8 }}>+</button>
           </div>
         </div>
@@ -127,19 +127,19 @@ export default function SacADos({ baseItems, days, voyageurs, activeVoyageurId, 
             </div>
           )}
 
-          <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem' }}>Items supplémentaires pour cette journée :</div>
+          <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem' }}>Objets en plus pour cette journée :</div>
 
           {dayExtras.length === 0 && (
             <div style={{ padding: '.75rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '.82rem', background: 'var(--bg)', borderRadius: 10 }}>
-              Pas d'items supplémentaires. Le sac de base suffit !
+              Rien en plus. Le sac de base suffit !
             </div>
           )}
 
           {dayExtras.map(item => (
-            <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '.4rem', padding: '.35rem .5rem', borderRadius: 8, background: item.done ? 'var(--green-light)' : 'transparent', marginBottom: 2 }}>
-              <button onClick={() => toggleDayExtra(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.85rem', padding: 0 }}>{item.done ? '✅' : '⬜'}</button>
-              <span style={{ flex: 1, fontSize: '.82rem', textDecoration: item.done ? 'line-through' : 'none', color: item.done ? 'var(--text-muted)' : 'var(--text)' }}>{item.text}</span>
-              <button onClick={() => removeDayExtra(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--red)', padding: '2px' }}>✕</button>
+            <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '.4rem', padding: '.1rem .5rem', borderRadius: 8, background: item.done ? 'var(--green-light)' : 'transparent', marginBottom: 2 }}>
+              <button onClick={() => toggleDayExtra(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.15rem', padding: '6px 4px' }}>{item.done ? '✅' : '⬜'}</button>
+              <span style={{ flex: 1, fontSize: '.95rem', textDecoration: item.done ? 'line-through' : 'none', color: item.done ? 'var(--text-muted)' : 'var(--text)' }}>{item.text}</span>
+              <button onClick={() => removeDayExtra(item.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--red)', padding: '8px 7px' }}>✕</button>
             </div>
           ))}
 
@@ -157,7 +157,7 @@ export default function SacADos({ baseItems, days, voyageurs, activeVoyageurId, 
           )}
 
           <div style={{ display: 'flex', gap: '.35rem', marginTop: '.65rem' }}>
-            <input value={newText} onChange={e => setNewText(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddDayExtra()} placeholder="Ajouter pour cette journée..." style={{ flex: 1, border: '1px solid var(--border)', borderRadius: 8, padding: '7px 10px', fontSize: '.82rem', fontFamily: 'inherit', background: 'var(--card)' }} />
+            <input value={newText} onChange={e => setNewText(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddDayExtra()} placeholder="Ajouter pour cette journée" style={{ flex: 1, border: '1px solid var(--border)', borderRadius: 8, padding: '7px 10px', fontSize: '.82rem', fontFamily: 'inherit', background: 'var(--card)' }} />
             <button onClick={handleAddDayExtra} className="btn btn-primary" style={{ padding: '7px 14px', borderRadius: 8 }}>+</button>
           </div>
         </div>

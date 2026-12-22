@@ -8,24 +8,25 @@ const SECTIONS = [
     { q: "Comment modifier ou supprimer un séjour ?", a: "En haut de la page, à côté du nom de ton séjour, tu trouveras un bouton ✏️ pour le modifier et un bouton 🗑 pour le supprimer." },
   ]},
   { title: '👥 Invitations & Voyageurs', items: [
-    { q: "Comment inviter quelqu'un ?", a: "Clique sur 'Inviter' sur le billet du séjour, ou va dans Infos. Entre son e-mail : l'invitation apparaît dans son compte Quai 9. Tu peux aussi créer un lien ou un QR code. Quai 9 n'envoie pas d'e-mail, pense à prévenir la personne." },
+    { q: "Comment inviter quelqu'un ?", a: "Sur la page Séjour, clique sur 'Inviter un ami'. Entre son e-mail : l'invitation apparaît dans son compte Quai 9. Tu peux aussi créer un lien ou un QR code. Quai 9 n'envoie pas d'e-mail, pense à prévenir la personne : des messages tout prêts t'attendent dans 'Partager'." },
+    { q: "Mon ami ne vient que quelques jours ?", a: "Choisis ses jours au moment de l'inviter, ou plus tard dans 'Voyageurs du séjour'. Il ne paie que sa part des dépenses des jours où il est là." },
     { q: "Et si j'ai reçu un code ?", a: "Sur la page d'accueil, clique sur « J'ai un code », puis crée ton compte ou connecte-toi." },
     { q: "Que peuvent faire mes invités ?", a: "Remplir le planning, le budget et les listes avec toi. Toi seul peux inviter, retirer quelqu'un ou supprimer le séjour." },
     { q: "Pourquoi je ne vois pas mon invitation ?", a: "Vérifie que ton ami a utilisé le même e-mail que celui de ton compte, et que tu as confirmé cet e-mail en cliquant sur le lien reçu à l'inscription." },
-    { q: "Comment supprimer mon compte ?", a: "Dans 'Mon compte', tout en bas. Ton compte et les séjours que tu organises sont effacés pour toujours." },
-    { q: "Comment gérer les voyageurs ?", a: "Dans le menu à gauche (ou en bas sur téléphone), clique sur '👥 Voyageurs'. Tu pourras ajouter ou retirer des participants. Si ton séjour a plusieurs étapes, tu peux choisir qui participe à quelle étape." },
+    { q: "Comment supprimer mon compte ?", a: "Dans 'Mon compte', tout en bas. Ton compte et les séjours où tu es seul sont effacés pour toujours. Les séjours partagés continuent pour tes amis : si tu étais l'organisateur, l'un d'eux prend ta place." },
+    { q: "Comment gérer les voyageurs ?", a: "Clique sur ton initiale en haut à droite, puis sur 'Voyageurs du séjour'. Tu pourras ajouter ou retirer des participants. Si ton séjour a plusieurs étapes, tu peux choisir qui participe à quelle étape." },
     { q: "Un voyageur peut participer à une seule étape ?", a: "Oui ! En multi-destination, chaque voyageur peut être assigné à certaines étapes seulement dans la gestion des voyageurs." },
   ]},
   { title: '📋 Planning & Activités', items: [
     { q: "Comment ajouter une activité ?", a: "Dans le planning, clique sur '+ Ajouter une activité' sous le jour voulu. Remplis le titre, l'heure, la durée, la distance, le prix, etc." },
-    { q: "L'IA peut proposer des activités ?", a: "Oui ! Depuis la page d'accueil, clique sur la carte '🤖 IA' ou sur le bouton IA dans le menu. L'intelligence artificielle te proposera des idées d'activités en fonction de ta destination. Elle ne te reproposera pas celles que tu as déjà ajoutées." },
+    { q: "L'IA peut proposer des activités ?", a: "Oui ! Clique sur 'Demander à l'IA' en haut du planning ou sous un jour. L'intelligence artificielle te proposera des idées d'activités en fonction de ta destination. Elle ne te reproposera pas celles que tu as déjà ajoutées." },
     { q: "D'où viennent les infos de l'IA ?", a: "L'IA (Gemini) utilise ses connaissances générales. La source est indiquée sous chaque suggestion. Pour les randonnées, vérifie toujours les infos sur les sites officiels (office de tourisme, topos IGN)." },
     { q: "Comment réorganiser les activités ?", a: "Tu peux maintenir une activité et la faire glisser pour changer l'ordre dans la journée. Tu peux aussi la déplacer vers un autre jour avec le bouton '📅 Déplacer'." },
     { q: "C'est quoi 'Non fait' ?", a: "Si tu décides de ne pas faire une activité, clique '⏭ Non fait'. Elle sera barrée et exclue des statistiques (km, durée, coût) mais pas supprimée du planning." },
     { q: "Je peux ajouter un prix aux activités ?", a: "Oui ! Le champ 'Prix (€)' est dans le formulaire. Tu peux aussi cocher 'Ajouter au budget' pour créer automatiquement une dépense (commune ou perso)." },
   ]},
   { title: '💰 Budget & Dépenses', items: [
-    { q: "Comment fonctionne le budget ?", a: "Commence par définir un montant de budget, puis ajoute tes dépenses au fur et à mesure. Tu as 4 sections : la vue d'ensemble pour savoir où tu en es, la liste de toutes les dépenses, les remboursements entre amis (qui doit combien à qui), et les statistiques pour analyser tes dépenses." },
+    { q: "Comment fonctionne le budget ?", a: "Commence par définir un montant de budget, puis ajoute tes dépenses au fur et à mesure. La page montre ce qu'il vous reste, qui doit combien à qui, toutes les dépenses et leur répartition." },
     { q: "Comment fonctionnent les remboursements ?", a: "Façon Splitwise : le système calcule automatiquement qui doit combien à qui, en fonction des dépenses communes. Tu peux marquer un remboursement comme réglé." },
     { q: "Je peux lier une dépense à une activité ?", a: "Oui ! Quand tu ajoutes ou modifies une dépense, tu peux choisir la journée puis l'activité concernée. Un petit indicateur vert s'affichera sur la dépense pour que tu saches à quelle activité elle est liée." },
     { q: "Comment modifier ou supprimer une dépense ?", a: "Clique sur le menu '⋯' sur la dépense, puis 'Modifier' ou 'Supprimer'." },
@@ -39,26 +40,18 @@ const SECTIONS = [
     { q: "La météo change avec les étapes ?", a: "Oui ! En multi-destination, la météo s'adapte à l'étape active (coordonnées GPS différentes)." },
   ]},
   { title: '📸 Après le séjour', items: [
-    { q: "Que se passe-t-il quand le séjour est fini ?", a: "Le tableau de bord passe en mode 'Souvenirs' avec un récap des stats. Tu peux ajouter des photos par journée, clore le séjour, ou l'archiver." },
-    { q: "Clore vs Archiver ?", a: "Clore signifie que le séjour est officiellement terminé — un petit 🔒 apparaît dessus. Archiver signifie qu'il disparaît de ta liste principale pour ne pas l'encombrer, mais tu peux toujours le retrouver dans la section 'Archives' en bas de la page d'accueil. Les séjours sont archivés automatiquement au bout de 6 mois." },
-    { q: "Je peux ajouter des photos souvenirs ?", a: "Oui ! Dans la carte 'Souvenirs' du tableau de bord, clique '📷 Voir les photos'. Tu peux ajouter des photos pour chaque journée (max 2 Mo par photo)." },
+    { q: "Que se passe-t-il quand le séjour est fini ?", a: "La page Séjour passe en mode 'Souvenirs' avec un récap des stats. Tu peux ajouter des photos par journée, clore le séjour, ou l'archiver." },
+    { q: "Clore vs Archiver ?", a: "Clore signifie que le séjour est officiellement terminé — un petit 🔒 apparaît dessus. Archiver signifie qu'il disparaît de ta liste principale pour ne pas l'encombrer, mais tu peux toujours le retrouver dans 'Mes séjours', en haut de la page. Les séjours sont archivés automatiquement au bout de 6 mois." },
+    { q: "Je peux ajouter des photos souvenirs ?", a: "Oui ! Sur la page Séjour, une fois rentré, clique '📷 Voir les photos'. Tu peux ajouter des photos pour chaque journée (max 2 Mo par photo)." },
   ]},
 ]
 
-export default function FAQ({ onClose, inline }) {
+export default function FAQ() {
   const [openSection, setOpenSection] = useState(0)
   const [openQ, setOpenQ] = useState(null)
 
   const content = (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-        <h2 style={{ margin: 0, fontFamily: 'var(--titre)', fontSize: '1.15rem' }}>❓ Aide & FAQ</h2>
-        {!inline && <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', color: 'var(--text-muted)' }}>✕</button>}
-      </div>
-      <p style={{ fontSize: '.82rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-        Tout ce que tu peux faire sur Quai 9, en questions-réponses.
-      </p>
-
       {SECTIONS.map((section, sIdx) => (
         <div key={sIdx} style={{ marginBottom: '.5rem' }}>
           <button onClick={() => setOpenSection(openSection === sIdx ? -1 : sIdx)} style={{
@@ -101,13 +94,5 @@ export default function FAQ({ onClose, inline }) {
     </>
   )
 
-  if (inline) return content
-
-  return (
-    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={{ maxWidth: 560, maxHeight: '90vh' }}>
-        {content}
-      </div>
-    </div>
-  )
+  return content
 }

@@ -1,6 +1,4 @@
-import { useState, useEffect } from 'react'
-import { useVisitPhotos, visitPhoto } from '../utils/photos'
-
+import { visitPhoto } from './photos'
 
 // Photos spécifiques par destination (vraie photo de l'endroit)
 const DEST_PHOTOS = {
@@ -72,7 +70,7 @@ const TYPE_PHOTOS = {
   default:  'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=1600&q=80&fit=crop',
 }
 
-function getPhoto(name='', dest='') {
+export function fallbackPhoto(name='', dest='') {
   const t = (name + ' ' + dest).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   
   // 1. Chercher une correspondance exacte dans le mapping
@@ -92,89 +90,6 @@ function getPhoto(name='', dest='') {
   return TYPE_PHOTOS.default
 }
 
-function getBg() {
-  const h = new Date().getHours(), m = new Date().getMonth()
-  const su=m>=5&&m<=8, wi=m===11||m<=1, sp=m>=2&&m<=4
-  if(h<5)  return wi?'linear-gradient(160deg,#0a0a1a,#0d1b3e,#1a0a2e)':'linear-gradient(160deg,#070714,#0d1533,#0a0d1f)'
-  if(h<7)  return su?'linear-gradient(160deg,#1a1535,#8b3a62,#e8852f)':sp?'linear-gradient(160deg,#1a1040,#6b2d6b,#d4722a)':wi?'linear-gradient(160deg,#1a1030,#3d1c5e,#7a3b1e)':'linear-gradient(160deg,#1a1030,#5c2d6b,#c4622a)'
-  if(h<12) return su?'linear-gradient(160deg,#1a3a6e,#1e6bb5,#38a0d4)':sp?'linear-gradient(160deg,#1a4a2e,#2d7a4f,#4aab72)':wi?'linear-gradient(160deg,#1e3a5f,#2d5986,#4a7fa8)':'linear-gradient(160deg,#2a3a50,#3d5a78,#5a7fa0)'
-  if(h<17) return su?'linear-gradient(160deg,#0a3a7a,#0f5eb5,#0a4a8a)':sp?'linear-gradient(160deg,#0f4a2a,#1a7a45,#0d5e38)':wi?'linear-gradient(160deg,#1c3550,#2a5478,#1e3a5f)':'linear-gradient(160deg,#1e2e45,#2d4a6a,#1a3050)'
-  if(h<20) return su?'linear-gradient(160deg,#1a1a0a,#8b4a0a,#d4820a)':sp?'linear-gradient(160deg,#1a2a0a,#5a7a1a,#c4a020)':wi?'linear-gradient(160deg,#2a1a0a,#6b3a0f,#a05a1a)':'linear-gradient(160deg,#1a1208,#5a3010,#9a5818)'
-  return su?'linear-gradient(160deg,#0a0a20,#1a1245,#2d0d30)':wi?'linear-gradient(160deg,#0d0d25,#1a1040,#2a0a3a)':'linear-gradient(160deg,#0d0d22,#18103c,#260c2e)'
-}
-
-export default function MainHeader({ uid, trips, activeTrip, onSelectTrip, onNewTrip, onEditTrip, onDeleteTrip, onOpenVoyageurs, onOpenFAQ, onOpenGlobalBudget, isAdmin, onOpenAdmin, onSignOut, userEmail, syncing, tab }) {
-  const [time, setTime] = useState({ local: '', dateFR: '', utc: '', dateEN: '' })
-  const [bg, setBg] = useState(getBg())
-
-  useEffect(() => {
-    const tick = () => {
-      const n = new Date()
-      const dFR = ['dim','lun','mar','mer','jeu','ven','sam']
-      const mFR = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre']
-      const dEN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
-      const mEN = ['January','February','March','April','May','June','July','August','September','October','November','December']
-      const nth = d => d>3&&d<21?'th':['th','st','nd','rd'][d%10]||'th'
-      setTime({
-        local: n.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }),
-        dateFR: `${dFR[n.getDay()]} ${n.getDate()} ${mFR[n.getMonth()]} ${n.getFullYear()}`,
-        utc: n.toUTCString().split(' ')[4],
-        dateEN: `${dEN[n.getUTCDay()]} ${n.getUTCDate()}${nth(n.getUTCDate())} ${mEN[n.getUTCMonth()]} ${n.getUTCFullYear()}`
-      })
-    }
-    tick(); const id = setInterval(tick, 1000); return () => clearInterval(id)
-  }, [])
-
-  useEffect(() => {
-    setBg(getBg())
-    const id = setInterval(() => setBg(getBg()), 60000)
-    return () => clearInterval(id)
-  }, [])
-
-  // Photo de la destination : une différente à chaque visite (voir utils/photos.js)
-  const dest = activeTrip?.destination || activeTrip?.name || ''
-  useVisitPhotos(tab === 'admin' ? [] : [dest])
-  const photo = tab === 'admin' ? TYPE_PHOTOS.admin
-    : !activeTrip ? null
-    : visitPhoto(dest)?.url || activeTrip.headerPhoto || getPhoto(activeTrip.name || '', dest)
-
-  const court = d => new Date(d + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
-
-  return (
-    <div className="q9-tete" style={{ background: bg, transition: 'background 2s ease' }}>
-      {photo && <div className="q9-tete-photo" style={{ backgroundImage: `url(${photo})` }} />}
-      <div className="q9-tete-haut">
-        <div>
-          <div className="q9-tete-nom">{tab === 'admin' ? 'Administration' : activeTrip?.destination || activeTrip?.name || 'Quai 9'}</div>
-          {tab !== 'admin' && (activeTrip?.subtitle || activeTrip?.accommodation) && <div className="q9-tete-sous">{[activeTrip.subtitle, activeTrip.accommodation].filter(Boolean).join(' · ')}</div>}
-        </div>
-        <div className="q9-horloge">
-          {time.dateFR}{syncing && ' ☁️'}
-          <b>{time.local}</b>
-          <small>UTC {time.utc}</small>
-        </div>
-      </div>
-
-      {/* Les séjours : un wagon chacun — masqués en admin */}
-      {tab !== 'admin' && (
-        <div className="q9-voie">
-          <div className="q9-train-sejours">
-            {trips.map(t => (
-              <div key={t.id} className={`q9-wagon${t.id === activeTrip?.id ? ' on' : ''}`} style={t.id === activeTrip?.id && t.color ? { borderBottomColor: t.color } : undefined}>
-                <button onClick={() => onSelectTrip(t.id)} aria-current={t.id === activeTrip?.id || undefined}>
-                  <b>{t.name}</b>
-                  {t.startDate && <span>{court(t.startDate)} au {court(t.endDate)}</span>}
-                </button>
-                <div className="outils">
-                  <button onClick={() => onEditTrip(t)} title="Modifier" aria-label={`Modifier ${t.name}`}>✏️</button>
-                  <button onClick={() => confirm(t.ownerUid === uid ? `Supprimer « ${t.name} » pour tout le monde ? On ne peut pas revenir en arrière.` : `Quitter « ${t.name} » ? Le séjour reste chez les autres voyageurs.`) && onDeleteTrip(t.id)} title={t.ownerUid === uid ? 'Supprimer' : 'Quitter'} aria-label={`${t.ownerUid === uid ? 'Supprimer' : 'Quitter'} ${t.name}`}>{t.ownerUid === uid ? '🗑' : '🚪'}</button>
-                </div>
-              </div>
-            ))}
-            <button className="q9-nouveau" onClick={onNewTrip}>＋ Nouveau</button>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
+// Photo du séjour : une différente à chaque visite, sinon une photo de secours
+export const photoDest = t => t?.destination || t?.name || ''
+export const tripPhoto = t => visitPhoto(photoDest(t))?.url || t?.headerPhoto || fallbackPhoto(t?.name, t?.destination)

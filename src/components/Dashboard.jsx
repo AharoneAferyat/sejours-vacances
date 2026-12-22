@@ -1,62 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { getTodayStr } from '../utils'
 import { safeUrl } from '../utils/safe'
-import InvitePanel from './InvitePanel'
+import { isOrganizer, isThere } from '../utils/presence'
+import { cap, ecart, enLettres, euros, jourMois, jourNumero, jourSemaine, nombre } from '../utils/texte'
 import { addPhoto as savePhoto, removePhoto as deletePhoto, subscribeToPhotos } from '../firebase'
-import { useVisitPhotos, visitPhoto } from '../utils/photos'
-
-
-
-
-function getTripStatus(trip) {
-  if (trip.archived) return 'archived'
-  if (trip.closed) return 'closed'
-  if (!trip.startDate) return 'unknown'
-  const today = new Date()
-  const todayStr = getTodayStr()
-  if (todayStr < trip.startDate) return 'upcoming'
-  if (todayStr > trip.endDate) {
-    // Auto-archive after 6 months
-    const end = new Date(trip.endDate + 'T23:59:59')
-    const sixMonths = 6 * 30 * 86400000
-    if (today - end > sixMonths) return 'archived'
-    return 'past'
-  }
-  return 'ongoing'
-}
-
-function getCountdown(startDate, endDate) {
-  const now = new Date()
-  const start = new Date(startDate + 'T00:00:00')
-  const end = endDate ? new Date(endDate + 'T23:59:59') : null
-  const diff = start - now
-  if (diff > 0) {
-    const j = Math.floor(diff / 86400000)
-    const h = Math.floor((diff % 86400000) / 3600000)
-    const m = Math.floor((diff % 3600000) / 60000)
-    return { j, h, m, status: 'upcoming' }
-  }
-  if (end && now > end) {
-    const since = now - end
-    const daysSince = Math.floor(since / 86400000)
-    return { daysSince, status: 'past' }
-  }
-  return { j: 0, h: 0, m: 0, status: 'ongoing' }
-}
-
-function getTodayInfo(trip) {
-  if (!trip?.days?.length || !trip.startDate) return null
-  const today = getTodayStr()
-  const todayDay = trip.days.find(d => d.date === today)
-  if (!todayDay) return null
-  const dayIndex = trip.days.indexOf(todayDay)
-  const tomorrow = trip.days[dayIndex + 1] || null
-  const acts = todayDay.activities || []
-  const doneCount = acts.filter(a => a.done).length
-  const skippedCount = acts.filter(a => a.skipped).length
-  const activeActs = acts.filter(a => !a.skipped)
-  return { todayDay, dayIndex, tomorrow, acts, doneCount, skippedCount, activeActs }
-}
+import InvitePanel from './InvitePanel'
+import WeatherStrip from './WeatherStrip'
+import Logo from './Logo'
+import { DessinSac } from './Paysage'
 
 /* ── Activity Detail Modal (from hype up) ── */
 function ActivityModal({ act, dayLabel, onClose, onValidate, onSkip, onGoTo }) {
@@ -130,22 +81,6 @@ function ActivityModal({ act, dayLabel, onClose, onValidate, onSkip, onGoTo }) {
     </div>
   )
 }
-
-const PHOTOS = {
-  mountain:'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80&fit=crop&crop=entropy&h=350',
-  default:'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=800&q=80&fit=crop&crop=entropy&h=350',
-}
-function getFallbackPhoto(name='',dest='') {
-  const t = (name+' '+dest).toLowerCase()
-  if (/mont|alp|isère|savoie|chamonix|ski|neige|grenoble|annecy/.test(t)) return PHOTOS.mountain
-  return PHOTOS.default
-}
-
-// Même photo que le bandeau du haut : une différente à chaque visite
-const photoDest = t => t?.destination || t?.name || ''
-const tripPhotoUrl = t => visitPhoto(photoDest(t))?.url || t?.headerPhoto || getFallbackPhoto(t?.name, t?.destination)
-
-const jourCourt = d => new Date(d + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
 
 /* ── Souvenir Photos per day ── */
 function SouvenirPhotos({ trip, uid, all }) {
@@ -223,438 +158,178 @@ function SouvenirPhotos({ trip, uid, all }) {
   )
 }
 
-export default function Dashboard({ trips, onSelectTrip, onCreateTrip, userName, activeTrip, tomorrowWeather, onUpdateDay, onUpdateTrip, onScrollToDay, setTab, uid, onInvite }) {
-  useVisitPhotos(trips.filter(t => !t.archived).map(photoDest))
-  const [time, setTime] = useState('')
-  const [countdown, setCountdown] = useState(null)
-  const [showInvite, setShowInvite] = useState(false)
-  const [showArchived, setShowArchived] = useState(false)
-  const [showSouvenirs, setShowSouvenirs] = useState(null)
-  const [selectedAct, setSelectedAct] = useState(null) // { act, dayLabel, dayId } // tripId to show photos
+const ENVIES = [['Une sortie sans trop marcher', 'Balade ou visite, à votre rythme'], ["Au chaud s'il pleut", 'Musée, spa, jeux'], ['Une bonne table du coin', 'Cuisine locale, tous budgets']]
+const prevues = day => (day?.activities || []).filter(a => !a.skipped)
 
-  const upcoming = trips.filter(t => getTripStatus(t)==='upcoming').sort((a,b) => a.startDate?.localeCompare(b.startDate))
-  const ongoing = trips.filter(t => getTripStatus(t)==='ongoing')
-  const past = trips.filter(t => ['past','closed'].includes(getTripStatus(t)))
-  const archived = trips.filter(t => getTripStatus(t)==='archived')
-  const nextTrip = ongoing[0] || upcoming[0]
-  const trip = activeTrip || nextTrip || trips[0]
+// Les activités d'une journée, comme les arrêts d'une ligne
+function Arrets({ day, onOpen }) {
+  return (
+    <ul className="q9-arrets">
+      {day.activities.map(a => (
+        <li key={a.id} className={a.done || a.skipped ? 'fait' : undefined}>
+          <time>{a.startTime}</time>
+          <button onClick={() => onOpen(a, day)}><b>{a.title}</b><small>{a.skipped ? 'Non fait' : a.done ? 'Fait' : a.subtitle}</small></button>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
-  useEffect(() => {
-    const tick = () => {
-      setTime(new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))
-      if (trip?.startDate) setCountdown(getCountdown(trip.startDate, trip.endDate))
-    }
-    tick(); const id = setInterval(tick, 1000); return () => clearInterval(id)
-  }, [trip?.startDate])
+function Presence({ trip }) {
+  const days = (trip.days || []).filter(d => d.date)
+  return (
+    <div className="q9-presence" tabIndex={0} role="region" aria-label="Présence de chacun, jour par jour">
+      <table>
+        <thead><tr><th><span className="q9-cache">Voyageur</span></th>{days.map(d => <th key={d.id} scope="col">{cap(jourSemaine(d.date).slice(0, 3))}. {Number(d.date.slice(8))}</th>)}</tr></thead>
+        <tbody>
+          {(trip.voyageurs || []).map(v => (
+            <tr key={v.id}>
+              <th scope="row">{v.name}{isOrganizer(v, trip) && <small>Organise</small>}</th>
+              {days.map(d => { const la = isThere(v, d.date, trip); return <td key={d.id}><i className={la ? 'la' : undefined}><span className="q9-cache">{la ? 'Présent' : 'Absent'}</span></i></td> })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export default function Dashboard({ trip, uid, valise, depense, lieu, onToggleValise, onUpdateDay, onUpdateTrip, onScrollToDay, onAskAI, onInvite, onOpenVoyageurs, setTab }) {
+  const [selected, setSelected] = useState(null) // { actId, dayId }
+  const [envie, setEnvie] = useState('')
+  const [voirPhotos, setVoirPhotos] = useState(false)
+  const [photos, setPhotos] = useState([])
+
+  const today = getTodayStr()
+  const days = trip.days || []
+  const fini = !!trip.endDate && today > trip.endDate
+  const avant = trip.startDate ? ecart(today, trip.startDate) : null
+  const jour = days.find(d => d.date >= today) || days[0]
+  const demain = avant <= 0 && jour ? days[days.indexOf(jour) + 1] : null
+  const vide = days.find(d => d.date >= today && !prevues(d).length)
+  const budget = trip.budget || 0
+  const manque = valise.filter(i => !i.done)
 
   // Photos souvenirs, seulement une fois le séjour terminé
-  const [photos, setPhotos] = useState([])
-  const over = countdown?.status === 'past'
   useEffect(() => {
     setPhotos([])
-    if (over && trip?.id) return subscribeToPhotos(trip.id, setPhotos)
-  }, [over, trip?.id])
+    if (fini) return subscribeToPhotos(trip.id, setPhotos)
+  }, [fini, trip.id])
 
-  // Stats du séjour
-  const totalKm = trip?.days?.reduce((s,d) => s + d.activities.filter(a=>!a.skipped).reduce((a,act) => a + (parseFloat(act.distanceKm)||0), 0), 0) || 0
-  const totalDplus = trip?.days?.reduce((s,d) => s + d.activities.filter(a=>!a.skipped).reduce((a,act) => a + (parseFloat(act.dplus)||0), 0), 0) || 0
-  const totalDuration = trip?.days?.reduce((s,d) => s + d.activities.filter(a=>!a.skipped).reduce((a,act) => a + (parseFloat(act.durationMin)||0), 0), 0) || 0
-  const totalDays = trip?.days?.length || 0
-  const totalActs = trip?.days?.reduce((s,d) => s + (d.activities?.filter(a=>!a.skipped).length||0), 0) || 0
-  const totalPrice = trip?.days?.reduce((s,d) => s + d.activities.filter(a=>!a.skipped).reduce((a,act) => a + (parseFloat(act.price)||0), 0), 0) || 0
-  const voyageurs = trip?.voyageurs || []
-  const photo = tripPhotoUrl(trip)
+  const day = selected && days.find(d => d.id === selected.dayId)
+  const act = day?.activities.find(a => a.id === selected.actId)
+  const change = fn => onUpdateDay(day.id, { activities: day.activities.map(a => (a.id === act.id ? { ...a, ...fn(a) } : a)) })
+  const ouvrir = (a, d) => setSelected({ actId: a.id, dayId: d.id })
+  const demander = e => { e.preventDefault(); onAskAI(envie.trim()) }
 
-  // Budget
-  const expenses = trip?.expenses || []
-  const perso = Object.values(trip?.voyageurData || {}).flatMap(vd => vd.depenses || [])
-  const totalSpent = [...expenses, ...perso].reduce((s,e) => s + (parseFloat(e.amount)||0), 0)
-  const budget = trip?.budget || 0
-
-  // Sac à dos
-  const sacItems = Object.values(trip?.voyageurData || {}).flatMap(vd => vd.sac || [])
-  const sacDone = sacItems.filter(i => i.done).length
-
-  const goTrip = (tab) => { if (trip) { onSelectTrip(trip.id); setTab?.(tab) } }
+  const somme = champ => days.reduce((t, d) => t + prevues(d).reduce((x, a) => x + (parseFloat(a[champ]) || 0), 0), 0)
+  const km = somme('distanceKm'), montee = somme('dplus'), nb = days.reduce((t, d) => t + prevues(d).length, 0)
 
   return (
-    <div style={{ padding: 'clamp(.75rem,2vw,1.5rem)' }}>
-
-      {/* ── HERO CARD — prochain séjour (toujours le plus proche par date) ── */}
-      {(nextTrip || trips[0]) && (() => {
-        const hero = nextTrip || trips[0]
-        const heroPhoto = tripPhotoUrl(hero)
-        const heroVoy = hero.voyageurs || []
-        return (
-          <div className="q9-billet dedans">
-            <div className="q9-bande">
-              <span>Billet de séjour</span>
-              <span>{{ ongoing: 'En cours', closed: 'Séjour clos', past: 'Terminé', archived: 'Terminé' }[getTripStatus(hero)] || 'Prochain départ'}</span>
-            </div>
-            <div className="q9-photo">
-              <img src={heroPhoto} alt="" />
-              <strong>{hero.name}</strong>
-            </div>
-            <div className="q9-cote">
-              <dl>
-                {hero.destination && hero.destination !== hero.name && <div><dt>Destination</dt><dd>{hero.destination}</dd></div>}
-                {hero.startDate && <div><dt>Départ</dt><dd>{jourCourt(hero.startDate)}</dd></div>}
-                {hero.endDate && <div><dt>Retour</dt><dd>{jourCourt(hero.endDate)}</dd></div>}
-                {heroVoy.length > 0 && <div><dt>À bord</dt><dd>{heroVoy.slice(0, 4).map(v => v.name).join(', ')}{heroVoy.length > 4 ? ` et ${heroVoy.length - 4} de plus` : ''}</dd></div>}
-              </dl>
+    <>
+      {fini ? (
+        <section>
+          <div className="q9-in q9-duo q9-haut">
+            <div>
+              <h2>Vos souvenirs</h2>
+              <p>{[`${days.length} jour${days.length > 1 ? 's' : ''}`, `${nb} activité${nb > 1 ? 's' : ''}`, km > 0 && `${nombre(km)} km`, montee > 0 && `${montee} m de montée`].filter(Boolean).join(', ')}.</p>
               <div className="q9-actions">
-                <button className="q9-btn q9-jaune" onClick={() => { onSelectTrip(hero.id); setTab?.('planning') }}>Ouvrir le séjour</button>
-                <button className="q9-btn" onClick={() => setShowInvite(true)}>Inviter</button>
+                <button className="q9-btn" onClick={() => setVoirPhotos(v => !v)}>{voirPhotos ? 'Masquer les photos' : `Voir les photos (${photos.length})`}</button>
+                {!trip.closed && <button className="q9-btn" onClick={() => confirm('Clore ce séjour ? Il ne sera plus modifiable.') && onUpdateTrip(trip.id, { closed: true })}>Clore le séjour</button>}
+                {!trip.archived && <button className="q9-btn" onClick={() => confirm('Archiver ce séjour ? Tu le retrouveras en bas de « Mes séjours ».') && onUpdateTrip(trip.id, { archived: true })}>Archiver</button>}
               </div>
             </div>
+            {voirPhotos ? <SouvenirPhotos trip={trip} uid={uid} all={photos} /> : <p>{trip.closed ? 'Ce séjour est clos.' : 'Chacun peut ajouter ses photos, jour par jour.'}</p>}
           </div>
-        )
-      })()}
-
-      {/* ── L'IA, le budget et le sac ── */}
-      {trip && (
-        <div className="q9-blocs">
-          <button className="q9-bloc rouge" onClick={() => goTrip('ai')}>
-            <span><strong>L'IA prépare le programme avec toi</strong>Des idées pour {trip.destination || trip.name}, selon la météo et vos envies.</span>
-            <u>Trouver des activités</u>
-          </button>
-          <button className="q9-bloc" onClick={() => goTrip('budget')}>
-            <span style={{ width: '100%' }}>
-              <strong>{totalSpent.toFixed(0)} €</strong>{budget > 0 ? `dépensés sur ${budget} €` : 'dépensés pour le moment'}
-              {budget > 0 && <span className="q9-jauge" style={{ display: 'block' }}><i style={{ width: `${Math.min(100, totalSpent / budget * 100)}%`, background: totalSpent > budget ? 'var(--rouge)' : undefined }} /></span>}
-            </span>
-            <u>Voir le budget</u>
-          </button>
-          <button className="q9-bloc jaune" onClick={() => goTrip('sac')}>
-            <span><strong>Sac à dos</strong>{sacItems.length ? `${sacDone} objets sur ${sacItems.length} sont dedans` : 'Rien dedans pour le moment'}</span>
-            <u>Préparer le sac</u>
-          </button>
-        </div>
+        </section>
+      ) : jour && (
+        <section>
+          <div className="q9-in q9-duo q9-haut q9-jour-duo">
+            <div>
+              <h2>{avant > 0 ? `Ça commence ${avant === 1 ? 'demain' : avant < 7 ? jourSemaine(jour.date) : `le ${jourMois(jour.date)}`}` : 'Aujourd\'hui'}</h2>
+              <p>{jour.activities.length ? (avant > 0 ? 'Voici votre première journée.' : `${jourNumero(jour.date)}, jour ${days.indexOf(jour) + 1} sur ${days.length}.`) : 'Rien de prévu ce jour-là pour le moment.'}</p>
+              {prevues(demain).length > 0 && <p>Demain : {prevues(demain).map(a => a.title).join(', ')}.</p>}
+              <button className="q9-btn" onClick={() => setTab('planning')}>{days.length > 1 ? `Voir les ${enLettres(days.length)} jours` : 'Voir le planning'}</button>
+            </div>
+            {jour.activities.length > 0 && <Arrets day={jour} onOpen={ouvrir} />}
+          </div>
+        </section>
       )}
 
-      {/* ── GRID : Countdown + Météo | Stats + Voyageurs ── */}
-      {trip && (
-        <div className="dashboard-grid" style={{ marginBottom: '1rem' }}>
+      {!fini && (
+        <section className="q9-rouge">
+          <div className="q9-in q9-duo">
+            <div>
+              <h2>{vide ? `${jourNumero(vide.date)} est encore vide` : 'Envie d\'autre chose ?'}</h2>
+              <p>Dis à l'IA ce que vous aimez. Elle propose des activités à {lieu}, tu gardes ce qui te plaît.</p>
+              <form className="q9-envie" onSubmit={demander}>
+                <input id="envie" aria-label="Ce que vous aimez" value={envie} onChange={e => setEnvie(e.target.value)} placeholder="Une sortie en famille" />
+                <button className="q9-btn q9-jaune">Chercher</button>
+              </form>
+            </div>
+            <div className="q9-chat"><ul>{ENVIES.map(([t, d]) => <li key={t}><span><b>{t}</b><small>{d}</small></span><button onClick={() => onAskAI(t)} aria-label={`Chercher : ${t}`}>Chercher</button></li>)}</ul></div>
+          </div>
+        </section>
+      )}
+
+      <section className="q9-bleu">
+        <div className="q9-in q9-duo q9-inverse">
           <div>
-            {/* Countdown OR Today's program OR Souvenirs */}
-            {countdown?.status === 'upcoming' && (
-              <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: '1rem', marginBottom: '.65rem', boxShadow: 'var(--shadow-sm)' }}>
-                <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.4rem' }}>Avant le départ</div>
-                <div style={{ fontFamily: 'var(--titre)', fontSize: '1.6rem', fontWeight: 700, color: 'var(--text)', marginBottom: '.15rem' }}>{countdown.j}j {countdown.h}h {countdown.m}m</div>
-                <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>
-                  {new Date(trip.startDate+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
-                </div>
-              </div>
-            )}
-            {countdown?.status === 'ongoing' && (() => {
-              const info = getTodayInfo(trip)
-              if (!info) return null
-              const { todayDay, dayIndex, acts, doneCount, skippedCount, activeActs, tomorrow } = info
-              return (
-                <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: '1rem', marginBottom: '.65rem', boxShadow: 'var(--shadow-sm)' }}>
-                  <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.5rem' }}>Aujourd'hui, jour {dayIndex + 1}</div>
-                  <div style={{ fontFamily: 'var(--titre)', fontSize: '1.15rem', fontWeight: 700, marginBottom: '.5rem' }}>{todayDay.label}</div>
-
-                  {acts.length > 0 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem' }}>
-                      {acts.map((act, i) => (
-                        <div key={act.id || i} onClick={() => setSelectedAct({ act, dayLabel: todayDay.label, dayId: todayDay.id })} style={{ display: 'flex', alignItems: 'flex-start', gap: '.5rem', padding: '.5rem .6rem', borderRadius: 10, background: act.skipped ? 'var(--amber-light)' : act.done ? 'var(--green-light)' : 'var(--bg)', cursor: 'pointer' }}>
-                          <span style={{ fontSize: '.9rem', marginTop: 1, flexShrink: 0 }}>{act.skipped ? '⏭' : act.done ? '✅' : (act.emoji || '🎯')}</span>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: '.82rem', fontWeight: 500, textDecoration: (act.done || act.skipped) ? 'line-through' : 'none', color: (act.done || act.skipped) ? 'var(--text-muted)' : 'var(--text)', opacity: act.skipped ? .5 : 1, lineHeight: 1.35 }}>{act.title}</div>
-                            <div style={{ display: 'flex', gap: '.5rem', fontSize: '.8rem', color: 'var(--text-muted)', marginTop: 2, flexWrap: 'wrap' }}>
-                              {act.startTime && <span>🕐 {act.startTime}</span>}
-                              {act.durationMin > 0 && <span>⏱ {act.durationMin >= 60 ? Math.floor(act.durationMin/60)+'h'+(act.durationMin%60 ? (act.durationMin%60<10?'0':'')+act.durationMin%60 : '') : act.durationMin+'min'}</span>}
-                              {act.distanceKm > 0 && <span>📍 {act.distanceKm} km</span>}
-                            </div>
-                          </div>
-                          <span style={{ fontSize: '.8rem', color: 'var(--text-light)', flexShrink: 0, marginTop: 2 }}>›</span>
-                        </div>
-                      ))}
-                      {/* Progress */}
-                      <div style={{ marginTop: '.3rem' }}>
-                        <div style={{ height: 4, background: 'rgba(0,0,0,.06)', borderRadius: 20, overflow: 'hidden' }}>
-                          <div style={{ height: '100%', width: (activeActs.length > 0 ? doneCount / activeActs.length * 100 : 0) + '%', background: 'var(--green)', borderRadius: 20, transition: 'width .3s' }} />
-                        </div>
-                        <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginTop: 3 }}>{doneCount}/{activeActs.length} terminée{doneCount > 1 ? 's' : ''}{skippedCount > 0 ? ` · ${skippedCount} non fait${skippedCount > 1 ? 'es' : ''}` : ''}</div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={{ fontSize: '.82rem', color: 'var(--text-muted)', padding: '.3rem 0' }}>🏖 Journée libre — pas d'activités prévues</div>
-                  )}
-
-                  {/* Tomorrow preview */}
-                  {tomorrow && (tomorrow.activities?.length || 0) > 0 && (
-                    <div style={{ marginTop: '.65rem', paddingTop: '.55rem', borderTop: '1px solid var(--border)' }}>
-                      <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.3rem' }}>Demain, {tomorrow.label}</div>
-                      <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap' }}>
-                        {tomorrow.activities.slice(0, 3).map((act, i) => (
-                          <span key={i} onClick={() => setSelectedAct({ act, dayLabel: tomorrow.label, dayId: tomorrow.id })} style={{ fontSize: '.8rem', padding: '3px 8px', borderRadius: 6, background: 'var(--bg)', color: 'var(--text-muted)', cursor: 'pointer' }}>
-                            {act.emoji || '🎯'} {act.title}
-                          </span>
-                        ))}
-                        {tomorrow.activities.length > 3 && <span style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>+{tomorrow.activities.length - 3}</span>}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )
-            })()}
-            {countdown?.status === 'past' && (
-              <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: '1rem', marginBottom: '.65rem', boxShadow: 'var(--shadow-sm)' }}>
-                <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.5rem' }}>Souvenirs</div>
-                <div style={{ fontSize: '.92rem', fontWeight: 600, marginBottom: '.4rem' }}>Le séjour est terminé !</div>
-                <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.65rem' }}>
-                  {countdown.daysSince === 0 ? 'Terminé aujourd\'hui' : countdown.daysSince === 1 ? 'Terminé hier' : `Il y a ${countdown.daysSince} jours`}
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.4rem', marginBottom: '.5rem' }}>
-                  {[
-                    { icon: '📍', val: `${totalKm.toFixed(1)} km`, lbl: 'parcourus' },
-                    { icon: '⛰', val: `${totalDplus} m`, lbl: 'de dénivelé' },
-                    { icon: '✅', val: `${totalActs}`, lbl: 'activités faites' },
-                    { icon: '📅', val: `${totalDays} jours`, lbl: 'de vacances' },
-                  ].map((s, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>
-                      <span style={{ fontSize: '.9rem' }}>{s.icon}</span>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '.82rem' }}>{s.val}</div>
-                        <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>{s.lbl}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {budget > 0 && totalSpent > 0 && (
-                  <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', padding: '.4rem .5rem', background: 'var(--bg)', borderRadius: 8, marginBottom: '.65rem' }}>
-                    💰 {totalSpent.toFixed(0)}€ dépensés sur {budget}€ de budget
-                  </div>
-                )}
-
-                {/* Photos souvenirs */}
-                <button onClick={() => setShowSouvenirs(showSouvenirs === trip.id ? null : trip.id)}
-                  style={{ width: '100%', padding: '.5rem', border: '1.5px dashed var(--border)', borderRadius: 10, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.5rem' }}>
-                  📷 {showSouvenirs === trip.id ? 'Masquer' : 'Voir'} les photos souvenirs ({photos.length} photos)
-                </button>
-
-                {showSouvenirs === trip.id && (
-                  <SouvenirPhotos trip={trip} uid={uid} all={photos} />
-                )}
-
-                {/* Close / Archive actions */}
-                <div style={{ display: 'flex', gap: '.4rem', marginTop: '.5rem' }}>
-                  {!trip.closed && (
-                    <button onClick={() => { if (confirm('Clore ce séjour ? Il ne sera plus modifiable.')) onUpdateTrip(trip.id, { closed: true }) }}
-                      style={{ flex: 1, padding: '.45rem', border: '1.5px solid var(--border)', borderRadius: 10, background: 'var(--bg)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '.8rem', color: 'var(--text)', fontWeight: 500 }}>
-                      🔒 Clore le séjour
-                    </button>
-                  )}
-                  {trip.closed && !trip.archived && (
-                    <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '.3rem', fontSize: '.8rem', color: 'var(--green)', fontWeight: 500 }}>
-                      🔒 Séjour clos
-                    </div>
-                  )}
-                  <button onClick={() => { if (confirm('Archiver ce séjour ? Il sera déplacé dans les archives.')) onUpdateTrip(trip.id, { archived: true }) }}
-                    style={{ flex: 1, padding: '.45rem', border: '1.5px solid var(--border)', borderRadius: 10, background: 'var(--bg)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>
-                    📦 Archiver
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Statistiques */}
-            <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: '1rem', boxShadow: 'var(--shadow-sm)' }}>
-              <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.5rem' }}>Statistiques</div>
-              <div className="dash-stats-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.5rem' }}>
-                {[
-                  { val: `${totalKm.toFixed(1)} km`, label: 'Trajet total', icon: '📍' },
-                  { val: `${Math.floor(totalDuration/60)}h${String(totalDuration%60).padStart(2,'0')}`, label: 'Activités prévues', icon: '⏱' },
-                  { val: `${totalDplus} m D+`, label: 'Dénivelé positif', icon: '⛰' },
-                  { val: `${totalDays} jours`, label: 'Durée du séjour', icon: '📅' },
-                  ...(totalPrice > 0 ? [{ val: `${totalPrice.toFixed(0)}€`, label: 'Coût activités', icon: '💰' }] : []),
-                ].map((s,i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }}>
-                    <span style={{ fontSize: '1.1rem' }}>{s.icon}</span>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '.88rem' }}>{s.val}</div>
-                      <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>{s.label}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <p className="q9-chiffre">{euros(depense)}</p>
+            {budget > 0 && <div className="q9-jauge"><i style={{ width: `${Math.min(100, depense / budget * 100)}%` }} /></div>}
+            <p>{budget > 0 ? `dépensés sur ${euros(budget)}` : 'dépensés pour le moment'}</p>
           </div>
-
           <div>
-            {/* Voyageurs */}
-            <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: '1rem', marginBottom: '.65rem', boxShadow: 'var(--shadow-sm)' }}>
-              <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.5rem' }}>Voyageurs</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '.35rem' }}>
-                {voyageurs.map((v,i) => (
-                  <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: '.45rem' }}>
-                    <div style={{ width: 28, height: 28, borderRadius: '50%', background: i === 0 ? 'var(--rouge)' : 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '.8rem', fontWeight: 700, color: '#fff', flexShrink: 0 }}>{v.name?.charAt(0).toUpperCase()}</div>
-                    <div>
-                      <div style={{ fontSize: '.82rem', fontWeight: 500 }}>{v.name}</div>
-                      {i === 0 && <div style={{ fontSize: '.8rem', color: 'var(--green)', fontWeight: 600 }}>Organisateur</div>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <button onClick={() => setShowInvite(true)} style={{ marginTop: '.5rem', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '.8rem', color: 'var(--green)', fontWeight: 500 }}>＋ Inviter un participant</button>
-            </div>
-
-            {/* Programme résumé */}
-            <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: '1rem', boxShadow: 'var(--shadow-sm)' }}>
-              <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.5rem' }}>Programme du séjour</div>
-              {(trip.days || []).slice(0, 6).map(day => {
-                const acts = day.activities || []
-                const emojis = acts.map(a => a.emoji || (a.title?.match(/^(\p{Emoji_Presentation}|\p{Emoji}\uFE0F)/u)?.[0]) || '').filter(Boolean).slice(0, 3)
-                return (
-                <div key={day.id} onClick={() => onScrollToDay(day.id)} style={{ display: 'flex', alignItems: 'baseline', gap: '.4rem', padding: '.4rem 0', borderBottom: '1px solid var(--border)', fontSize: '.8rem', cursor: 'pointer' }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                  <span style={{ fontWeight: 600, minWidth: 38, flexShrink: 0 }}>{day.label?.split('.')[0]}.</span>
-                  {emojis.length > 0 && <span style={{ fontSize: '.8rem', flexShrink: 0 }}>{emojis.join('')}</span>}
-                  <span style={{ flex: 1, color: 'var(--text-muted)', minWidth: 0, lineHeight: 1.35 }}>
-                    {acts.length > 1 ? `${acts[0]?.title || '—'} +${acts.length - 1}` : (acts[0]?.title || '—')}
-                  </span>
-                  <span style={{ fontSize: '.8rem', color: 'var(--text-light)', flexShrink: 0 }}>›</span>
-                </div>
-                )
-              })}
-              {(trip.days?.length || 0) > 6 && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', paddingTop: '.3rem' }}>+{trip.days.length - 6} jours...</div>}
-            </div>
+            <h2>{!budget ? 'Combien ça coûte' : depense > budget ? 'Le budget est dépassé' : 'Le budget tient'}</h2>
+            <p>{!budget ? 'Note ce que chacun paie : Quai 9 calcule qui doit combien.' : depense > budget ? `Vous avez dépensé ${euros(depense - budget)} de plus que prévu.` : fini ? `Il vous est resté ${euros(budget - depense)}.` : `Il vous reste ${euros(budget - depense)} pour les repas et les sorties.`}</p>
+            <button className="q9-btn" onClick={() => setTab('budget')}>Voir les comptes</button>
           </div>
         </div>
-      )}
+      </section>
 
-      {/* ── MES SÉJOURS (scroll horizontal) ── */}
-      {trips.filter(t => !t.archived).length > 1 && (
-        <div>
-          <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.55rem' }}>
-            Mes séjours ({trips.filter(t => !t.archived).length})
-          </div>
-          <div style={{ display: 'flex', gap: '.6rem', overflowX: 'auto', paddingBottom: '.5rem', scrollbarWidth: 'thin' }}>
-            {trips.filter(t => !t.archived).map(t => {
-              const status = getTripStatus(t)
-              const isActive = t.id === trip?.id
-              const tripPhoto = tripPhotoUrl(t)
-              return (
-                <div key={t.id} onClick={() => onSelectTrip(t.id)} style={{
-                  flexShrink: 0, width: 200, borderRadius: 14, overflow: 'hidden',
-                  border: `2px solid ${isActive ? 'var(--green)' : 'var(--border)'}`,
-                  cursor: 'pointer', boxShadow: 'var(--shadow-sm)', transition: 'all .15s',
-                  background: 'var(--card)',
-                }}>
-                  <div style={{ height: 80, backgroundImage: `url(${tripPhoto})`, backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative' }}>
-                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(transparent 40%, rgba(0,0,0,.4))' }} />
-                    <span style={{ position: 'absolute', bottom: 6, right: 8, fontSize: '.8rem', fontWeight: 600, padding: '1px 6px', borderRadius: 8,
-                      background: status === 'ongoing' ? 'var(--green)' : status === 'upcoming' ? 'var(--blue)' : status === 'closed' ? '#6b5ce7' : '#888',
-                      color: '#fff' }}>
-                      {status === 'ongoing' ? 'En cours' : status === 'upcoming' ? 'À venir' : status === 'closed' ? '🔒 Clos' : 'Terminé'}
-                    </span>
-                  </div>
-                  <div style={{ padding: '.55rem .65rem' }}>
-                    <div style={{ fontWeight: 600, fontSize: '.82rem', marginBottom: '.1rem' }}>{t.name}</div>
-                    <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>
-                      {t.destination}
-                      {t.startDate && <span> · {new Date(t.startDate+'T00:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span>}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-            <div onClick={onCreateTrip} style={{
-              flexShrink: 0, width: 140, borderRadius: 14, border: '2px dashed var(--border)',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer', color: 'var(--text-muted)', transition: 'all .15s', minHeight: 130,
-            }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--green)'; e.currentTarget.style.color = 'var(--green)' }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-muted)' }}>
-              <span style={{ fontSize: '1.5rem', marginBottom: '.2rem' }}>＋</span>
-              <span style={{ fontSize: '.8rem', fontWeight: 500 }}>Nouveau séjour</span>
+      {!fini && (
+        <section className="q9-soleil">
+          <div className="q9-in q9-duo">
+            <div>
+              <h2>{!valise.length ? 'Ta valise est vide' : !manque.length ? 'Ta valise est prête' : manque.length === 1 ? 'Il manque une chose dans ta valise' : `Il manque ${enLettres(manque.length)} choses dans ta valise`}</h2>
+              {manque.length > 0 && <div className="q9-liste">{manque.slice(0, 5).map(i => <label key={i.id}><input type="checkbox" checked={false} onChange={() => onToggleValise(i.id)} /><span>{i.text}</span></label>)}</div>}
+              <button className="q9-btn" onClick={() => setTab('bagages')}>Ouvrir les bagages</button>
             </div>
+            <DessinSac />
           </div>
-        </div>
+        </section>
       )}
 
-      {/* ── ARCHIVES ── */}
-      {archived.length > 0 && (
-        <div style={{ marginTop: '.5rem' }}>
-          <button onClick={() => setShowArchived(!showArchived)} style={{
-            background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-            fontSize: '.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.09em',
-            color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '.3rem', marginBottom: '.4rem', padding: 0
-          }}>
-            📦 Archives ({archived.length}) <span style={{ fontSize: '.8rem' }}>{showArchived ? '▼' : '▶'}</span>
-          </button>
-          {showArchived && (
-            <div style={{ display: 'flex', gap: '.5rem', overflowX: 'auto', paddingBottom: '.5rem', scrollbarWidth: 'thin' }}>
-              {archived.map(t => (
-                <div key={t.id} style={{
-                  flexShrink: 0, width: 180, borderRadius: 12, overflow: 'hidden',
-                  border: '1px solid var(--border)', background: 'var(--card)', opacity: .7,
-                  cursor: 'pointer', boxShadow: 'var(--shadow-sm)',
-                }} onClick={() => onSelectTrip(t.id)}>
-                  <div style={{ height: 60, backgroundImage: `url(${tripPhotoUrl(t)})`, backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative', filter: 'grayscale(.4)' }}>
-                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(transparent 30%, rgba(0,0,0,.35))' }} />
-                    <span style={{ position: 'absolute', bottom: 4, right: 6, fontSize: '.8rem', fontWeight: 600, padding: '1px 5px', borderRadius: 6, background: 'rgba(0,0,0,.5)', color: '#fff' }}>📦 Archivé</span>
-                  </div>
-                  <div style={{ padding: '.4rem .55rem' }}>
-                    <div style={{ fontWeight: 600, fontSize: '.8rem' }}>{t.name}</div>
-                    <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>{t.destination}</div>
-                    <button onClick={e => { e.stopPropagation(); if (confirm('Désarchiver ce séjour ?')) onUpdateTrip(t.id, { archived: false }) }}
-                      style={{ marginTop: '.25rem', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '.8rem', color: 'var(--green)', fontWeight: 500, padding: 0 }}>
-                      ↩ Désarchiver
-                    </button>
-                  </div>
-                </div>
-              ))}
+      {!fini && (
+        <section>
+          <div className="q9-in q9-duo q9-haut q9-jour-duo">
+            <div><h2>Le temps à {lieu}</h2><p>Aujourd'hui, heure par heure.</p></div>
+            <WeatherStrip lat={trip.lat} lon={trip.lon} locationName={lieu} />
+          </div>
+        </section>
+      )}
+
+      <section className="q9-nuit" id="a-bord">
+        <div className="q9-in">
+          <h2>{fini ? 'Qui était là' : 'Qui est là, et quand'}</h2>
+          {!fini && <p>Chacun vient pour tout le séjour ou seulement quelques jours.</p>}
+          <div className="q9-abord">
+            <div>
+              <Presence trip={trip} />
+              <button className="q9-btn q9-vide" onClick={onOpenVoyageurs}>Gérer les voyageurs</button>
             </div>
-          )}
-        </div>
-      )}
-
-      {/* ── ACTIVITY DETAIL MODAL ── */}
-      {selectedAct && (
-        <ActivityModal
-          act={selectedAct.act}
-          dayLabel={selectedAct.dayLabel}
-          onClose={() => setSelectedAct(null)}
-          onGoTo={() => { setSelectedAct(null); onScrollToDay(selectedAct.dayId) }}
-          onSkip={() => {
-            if (trip && selectedAct.dayId) {
-              const day = trip.days.find(d => d.id === selectedAct.dayId)
-              const act = day?.activities?.find(a => a.id === selectedAct.act.id)
-              if (act && onUpdateDay) {
-                const updatedActs = day.activities.map(a => a.id === act.id ? { ...a, skipped: !a.skipped, done: false } : a)
-                onUpdateDay(selectedAct.dayId, { activities: updatedActs })
-                setSelectedAct(prev => ({ ...prev, act: { ...prev.act, skipped: !prev.act.skipped, done: false } }))
-              }
-            }
-          }}
-          onValidate={() => {
-            if (trip && selectedAct.dayId) {
-              const day = trip.days.find(d => d.id === selectedAct.dayId)
-              const act = day?.activities?.find(a => a.id === selectedAct.act.id)
-              if (act && onUpdateDay) {
-                const updatedActs = day.activities.map(a => a.id === act.id ? { ...a, done: !a.done } : a)
-                onUpdateDay(selectedAct.dayId, { activities: updatedActs })
-                setSelectedAct(prev => ({ ...prev, act: { ...prev.act, done: !prev.act.done } }))
-              }
-            }
-          }}
-        />
-      )}
-
-      {/* ── MODAL INVITATION ── */}
-      {showInvite && trip && (
-        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setShowInvite(false)}>
-          <div className="modal" style={{ maxWidth: 460 }}>
-            <h2>Inviter des amis</h2>
-            <InvitePanel trip={trips.find(t => t.id === trip.id)} uid={uid} onInvite={onInvite} />
-            <div className="modal-actions"><button className="btn" onClick={() => setShowInvite(false)}>Fermer</button></div>
+            {!fini && <div className="q9-carte"><h3>Inviter un ami</h3><InvitePanel trip={trip} uid={uid} onInvite={onInvite} /></div>}
           </div>
+          <footer><Logo size={28} /><span>Organise tes séjours entre amis</span></footer>
         </div>
+      </section>
+
+      {act && (
+        <ActivityModal act={act} dayLabel={day.label} onClose={() => setSelected(null)}
+          onGoTo={() => { setSelected(null); onScrollToDay(day.id) }}
+          onSkip={() => change(a => ({ skipped: !a.skipped, done: false }))}
+          onValidate={() => change(a => ({ done: !a.done }))} />
       )}
-    </div>
+    </>
   )
 }

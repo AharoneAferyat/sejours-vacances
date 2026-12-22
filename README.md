@@ -15,7 +15,7 @@ Application web de planification de séjours & randonnées entre amis — React 
 - **QR Code** — générateur SVG pur JavaScript (aucune dépendance externe)
 
 ## URLs
-- Site : https://sejours-vacances.netlify.app (adresse visée après renommage : https://quai9.netlify.app, si elle est libre)
+- Site : https://quai9.netlify.app
 - Code : https://github.dev/AharoneAferyat/sejours-vacances
 
 ## Firebase
@@ -32,7 +32,7 @@ Application web de planification de séjours & randonnées entre amis — React 
 
 ## Admin
 - **Un seul admin** : UID `lecSvR1xE5Ni17pngVfODqJ0XBs1`
-- Accès admin via "⚙️ Administration" dans le menu (desktop sidebar ou mobile "Plus")
+- Accès admin via l'initiale en haut à droite, puis « Administration »
 
 ## Règles Firestore
 Elles sont dans `firestore.rules`. Après chaque modification du fichier : Firebase → Firestore Database → Règles, tout remplacer, Publier.
@@ -47,6 +47,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Modifications simultanées : fusionnées (`src/utils/merge.js`)
 
 ## Droits
+- Si l'organisateur supprime son compte, le séjour partagé reste et le premier arrivé devient organisateur
 - Organisateur : tout, y compris inviter, retirer quelqu'un et supprimer le séjour
 - Invité : modifie planning, budget et listes ; peut quitter le séjour
 
@@ -56,15 +57,12 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 
 ## Architecture UI
 
-### Desktop
-- **Sidebar fixe gauche** (220px) : navigation (Tableau de bord, Planning, Infos, Budget, Valise, Sac à dos, IA Activités, Aide & FAQ, Administration, Déconnexion)
-- **MainHeader** : photo de fond adaptée à la destination, titre, date/heure, onglets séjours
-- **Zone contenu** : bandeau séjour + onglets destination (si multi-dest) + météo, puis contenu de l'onglet actif
-
-### Mobile (≤768px)
-- Sidebar cachée
-- **Bottom nav fixe** : Accueil / Planning / Budget / Plus → sheet avec tous les onglets
-- Modales en **bottom sheet** (slide-up, coins arrondis, barre de tirage)
+### Intérieur (`src/appli.css`, même construction que l'accueil)
+- Haut de page `TripHeader.jsx` : paysage, titre de la page, billet avec photo, « Mes séjours », menu du compte (initiale)
+- Menu `Voie.jsx` : une ligne de train à 5 arrêts (Séjour, Planning, Budget, Bagages, Infos), en bas sur téléphone
+- Le train roule jusqu'à l'arrêt ouvert ; on peut aussi l'attraper et le tirer (`useTrain`), le grand comme le petit
+- Les pages glissent dans le sens du train ; animations coupées si l'appareil demande moins de mouvement
+- Pages en sections de couleur pleine largeur, fenêtres dans `Fenetre.jsx`, phrases et dates dans `utils/texte.js`
 
 ### Thème dynamique
 - Gradient qui change selon la **saison** ET l'**heure** (nuit/aube/matin/après-midi/soir)
@@ -104,7 +102,12 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 ### Invitation
 - Par e-mail : l'invitation apparaît dans le compte de la personne (Quai 9 n'envoie pas d'e-mail)
 - Par lien, code SHR-… ou QR code, avec expiration et nombre de places
-- Depuis le tableau de bord, la page Infos ou la fenêtre Voyageurs
+- Depuis la page Séjour ou la fenêtre Voyageurs
+- Pour tout le séjour ou certains jours seulement
+
+### Partage
+- Messages tout prêts et modifiables, adaptés à WhatsApp, Discord, SMS, e-mail ou autre (`utils/messages.js`)
+- Image du billet (`utils/ticketImage.js`) et fichier d'agenda
 
 ### Planning & Activités
 - Planning par jour avec validation
@@ -116,13 +119,11 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Liens AllTrails/Visorando seulement pour les randonnées, Google pour tout
 - Formulaire : emoji, durée h+min, distance, D+, difficulté, description, conseil, matériel, liens
 
-### Budget (4 onglets)
-- **Vue d'ensemble** : budget restant, progression, métriques, donut catégories, dépenses par jour, dépenses récentes (→ "Voir tout"), bilan par personne
-- **Dépenses** : liste filtrable (Toutes/Communes/Perso), recherche, filtre catégorie, cards avec menu ⋯ (Modifier / Supprimer), association à une activité
-- **Remboursements** : style Splitwise (qui doit combien à qui), marquer comme réglé, historique
-- **Statistiques** : évolution par jour, donut catégories, qui dépense le plus, commun vs perso
-- Dépassement budget affiché clairement ("Dépassé de X€")
-- Lien bidirectionnel activité ↔ dépense
+### Budget
+- Une seule page : reste à dépenser, qui doit combien à qui, dépenses (ajout, modification, suppression), répartition
+- Dépenses communes partagées selon les jours de présence (`utils/presence.js`)
+- Un remboursement marqué comme réglé efface la dette sans changer le total dépensé
+- Lien activité ↔ dépense
 
 ### Météo
 - Le lieu est trouvé tout seul à partir du nom de la destination
@@ -143,12 +144,9 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **Suggestions matériel** tirées du champ "gear" des activités du jour
 - Items partagés entre voyageurs (qui prend quoi pour le groupe)
 
-### Tableau de bord (Hype Up)
-- **Avant le départ** : countdown (Xj Xh Xm)
-- **Pendant le séjour** : programme d'aujourd'hui (activités cliquables → modal détail avec Valider/Non fait/Aller à l'activité) + aperçu de demain
-- **Après le séjour** : Souvenirs (récap stats, photos par journée, clore/archiver)
-- Statistiques du séjour, voyageurs, programme avec emojis activités
-- Jours du programme cliquables (→ planning + scroll au bon jour)
+### Séjour (page d'accueil du séjour)
+- Avant : compte à rebours, ce qu'il reste à préparer, invitation
+- Pendant : programme du jour. Après : souvenirs et photos
 
 ### Clore / Archiver
 - **Clore** : séjour officiellement terminé (badge 🔒), reste visible
@@ -157,7 +155,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **Photos souvenirs** par journée (base64, max 2Mo)
 
 ### Admin (mode immersif)
-- Quand tu gères un séjour, tu es **dedans** : header, photo, sidebar, tous les onglets = ceux du séjour géré
+- Quand tu gères un séjour, tu es **dedans** : haut de page et tous les arrêts = ceux du séjour géré
 - Bandeau violet "Mode admin" avec bouton quitter
 - Toutes les actions (planning, budget, valise, sac, voyageurs) écrivent dans les données Firebase du propriétaire
 - Liste utilisateurs : séjours créés + séjours rejoints + liaison UID ↔ voyageur
@@ -169,7 +167,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Modal avec ajout, suppression, modification email
 
 ### FAQ
-- Onglet "❓ Aide & FAQ" dans le menu (desktop + mobile)
+- « Aide » dans le menu du compte
 - 7 sections en accordéon, questions/réponses en langage simple
 - Couvre : Général, Invitations, Planning, Budget, Valise/Sac, Météo, Après le séjour
 
@@ -238,6 +236,20 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **Corrigé** : les étapes ajoutées commençaient un jour trop tôt
 - **Retiré** : codes d'accès INV-…, `seed.js`, `InviteModal.jsx`
 
+### Session 7 bis — Décembre 2026 (v3.1)
+- « Se connecter » et « Créer un compte » : deux écrans séparés, deux boutons sur l'accueil
+- Administration : photo, nom, e-mail, moyen de connexion et dernière connexion de chacun (enregistrés dans `users/{uid}` à la connexion)
+- Anciens comptes reconnaissables grâce à leurs anciens séjours ; les `user_…` datent d'avant la connexion Google
+- Message clair quand les séjours ne se chargent pas, reprise des photos interrompue corrigée
+
+### Session 8 — Décembre 2026 (v4)
+- Intérieur reconstruit comme la page d'accueil, menu en ligne de train, train que l'on tire pour changer de page
+- Invitation pour une partie du séjour, budget partagé selon les jours
+- Le séjour partagé survit à la suppression du compte de l'organisateur : **republier `firestore.rules`**
+- Partage : messages par plateforme, image du billet, agenda
+- **Corrigé** : « Marquer comme réglé » n'effaçait pas la dette, un remboursement comptait comme une dépense
+- **Retiré** : barre de gauche, horloge, onglets du budget (Header, MainHeader, BottomNav, TodayZone, CheckList)
+
 ---
 
 ## Backlog
@@ -254,7 +266,8 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - [ ] QR codes : scan et parcours complet d'invitation
 
 ### Améliorations futures
-- [ ] Rappels la veille (notifications)
+- [ ] E-mails automatiques et rappels la veille
+- [ ] Envoi automatique dans un salon Discord
 - [ ] Mode hors-ligne (le site s'installe déjà sur l'écran d'accueil)
 - [ ] Export PDF (budget, séjour complet)
 - [ ] Notes/commentaires entre voyageurs par activité
