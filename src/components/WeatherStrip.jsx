@@ -7,7 +7,7 @@ function useIsMobile() {
   return m
 }
 
-const WC_ICON = { 0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',51:'🌦',61:'🌧',63:'🌧',80:'🌦',81:'🌧',95:'⛈',96:'⛈' }
+const WC_ICON = { 0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',51:'🌦',61:'🌧',63:'🌧',71:'🌨',73:'🌨',75:'🌨',77:'🌨',85:'🌨',86:'🌨',80:'🌦',81:'🌧',95:'⛈',96:'⛈' }
 
 export default function WeatherStrip({ lat, lon, locationName }) {
   const { weather, loading } = useWeather(lat, lon)
@@ -78,7 +78,7 @@ export default function WeatherStrip({ lat, lon, locationName }) {
                 background: h.isNow ? 'var(--green-light)' : 'transparent',
               }}>
                 <div style={{ fontSize: mob ? '.55rem' : '.65rem', fontWeight: h.isNow?700:500, color: h.isNow?'var(--green)':'var(--text-muted)' }}>
-                  {h.isNow ? 'Now' : h.h+'h'}
+                  {h.isNow ? 'Là' : h.h+'h'}
                 </div>
                 <div style={{ fontSize: mob ? '1rem' : '1.4rem', lineHeight:1 }}>{WC_ICON[h.wc]||'🌡'}</div>
                 <div style={{ fontSize: mob ? '.75rem' : '.92rem', fontWeight:700 }}>{h.temp}°</div>

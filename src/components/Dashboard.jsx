@@ -7,6 +7,8 @@ import { addPhoto as savePhoto, removePhoto as deletePhoto, subscribeToPhotos } 
 import InvitePanel from './InvitePanel'
 import WeatherStrip from './WeatherStrip'
 import Logo from './Logo'
+import JourJ from './JourJ'
+import Pistes from './Pistes'
 import { DessinSac } from './Paysage'
 
 /* ── Activity Detail Modal (from hype up) ── */
@@ -194,7 +196,7 @@ function Presence({ trip }) {
   )
 }
 
-export default function Dashboard({ trip, uid, valise, depense, lieu, onToggleValise, onUpdateDay, onUpdateTrip, onScrollToDay, onAskAI, onInvite, onOpenVoyageurs, setTab }) {
+export default function Dashboard({ trip, uid, monId, sac, onChange, valise, depense, lieu, onToggleValise, onUpdateDay, onUpdateTrip, onScrollToDay, onAskAI, onInvite, onOpenVoyageurs, onAjouter, setTab }) {
   const [selected, setSelected] = useState(null) // { actId, dayId }
   const [envie, setEnvie] = useState('')
   const [voirPhotos, setVoirPhotos] = useState(false)
@@ -227,6 +229,7 @@ export default function Dashboard({ trip, uid, valise, depense, lieu, onToggleVa
 
   return (
     <>
+      {trip.options?.length > 0 && <Pistes trip={trip} uid={uid} monId={monId} onChange={onChange} />}
       {fini ? (
         <section>
           <div className="q9-in q9-duo q9-haut">
@@ -236,12 +239,14 @@ export default function Dashboard({ trip, uid, valise, depense, lieu, onToggleVa
               <div className="q9-actions">
                 <button className="q9-btn" onClick={() => setVoirPhotos(v => !v)}>{voirPhotos ? 'Masquer les photos' : `Voir les photos (${photos.length})`}</button>
                 {!trip.closed && <button className="q9-btn" onClick={() => confirm('Clore ce séjour ? Il ne sera plus modifiable.') && onUpdateTrip(trip.id, { closed: true })}>Clore le séjour</button>}
-                {!trip.archived && <button className="q9-btn" onClick={() => confirm('Archiver ce séjour ? Tu le retrouveras en bas de « Mes séjours ».') && onUpdateTrip(trip.id, { archived: true })}>Archiver</button>}
+                {!trip.archived && <button className="q9-btn" onClick={() => confirm('Archiver ce séjour ? Tu le retrouveras dans « Gérer », en haut.') && onUpdateTrip(trip.id, { archived: true })}>Archiver</button>}
               </div>
             </div>
             {voirPhotos ? <SouvenirPhotos trip={trip} uid={uid} all={photos} /> : <p>{trip.closed ? 'Ce séjour est clos.' : 'Chacun peut ajouter ses photos, jour par jour.'}</p>}
           </div>
         </section>
+      ) : jour?.date === today && avant <= 0 ? (
+        <JourJ trip={trip} jour={jour} numero={days.indexOf(jour) + 1} total={days.length} sac={sac} onOpen={ouvrir} onAjouter={onAjouter} onPlanning={() => setTab('planning')} />
       ) : jour && (
         <section>
           <div className="q9-in q9-duo q9-haut q9-jour-duo">
@@ -249,14 +254,17 @@ export default function Dashboard({ trip, uid, valise, depense, lieu, onToggleVa
               <h2>{avant > 0 ? `Ça commence ${avant === 1 ? 'demain' : avant < 7 ? jourSemaine(jour.date) : `le ${jourMois(jour.date)}`}` : 'Aujourd\'hui'}</h2>
               <p>{jour.activities.length ? (avant > 0 ? 'Voici votre première journée.' : `${jourNumero(jour.date)}, jour ${days.indexOf(jour) + 1} sur ${days.length}.`) : 'Rien de prévu ce jour-là pour le moment.'}</p>
               {prevues(demain).length > 0 && <p>Demain : {prevues(demain).map(a => a.title).join(', ')}.</p>}
-              <button className="q9-btn" onClick={() => setTab('planning')}>{days.length > 1 ? `Voir les ${enLettres(days.length)} jours` : 'Voir le planning'}</button>
+              <div className="q9-actions">
+                <button className="q9-btn q9-jaune" onClick={onAjouter}>Ajouter un billet, une info</button>
+                <button className="q9-btn" onClick={() => setTab('planning')}>{days.length > 1 ? `Voir les ${enLettres(days.length)} jours` : 'Voir le planning'}</button>
+              </div>
             </div>
             {jour.activities.length > 0 && <Arrets day={jour} onOpen={ouvrir} />}
           </div>
         </section>
       )}
 
-      {!fini && (
+      {!fini && days.length > 0 && (
         <section className="q9-rouge">
           <div className="q9-in q9-duo">
             <div>
@@ -272,7 +280,7 @@ export default function Dashboard({ trip, uid, valise, depense, lieu, onToggleVa
         </section>
       )}
 
-      <section className="q9-bleu">
+      {!trip.options?.length && <section className="q9-bleu">
         <div className="q9-in q9-duo q9-inverse">
           <div>
             <p className="q9-chiffre">{euros(depense)}</p>
@@ -285,9 +293,9 @@ export default function Dashboard({ trip, uid, valise, depense, lieu, onToggleVa
             <button className="q9-btn" onClick={() => setTab('budget')}>Voir les comptes</button>
           </div>
         </div>
-      </section>
+      </section>}
 
-      {!fini && (
+      {!fini && !trip.options?.length && (
         <section className="q9-soleil">
           <div className="q9-in q9-duo">
             <div>
@@ -300,7 +308,7 @@ export default function Dashboard({ trip, uid, valise, depense, lieu, onToggleVa
         </section>
       )}
 
-      {!fini && (
+      {!fini && !trip.options?.length && (
         <section>
           <div className="q9-in q9-duo q9-haut q9-jour-duo">
             <div><h2>Le temps à {lieu}</h2><p>Aujourd'hui, heure par heure.</p></div>
@@ -311,8 +319,8 @@ export default function Dashboard({ trip, uid, valise, depense, lieu, onToggleVa
 
       <section className="q9-nuit" id="a-bord">
         <div className="q9-in">
-          <h2>{fini ? 'Qui était là' : 'Qui est là, et quand'}</h2>
-          {!fini && <p>Chacun vient pour tout le séjour ou seulement quelques jours.</p>}
+          <h2>{fini ? 'Qui était là' : trip.options?.length ? 'Qui vote' : 'Qui est là, et quand'}</h2>
+          {!fini && days.length > 0 && <p>Chacun vient pour tout le séjour ou seulement quelques jours.</p>}
           <div className="q9-abord">
             <div>
               <Presence trip={trip} />

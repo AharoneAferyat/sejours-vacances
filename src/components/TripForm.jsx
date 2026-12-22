@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react'
 import { genId, getDaysBetween, formatDate } from '../utils'
+import { DECORS, decorDe } from '../utils/decor'
+import { couleurs } from '../utils/ciel'
+import { Paysage } from './Paysage'
 import { geocodeAddress } from '../hooks/useWeather'
 
 function DateInput({ label, value, onChange }) {
@@ -23,19 +26,19 @@ function DateInput({ label, value, onChange }) {
 
 const COLORS = ['#0F6E56','#185FA5','#A32D2D','#BA7517','#7C3AED','#0891B2','#BE185D','#065F46','#92400E','#1E3A5F']
 
-export default function TripForm({ initial, onSave, onClose }) {
+export default function TripForm({ initial, onSave, onClose, onImport }) {
   const [form, setForm] = useState(() => initial ? {
     name: initial.name, subtitle: initial.subtitle || '',
     destination: initial.destination || '',
     accommodation: initial.accommodation || '',
     accommodationPhone: initial.accommodationPhone || '',
     startDate: initial.startDate || '', endDate: initial.endDate || '',
-    color: initial.color || '#0F6E56',
+    color: initial.color || '#0F6E56', decor: initial.decor || '',
     lat: initial.lat || null, lon: initial.lon || null,
   } : {
     name: '', subtitle: '', destination: '', accommodation: '',
     accommodationPhone: '', startDate: '', endDate: '',
-    color: '#185FA5', lat: null, lon: null,
+    color: '#185FA5', decor: '', lat: null, lon: null,
   })
 
   // Multi-destination: extra destinations (the first one uses main form fields)
@@ -123,6 +126,8 @@ export default function TripForm({ initial, onSave, onClose }) {
       <div className="modal" style={{ maxWidth: 540 }}>
         <h2>{initial ? '✏️ Modifier le séjour' : '✈️ Nouveau séjour'}</h2>
 
+        {!initial && <button className="q9-coller" onClick={onImport}><b>Séjour déjà organisé ?</b>Donne la page ou le PDF, l'IA remplit tout.</button>}
+
         <div className="form-group">
           <label>Nom du séjour *</label>
           <input value={form.name} onChange={e => set('name', e.target.value)} placeholder="ex: Val d'Isère, Barcelone…" />
@@ -174,6 +179,17 @@ export default function TripForm({ initial, onSave, onClose }) {
           <label>Téléphone hébergement</label>
           <input value={form.accommodationPhone} onChange={e => set('accommodationPhone', e.target.value)}
             placeholder="ex: 04 79 06 19 65" />
+        </div>
+
+        <div className="form-group">
+          <span className="q9-etiquette">Décor</span>
+          <div className="q9-decors" role="group" aria-label="Décor">
+            {[{ id: '', nom: 'Automatique' }, ...DECORS].map(d => (
+              <button type="button" key={d.id} aria-pressed={form.decor === d.id} onClick={() => set('decor', d.id)}>
+                <span style={{ background: couleurs().sky }}><Paysage c={couleurs()} decor={d.id || decorDe({ ...initial, ...form, decor: '' })} /></span>{d.nom}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="form-group">

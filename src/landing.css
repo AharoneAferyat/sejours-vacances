@@ -92,7 +92,7 @@
 .q9-sac { width: 100%; max-width: 400px; margin: 0 auto; }
 
 .q9-nuit { background: var(--encre); color: #fff; }
-.q9-etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 28px 40px; margin: 32px 0 40px; }
+.q9-etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 28px 40px; margin: 32px 0 40px; }
 .q9-etapes h3 { margin-bottom: 6px; font-size: 21px; }
 .q9-etapes p { color: #d6d2e6; }
 .q9 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 28px; margin-top: clamp(48px, 7vw, 88px); padding-top: 20px; border-top: 1px solid var(--gris); color: #d6d2e6; }
@@ -152,3 +152,21 @@
   .q9-auth-tete h2 { font-size: 38px; }
 }
 @media (max-width: 360px) { .q9-acces .q9-btn { display: none; } .q9-acces .q9-lien { font-size: 16px; } }
+
+/* ─── VIDÉO ET QUESTIONS ──────────────────────────────────────────────────── */
+.q9-voir { margin-top: 12px; color: #fff; }
+.q9-film { position: relative; overflow: hidden; border-radius: 18px; background: #0f0c22; aspect-ratio: 16 / 9; }
+.q9-film.haut { aspect-ratio: 9 / 16; max-height: 78vh; margin: 0 auto; }
+.q9-film video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.q9-film button { position: absolute; left: 50%; top: 74%; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 26px 0 20px; border: 0; border-radius: 30px; background: #ffc552; color: #1d1838; font: 700 19px Figtree, sans-serif; white-space: nowrap; transform: translate(-50%, -50%); box-shadow: 0 8px 30px rgba(10,6,30,.4); }
+.q9-dialog:has(.q9-film) { width: min(1000px, calc(100vw - 24px)); padding: 52px 12px 12px; background: #1d1838; color: #fff; }
+.q9-dialog:has(.q9-film.haut) { width: min(420px, calc(100vw - 24px)); }
+.q9-questions h3 { margin: 28px 0 4px; font: 800 28px/1.1 var(--titre); }
+.q9-questions > div:first-child h3 { margin-top: 0; }
+.q9-questions details { border-bottom: 2px solid #1d1838; }
+.q9-questions summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; padding: 10px 0; font-size: 18px; font-weight: 600; cursor: pointer; list-style: none; }
+.q9-questions summary::-webkit-details-marker { display: none; }
+.q9-questions summary::after { content: '+'; flex: none; font: 800 30px/1 var(--titre); }
+.q9-questions details[open] summary::after { content: '−'; }
+.q9-questions details p { max-width: 640px; padding-bottom: 18px; }
+.q9-cherche { width: 100%; min-height: 54px; margin-top: 12px; padding: 0 16px; border: 2px solid #1d1838; border-radius: 12px; background: #fff; color: #1d1838; font: 500 18px Figtree, sans-serif; }

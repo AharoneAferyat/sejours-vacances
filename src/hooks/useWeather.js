@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 
-const WC_ICON = { 0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',48:'🌫',51:'🌦',53:'🌦',61:'🌧',63:'🌧',65:'🌧',80:'🌦',81:'🌧',82:'⛈',95:'⛈',96:'⛈',99:'⛈' }
-const WC_LBL = { 0:'Ciel dégagé',1:'Peu nuageux',2:'Partiellement nuageux',3:'Couvert',45:'Brouillard',51:'Bruine légère',61:'Pluie légère',63:'Pluie',80:'Averses',95:'Orage' }
+const WC_ICON = { 0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',48:'🌫',51:'🌦',53:'🌦',61:'🌧',63:'🌧',65:'🌧',71:'🌨',73:'🌨',75:'🌨',77:'🌨',85:'🌨',86:'🌨',80:'🌦',81:'🌧',82:'⛈',95:'⛈',96:'⛈',99:'⛈' }
+const WC_LBL = { 0:'Ciel dégagé',1:'Peu nuageux',2:'Partiellement nuageux',3:'Couvert',45:'Brouillard',51:'Bruine légère',61:'Pluie légère',63:'Pluie',65:'Forte pluie',71:'Neige légère',73:'Neige',75:'Forte neige',77:'Neige',85:'Averses de neige',86:'Averses de neige',80:'Averses',95:'Orage' }
 
 export async function geocodeAddress(address) {
   if (!address) return null
@@ -37,6 +37,8 @@ export function useWeather(lat, lon) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    // Autre lieu : on oublie la météo du précédent
+    setWeather(null); setTomorrow(null)
     if (!lat || !lon) { setLoading(false); return }
     let cancelled = false
     async function fetchWeather() {

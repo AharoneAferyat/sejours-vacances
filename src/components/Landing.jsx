@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Logo from './Logo'
 import AuthForm from './AuthForm'
+import Film from './Film'
 import { Paysage, Train, DessinSac } from './Paysage'
+import { decorDe } from '../utils/decor'
 import { CIELS, couleurs, moment } from '../utils/ciel'
 import { useVisitPhotos, visitPhoto } from '../utils/photos'
 
@@ -38,12 +40,25 @@ const IDEES = [
   { t: 'Visite de la fromagerie', d: 'Dégustation à la fin, 1 h', h: '14:30' },
   { t: 'Coucher de soleil au belvédère', d: '20 min à pied depuis le parking', h: '18:00' },
 ]
-const JOUR = [
-  { h: '09:00', t: 'Rando au lac', d: '8 km, 450 m de montée, prévoir une veste' },
-  { h: '13:00', t: "Pique-nique au bord de l'eau", d: "Jo s'occupe des courses" },
-  { h: '19:30', t: 'Fondue au village', d: 'Table pour quatre, prix ajouté au budget' },
+const PANNEAU = [
+  { h: '09:00', t: 'Rando au lac', e: 'Fait', c: 'fait' },
+  { h: '13:00', t: "Pique-nique au bord de l'eau", e: 'En cours', c: 'cours' },
+  { h: '14:30', t: 'Visite de la fromagerie', e: 'dans 40 min', c: 'suivant' },
+  { h: '19:30', t: 'Fondue au village', e: "À l'heure" },
+]
+const PISTES = [
+  { t: 'Quatre jours de ski', d: "Val d'Isère, matériel et cours compris", v: ['Karim'] },
+  { t: 'Un week-end escalade', d: 'Chamonix, avec un moniteur', v: ['Jo', 'Manon'] },
 ]
 const DETTES = [['Manon', '320 €'], ['Jo', '200 €'], ['Karim', '120 €']]
+const QUESTIONS = [
+  ["C'est payant ?", 'Non. Il suffit de créer un compte.'],
+  ['Mes amis doivent-ils avoir un compte ?', "Oui, un compte gratuit. Ils ouvrent ton lien ou scannent ton QR code, s'inscrivent, et le séjour les attend."],
+  ['Mon séjour est déjà réservé, ça sert encore ?', "Oui. Donne à l'IA la page du séjour ou tes billets : elle prépare le planning, et tu relis. Restent le budget, les valises et les amis à inviter."],
+  ["Un ami ne vient que deux jours, c'est possible ?", 'Oui. Choisis ses jours en l\'invitant : il ne paie que sa part de ces jours-là.'],
+  ["Peut-on se fier à l'IA ?", "Ce sont des idées, pas des certitudes. Vérifie les horaires et l'état des sentiers sur les sites officiels avant de partir."],
+  ['Qui voit mon séjour ?', 'Les personnes que tu invites. La personne qui gère le site peut aussi y accéder, pour dépanner.'],
+]
 const SAC = ['Gourde', 'Veste de pluie', 'Crème solaire', 'Lampe frontale']
 
 // ─── FENÊTRES : COMPTE ET CODE ──────────────────────────────────────────────
@@ -87,6 +102,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
   const [dialog, setDialog] = useState(null) // null | 'signup' | 'login' | 'code'
   const [sac, setSac] = useState([true, true, true, false])
   const [ajouts, setAjouts] = useState([true, false, false])
+  const [votes, setVotes] = useState([false, false])
   const [photoKo, setPhotoKo] = useState(false)
 
   useVisitPhotos([billet.nom])
@@ -101,7 +117,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
   return (
     <div className="q9">
       <header className="q9-hero" style={{ background: c.sky }}>
-        <Paysage c={c}><Train c={c} /></Paysage>
+        <Paysage c={c} decor={decorDe({ destination: billet.nom })}><Train c={c} /></Paysage>
         <div className="q9-in">
           <div className="q9-top">
             <Logo size={36} />
@@ -113,11 +129,12 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
           <div className="q9-duo">
             <div>
               <h1><span>Rendez-vous</span> quai&nbsp;9</h1>
-              <p className="q9-lead">Dis où vous partez : l'IA vous aide à bâtir le programme. Le budget, les valises et les invitations de votre séjour entre amis suivent, au même endroit.</p>
+              <p className="q9-lead">De « on part où ? » au dernier souvenir : l'IA vous aide à bâtir le programme, et le budget, les valises et les invitations suivent au même endroit.</p>
               <div className="q9-actions">
                 <button className="q9-btn" onClick={inscription}>Créer un séjour</button>
                 <button className="q9-btn q9-vide" onClick={() => setDialog('code')}>J'ai un code</button>
               </div>
+              <button className="q9-lien q9-voir" onClick={() => setDialog('film')}>Voir la vidéo, une minute</button>
             </div>
             <div className="q9-billet">
               <div className="q9-bande"><span>Billet de séjour</span><span>Quai 9</span></div>
@@ -141,7 +158,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
 
       <div className="q9-ciel" style={{ background: c.near }}>
         <div className="q9-in">
-          <span>Le ciel suit l'heure et la saison, comme dans l'appli.</span>
+          <span>Le paysage suit la destination, l'heure et la saison, comme dans l'appli.</span>
           <div>
             {Object.keys(CIELS).map(k => <button key={k} aria-pressed={k === heure} onClick={() => setHeure(k)}>{LABELS[k]}</button>)}
           </div>
@@ -154,7 +171,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
           <div>
             <h2>L'IA prépare le programme avec toi</h2>
             <p>Dis-lui ce que vous aimez, ou laisse-la remplir toute la semaine. Elle propose des activités adaptées à ta destination, avec la durée, la distance et le matériel à prévoir.</p>
-            <p>Tu gardes ce qui te plaît, tu demandes autre chose pour le reste, et ça file dans le planning.</p>
+            <p>Tu as déjà réservé ? Donne-lui la page du séjour, un billet de train ou une capture d'écran : elle range tout au bon jour, et tu relis avant d'enregistrer.</p>
             <button className="q9-btn q9-jaune" onClick={inscription}>Essayer pour mon séjour</button>
           </div>
           <div className="q9-chat">
@@ -175,12 +192,35 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
       <section>
         <div className="q9-in q9-duo">
           <div>
-            <h2>Chaque jour a sa page</h2>
-            <p>Pose les activités, déplace-les quand la météo change, et garde les horaires, le dénivelé et le matériel sous la main.</p>
+            <h2>Vous hésitez ? Votez</h2>
+            <p>Colle les liens des séjours qui vous tentent. L'IA lit les pages et les met côte à côte, chacun vote.</p>
+            <p>Celui que vous choisissez devient votre séjour, avec son programme et sa liste de valise.</p>
           </div>
-          <div className="q9-jour">
-            <div><strong>Mardi</strong><span>Soleil, 22°</span></div>
-            <ul>{JOUR.map(a => <li key={a.h}><time>{a.h}</time><span><b>{a.t}</b><small>{a.d}</small></span></li>)}</ul>
+          <div className="q9-chat">
+            <ul>
+              {PISTES.map((p, i) => {
+                const pour = votes[i] ? ['Toi', ...p.v] : p.v
+                return (
+                  <li key={p.t} className={votes[i] ? 'on' : ''}>
+                    <span><b>{p.t}</b><small>{p.d}</small><small>{pour.length} vote{pour.length > 1 ? 's' : ''} : {pour.join(', ')}</small></span>
+                    <button aria-pressed={votes[i]} aria-label={`Voter : ${p.t}`} onClick={() => bascule(setVotes, i)}>{votes[i] ? 'Voté' : 'Je vote'}</button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="q9-nuit">
+        <div className="q9-in q9-duo">
+          <div>
+            <h2>Le jour J, tout est affiché</h2>
+            <p>Chaque journée a son planning. Sur place, Quai 9 s'ouvre sur la suite : le prochain rendez-vous, le temps qu'il fait et ce qu'il faut mettre dans le sac.</p>
+          </div>
+          <div className="q9-panneau">
+            <div className="q9-panneau-tete" aria-hidden="true"><span>Heure</span><span>Destination</span><span>13:50</span></div>
+            <ul>{PANNEAU.map(a => <li key={a.h} className={a.c}><div><time>{a.h}</time><b>{a.t}</b><span>{a.e}</span></div></li>)}</ul>
           </div>
         </div>
       </section>
@@ -193,7 +233,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
           </div>
           <div>
             <h2>Qui doit combien, sans calculette</h2>
-            <p>Chacun note ce qu'il paie. Quai 9 partage les dépenses et indique les remboursements à faire à la fin.</p>
+            <p>Chacun note ce qu'il paie. Quai 9 partage les dépenses et indique les remboursements à faire à la fin. Si Jo ne vient que deux jours, son partage en tient compte.</p>
           </div>
         </div>
       </section>
@@ -202,7 +242,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
         <div className="q9-in q9-duo">
           <div>
             <h2>Rien n'est resté sur le lit</h2>
-            <p>Une valise par voyageur, et un sac à dos qui change selon la sortie du jour.</p>
+            <p>Une valise par voyageur, et un sac à dos qui change selon la sortie du jour. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
             <div className="q9-liste">
               <b>Le sac de Manon pour mardi</b>
               {SAC.map((t, i) => <label key={t}><input type="checkbox" checked={sac[i]} onChange={() => bascule(setSac, i)} /><span>{t}</span></label>)}
@@ -212,19 +252,28 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
         </div>
       </section>
 
+      <section>
+        <div className="q9-in q9-duo q9-haut">
+          <h2>Les questions qu'on se pose</h2>
+          <div className="q9-questions">{QUESTIONS.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        </div>
+      </section>
+
       <section className="q9-nuit">
         <div className="q9-in">
-          <h2>Trois arrêts avant le départ</h2>
+          <h2>Quatre arrêts, du départ au retour</h2>
           <div className="q9-etapes">
-            <div><h3>Crée le séjour</h3><p>Une destination, des dates. La photo et la météo arrivent toutes seules.</p></div>
+            <div><h3>Crée le séjour</h3><p>Une destination et des dates, ou le lien d'un séjour déjà organisé. Le décor, la photo et la météo suivent.</p></div>
             <div><h3>Laisse l'IA proposer</h3><p>Elle remplit les journées avec toi. Tu ajustes, elle ne repropose pas ce qui est déjà prévu.</p></div>
-            <div><h3>Invite tes amis</h3><p>Par e-mail, par lien ou en leur montrant un QR code. L'invitation les attend dans leur compte.</p></div>
+            <div><h3>Invite tes amis</h3><p>Par e-mail, par lien ou en leur montrant un QR code. Pour tout le séjour ou seulement quelques jours.</p></div>
+            <div><h3>Poinçonne ton billet</h3><p>Un trou par journée passée. Au retour, le billet devient un souvenir à partager.</p></div>
           </div>
           <button className="q9-btn q9-jaune" onClick={inscription}>Créer mon compte</button>
           <footer><Logo size={28} /><span>Organise tes séjours entre amis</span></footer>
         </div>
       </section>
 
+      {dialog === 'film' && !invited && <Dialog label="Vidéo de présentation" onClose={() => setDialog(null)}><Film auto /></Dialog>}
       {dialog === 'code' && !invited && <Dialog label="Entrer un code" onClose={() => setDialog(null)}><CodeForm onCode={onCode} /></Dialog>}
       {(invited || dialog === 'signup' || dialog === 'login') && (
         <Dialog key={invited ? 'invitation' : dialog} label="Compte Quai 9" onClose={() => { setDialog(null); if (invited) onCancelInvite() }}>

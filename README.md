@@ -32,7 +32,7 @@ Application web de planification de séjours & randonnées entre amis — React 
 
 ## Admin
 - **Un seul admin** : UID `lecSvR1xE5Ni17pngVfODqJ0XBs1`
-- Accès admin via l'initiale en haut à droite, puis « Administration »
+- Accès admin via « Mon compte » en haut à droite, puis « Administration »
 
 ## Règles Firestore
 Elles sont dans `firestore.rules`. Après chaque modification du fichier : Firebase → Firestore Database → Règles, tout remplacer, Publier.
@@ -52,13 +52,14 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Invité : modifie planning, budget et listes ; peut quitter le séjour
 
 ## Limites
-- IA : compte obligatoire, 30 demandes par personne et par jour (`DAILY_LIMIT` dans `netlify/functions/gemini.mjs`), comptées dans Netlify Blobs
+- IA : compte obligatoire, 30 demandes par personne et par jour (`DAILY_LIMIT` dans `netlify/lib/limits.mjs`), comptées dans Netlify Blobs
 - Photos : 40 demandes par minute et par adresse IP
 
 ## Architecture UI
 
 ### Intérieur (`src/appli.css`, même construction que l'accueil)
-- Haut de page `TripHeader.jsx` : paysage, titre de la page, billet avec photo, « Mes séjours », menu du compte (initiale)
+- Barre du haut toujours visible (`Barre` dans `TripHeader.jsx`) : un onglet par séjour (prochains puis passés), « Nouveau séjour », « Gérer », « Mon compte »
+- Haut de page `TripHeader.jsx` : paysage, titre de la page, billet avec photo
 - Menu `Voie.jsx` : une ligne de train à 5 arrêts (Séjour, Planning, Budget, Bagages, Infos), en bas sur téléphone
 - Le train roule jusqu'à l'arrêt ouvert ; on peut aussi l'attraper et le tirer (`useTrain`), le grand comme le petit
 - Les pages glissent dans le sens du train ; animations coupées si l'appareil demande moins de mouvement
@@ -74,7 +75,9 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 ### Page d'accueil publique
 - Visible par tout visiteur non connecté (`src/components/Landing.jsx`, styles dans `src/landing.css`)
 - Ciel et collines selon l'heure et la saison, billet avec une autre destination et une autre photo à chaque visite
-- Grande section sur l'IA, puis planning, budget, valise et sac, étapes
+- Suit l'ordre d'un séjour : IA (idées, page ou billet à lire), vote, jour J, budget, bagages et objets du groupe, étapes jusqu'au billet poinçonné
+- Le décor suit la destination du billet
+- **À chaque nouveauté**, relire tout ce qui présente le site : cette page, `index.html` (texte pour Google et les partages), `EmptyState.jsx`, l'aide `FAQ.jsx`, ce README
 - Bouton « J'ai un code » : codes de séjour (SHR-…)
 
 ### Photos différentes à chaque visite
@@ -89,6 +92,17 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 
 ### Modèles de séjour
 - Randonnée, ski, city trip, bord de mer : valise et sac préremplis (`src/data/modeles.js`)
+
+### Créer un séjour depuis une page
+- On colle un lien (UCPA, agence, club…) et/ou un texte ; l'IA remplit programme, logement, valise, sac et infos, puis on relit avant de créer
+- `ImportSejour.jsx` et `utils/importSejour.js` côté site ; `netlify/functions/import.mjs` et `netlify/lib/sejour.mjs` côté serveur (consignes données à l'IA et tri de sa réponse)
+- Compléter un séjour existant : « Ajouter un billet, une info » (Séjour, Planning, Infos). PDF, captures, texte ou lien ; l'IA reçoit le programme actuel pour ne pas répéter, peut mettre à jour une activité, et le site range tout au bon jour (`ajouteAuSejour`)
+- 6 fichiers et 4,2 Mo à la fois. Les fichiers ne sont pas conservés
+- La page est ouverte par Google (outil `url_context`), jamais par notre serveur. Si elle n'a pas été lue, la réponse est refusée
+- Site installé sur Android : « Partager » une page vers Quai 9 ouvre directement cet écran (`share_target` du manifeste)
+
+### Modèles Gemini
+- Liste dans `netlify/lib/gemini.mjs`. Google en arrête régulièrement : https://ai.google.dev/gemini-api/docs/deprecations
 
 ### Multi-destination (Étapes)
 - Un séjour peut avoir **plusieurs destinations** (ex: Val d'Isère → Grenoble → Annecy)
@@ -249,6 +263,29 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Partage : messages par plateforme, image du billet, agenda
 - **Corrigé** : « Marquer comme réglé » n'effaçait pas la dette, un remboursement comptait comme une dépense
 - **Retiré** : barre de gauche, horloge, onglets du budget (Header, MainHeader, BottomNav, TodayZone, CheckList)
+
+### Session 9 — Décembre 2026 (v4.1)
+- Séjours de nouveau accessibles en un clic, dans une barre toujours visible en haut ; bouton « Mon compte » écrit en toutes lettres
+- Changer de séjour garde la page ouverte (budget, planning…)
+
+### Session 10 — Décembre 2026 (v4.2)
+- Créer un séjour en collant le lien d'une page ou un texte
+- **Corrigé** : modèles Gemini remplacés (2.0 arrêtés le 1er juin 2026, 2.5 Flash redirigé depuis le 1er décembre 2026)
+
+### Session 11 — Décembre 2026 (v4.3)
+- Compléter un séjour petit à petit avec des billets, captures, e-mails ou liens
+
+### Session 12 — Décembre 2026 (v5)
+- **Décor selon la destination** : montagne, falaises, mer, ville ou campagne, deviné d'après le lieu et le programme (`utils/decor.js`), modifiable dans « Modifier » (`trip.decor`). Étoiles la nuit, neige ou pluie quand il en tombe vraiment sur place.
+- **Billet poinçonné** (`BilletJours.jsx`) : un trou par journée terminée ; celle du jour se poinçonne d'un appui (`day.validated`). « Voyage terminé » à la fin, aussi sur l'image à partager.
+- **Jour J** (`JourJ.jsx`) : pendant le séjour, l'écran s'ouvre sur un panneau de gare (prochain départ, météo, affaires à prendre).
+- **Qui apporte quoi** (`PourLeGroupe.jsx`) : `trip.partage: [{ id, text, vid }]`, page Bagages.
+- **Comparer et voter** (`Pistes.jsx`) : plusieurs liens collés, `trip.options` et `trip.votes` (par compte). L'organisateur choisit et donne la date, le séjour se remplit.
+- Corrections : codes météo de la neige, météo du séjour précédent qui restait affichée, bulle du train trop étroite sur téléphone.
+- **Accueil** : raconte un séjour du choix au souvenir, avec une section de questions courtes.
+- **Aide** (`FAQ.jsx`) : vidéo, « L'essentiel » en six arrêts, puis les questions par thème avec une recherche.
+- **Vidéo de présentation** (`Film.jsx`, `public/quai9.mp4` en largeur, `public/quai9-telephone.mp4` en hauteur) : 51 secondes, sans voix, dessins du site et musique composée pour lui. Chargée seulement si on la lance. À refaire quand une grande fonction change.
+- Règles Firebase inchangées depuis la v4.
 
 ---
 

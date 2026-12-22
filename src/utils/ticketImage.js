@@ -1,3 +1,5 @@
+import { getTodayStr } from '.'
+import { estPoinconne } from './billet'
 import { visitPhoto } from './photos'
 
 const loadImage = url => new Promise(resolve => {
@@ -51,6 +53,21 @@ export async function ticketImage(trip) {
   write(names.length > 5 ? `${names.slice(0, 4).join(', ')} et ${names.length - 4} autres` : names.join(', '), 120, 1012, text(700, 44), '#1d1838', 560)
   x.fillStyle = '#1d1838'
   ;[0, 14, 34, 46, 72, 86, 98, 124, 146, 158, 184, 198, 220, 234].forEach((p, i) => x.fillRect(716 + p, 940, i % 3 ? 7 : 11, 120))
+  // Un trou de poinçon par journée passée
+  const jours = (trip.days || []).filter(d => d.date), today = getTodayStr()
+  if (jours.length && jours.length <= 21 && trip.startDate <= today) {
+    const pas = 840 / jours.length
+    jours.forEach((d, i) => {
+      x.beginPath(); x.arc(120 + pas * (i + .5), 1098, 17, 0, 7)
+      if (estPoinconne(d, today)) { x.fillStyle = '#1d4268'; x.fill() } else { x.strokeStyle = '#bdb8cf'; x.lineWidth = 3; x.stroke() }
+    })
+  }
+  if (jours.length && jours.every(d => estPoinconne(d, today))) {
+    x.save(); x.translate(800, 275); x.rotate(.12)
+    x.font = title(52); const w = x.measureText('Voyage terminé').width
+    x.strokeStyle = '#fff'; x.lineWidth = 6; x.beginPath(); x.roundRect(-w / 2 - 24, -44, w + 48, 80, 14); x.stroke()
+    write('Voyage terminé', -w / 2, 16, title(52), '#fff'); x.restore()
+  }
   x.restore()
 
   x.fillStyle = '#ffc552'; x.beginPath(); x.roundRect(562, 1190, 84, 96, 16); x.fill()

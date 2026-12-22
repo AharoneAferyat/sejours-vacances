@@ -1,6 +1,9 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { getStore } from '@netlify/blobs'
 
+// Nombre de demandes à l'IA par personne et par jour, toutes fonctions confondues
+export const DAILY_LIMIT = 30
+
 const PROJECT = 'sejours-vacances'
 const KEYS = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'))
 

@@ -20,4 +20,4 @@ export const moment = () => {
 }
 
 // Couleurs du paysage pour un moment de la journée (par défaut : maintenant)
-export const couleurs = (heure = moment()) => ({ ...CIELS[heure], ...(heure === 'jour' ? COLLINES[saison()] : {}) })
+export const couleurs = (heure = moment()) => ({ ...CIELS[heure], ...(heure === 'jour' ? COLLINES[saison()] : {}), nuit: heure === 'nuit', fenetre: heure === 'jour' ? '#e6f3fb' : '#ffd97a' })

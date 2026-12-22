@@ -10,7 +10,7 @@ export const GARES = [
   { id: 'infos', nom: 'Infos' },
 ]
 
-const gareDe = tab => GARES.findIndex(g => g.id === (tab === 'ai' ? 'planning' : tab))
+export const gareDe = tab => GARES.findIndex(g => g.id === (tab === 'ai' ? 'planning' : tab))
 
 // Où est le train, et dans quel sens il roule. Hors de la ligne (compte, aide…), il attend au dernier arrêt.
 // `tire` : position pendant qu'on le fait glisser (entre deux arrêts), sinon null.

@@ -59,7 +59,7 @@ function renderContent(text) {
 }
 
 
-export default function InfosTab({ trip, onUpdateTrip, onEditTrip }) {
+export default function InfosTab({ trip, onUpdateTrip, onEditTrip, onAjouter }) {
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState(null)
 
@@ -119,7 +119,7 @@ export default function InfosTab({ trip, onUpdateTrip, onEditTrip }) {
               )))}
             {adding && <BlockForm onSave={add} onClose={() => setAdding(false)} />}
           </div>
-          {!adding && <button className="q9-btn q9-jaune" onClick={() => setAdding(true)}>Ajouter une info</button>}
+          {!adding && <div className="q9-actions"><button className="q9-btn q9-jaune" onClick={onAjouter}>Donner un document à l'IA</button><button className="q9-btn" onClick={() => setAdding(true)}>Écrire une info</button></div>}
         </div>
       </section>
 

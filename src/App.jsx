@@ -3,7 +3,10 @@ import { useStore } from './hooks/useStore'
 import { getTodayStr, dateToStr, genId, formatDate, displayToISO } from './utils'
 import { validateShareCode, adminLoadUserData, adminUpdateTrip, adminAddActivity, adminUpdateActivity, adminDeleteActivity, adminValidateDay } from './firebase'
 import TripHeader from './components/TripHeader'
-import { useTrain } from './components/Voie'
+import { liensDans } from './utils/importSejour'
+import PourLeGroupe from './components/PourLeGroupe'
+import ImportSejour from './components/ImportSejour'
+import { gareDe, useTrain } from './components/Voie'
 import EmptyState from './components/EmptyState'
 import Account from './components/Account'
 import Invitations, { ConfirmEmail } from './components/Invitations'
@@ -44,6 +47,14 @@ export default function App() {
   })
   const [inviteName, setInviteName] = useState('') // nom du séjour du lien d'invitation
   const [modele, setModele] = useState(null)
+  // Lien à transformer en séjour (null : fenêtre fermée). Rempli tout seul quand une page est partagée vers Quai 9 depuis un téléphone.
+  const [importLien, setImportLien] = useState(() => {
+    const p = new URLSearchParams(window.location.search)
+    const recu = [p.get('page'), p.get('texte')].filter(Boolean).join(' ')
+    if (recu) window.history.replaceState(null, '', window.location.pathname)
+    return recu ? liensDans(recu)[0] || null : null
+  })
+  const [ajoutOuvert, setAjoutOuvert] = useState(false)
   const [showTripForm, setShowTripForm] = useState(false)
   const [editingTrip, setEditingTrip] = useState(null)
   const [showVoyageurs, setShowVoyageurs] = useState(false)
@@ -242,7 +253,7 @@ export default function App() {
   }
 
   // ALL hooks must be called before any conditional returns (React rules of hooks)
-  const { tomorrow: tomorrowWeather } = useWeather(trip?.lat, trip?.lon)
+  const { weather: meteo, tomorrow: tomorrowWeather } = useWeather(trip?.lat, trip?.lon)
 
   // Arrivée par un lien d'invitation, sans être connecté : on affiche le nom du séjour
   useEffect(() => {
@@ -300,7 +311,7 @@ export default function App() {
   const total = list => (list || []).reduce((t, e) => t + (e.settled ? 0 : parseFloat(e.amount) || 0), 0)
   const depense = total(trip?.expenses) + total(trip?.voyageurData?.[monId]?.depenses)
   const premierVide = destDays.find(d => d.date >= today && !d.activities.some(a => !a.skipped))
-  const selectTrip = id => { if (isAdminManaging) adminSelectTrip(id); else openTrip(id) }
+  const selectTrip = id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); window.scrollTo(0, 0); if (gareDe(tab) < 0) setTab('dashboard') } }
 
   const handleAIResult = (activity, targetDayId) => {
     if (!trip) return
@@ -353,7 +364,12 @@ export default function App() {
         invitations={store.invitations.length} isAdmin={store.isAdmin} syncing={store.syncing}
         etapes={isMultiDest ? destinations : []} etape={activeDestIdx} setEtape={setActiveDestIdx} onAddEtape={() => setShowAddDest(true)}
         onSelectTrip={selectTrip} onNewTrip={() => setShowTripForm(true)} onEditTrip={t => setEditingTrip(trips.find(x => x.id === t.id))} onDeleteTrip={store.deleteTrip}
-        onUpdateTrip={store.updateTrip} onOpenVoyageurs={() => setShowVoyageurs(true)} onSignOut={store.signOut}
+        meteo={meteo?.wc} onPoinconner={day => {
+          // Le jour en cours peut être dans une autre étape que celle affichée
+          if (!isMultiDest || adminMode) return doValidateDay(trip.id, day.id)
+          store.updateTrip(trip.id, t => ({ destinations: t.destinations.map(e => ({ ...e, days: (e.days || []).map(d => (d.id === day.id ? { ...d, validated: !d.validated } : d)) })) }))
+        }}
+        onAjouter={() => setAjoutOuvert(true)} onUpdateTrip={store.updateTrip} onOpenVoyageurs={() => setShowVoyageurs(true)} onSignOut={store.signOut}
       />
 
       <main key={tab} className={`q9-glisse${train.retour ? ' retour' : ''}`}>
@@ -391,13 +407,15 @@ export default function App() {
           )}
           {tab === 'compte' && <section className="q9-page"><div className="q9-in"><Account user={me} invitations={store.invitations} trips={store.trips} onAccepted={openTrip} onSignOut={store.signOut} /></div></section>}
           {tab === 'globalbudget' && <section className="q9-page"><div className="q9-in q9-etroit"><GlobalBudget trips={trips} inline onOpen={id => { selectTrip(id); setTab('budget') }} /></div></section>}
-          {tab === 'faq' && <section className="q9-page"><div className="q9-in q9-etroit"><FAQ /></div></section>}
+          {tab === 'faq' && <FAQ />}
 
           {/* TABLEAU DE BORD / ACCUEIL */}
-          {tab === 'dashboard' && trips.length === 0 && <EmptyState onCreateTrip={m => { setModele(m); setShowTripForm(true) }} />}
+          {tab === 'dashboard' && trips.length === 0 && <EmptyState onImport={() => setImportLien('')} onCreateTrip={m => { setModele(m); setShowTripForm(true) }} />}
           {tab === 'dashboard' && trip && (
             <Dashboard
-              key={trip.id} trip={normalizedTrip} uid={store.uid} valise={maValise} depense={depense} lieu={destName || trip.name}
+              key={trip.id} trip={normalizedTrip} uid={store.uid} monId={monId} sac={trip.voyageurData?.[monId]?.sac || []}
+              onChange={fn => isAdminManaging ? adminUpdateTripLocal(fn(trip)) : store.updateTrip(trip.id, fn)}
+              valise={maValise} depense={depense} lieu={destName || trip.name}
               onToggleValise={id => isAdminManaging ? adminToggleItem('valise', id) : store.toggleValiseItem(trip.id, monId, id)}
               onUpdateDay={(dayId, changes) => {
                 const set = days => days.map(d => d.id === dayId ? { ...d, ...changes } : d)
@@ -407,7 +425,7 @@ export default function App() {
               onUpdateTrip={(tripId, changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(tripId, changes)}
               onScrollToDay={dayId => { setActiveDestIdx(Math.max(0, destinations.findIndex(d => d.days?.some(x => x.id === dayId)))); setScrollToDayId(dayId); setTab('planning') }}
               onAskAI={texte => { setDemandeIA(texte); setTab('ai') }}
-              onInvite={store.inviteToTrip} onOpenVoyageurs={() => setShowVoyageurs(true)} setTab={setTab}
+              onAjouter={() => setAjoutOuvert(true)} onInvite={store.inviteToTrip} onOpenVoyageurs={() => setShowVoyageurs(true)} setTab={setTab}
             />
           )}
 
@@ -422,7 +440,8 @@ export default function App() {
           }
           return (
           <>
-            {destDays.length === 0 && <section className="q9-bleu"><div className="q9-in"><h2>Aucun jour pour le moment</h2><p>Choisis les dates du séjour pour créer les journées.</p><button className="q9-btn q9-jaune" onClick={() => setEditingTrip(trip)}>Choisir les dates</button></div></section>}
+            {destDays.length === 0 && trip.options?.length > 0 && <section className="q9-bleu"><div className="q9-in"><h2>Il reste à choisir</h2><p>{trip.options.length} séjour{trip.options.length > 1 ? 's' : ''} en lice. Vote, puis l'organisateur tranche.</p><button className="q9-btn q9-jaune" onClick={() => setTab('dashboard')}>Aller voter</button></div></section>}
+            {destDays.length === 0 && !trip.options?.length && <section className="q9-bleu"><div className="q9-in"><h2>Aucun jour pour le moment</h2><p>Choisis les dates du séjour pour créer les journées.</p><button className="q9-btn q9-jaune" onClick={() => setEditingTrip(trip)}>Choisir les dates</button></div></section>}
             {destDays.map((day, i) => (
               <DayCard
                 key={day.id} day={day} couleur={day === premierVide ? 'q9-rouge' : ['', 'q9-bleu', 'q9-soleil'][i % 3]} absent={(trip.voyageurs || []).filter(v => !isThere(v, day.date, trip)).map(v => v.name)} isToday={day.date === today}
@@ -443,7 +462,7 @@ export default function App() {
 
         {/* INFOS */}
         {tab === 'infos' && trip && (
-            <InfosTab onEditTrip={() => setEditingTrip(trip)} trip={{...trip, destination: destName, accommodation: destAccommodation, accommodationPhone: activeDest?.accommodationPhone || trip.accommodationPhone, startDate: activeDest?.startDate || trip.startDate, endDate: activeDest?.endDate || trip.endDate, lat: destLat, lon: destLon, days: destDays}} onUpdateTrip={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
+            <InfosTab onAjouter={() => setAjoutOuvert(true)} onEditTrip={() => setEditingTrip(trip)} trip={{...trip, destination: destName, accommodation: destAccommodation, accommodationPhone: activeDest?.accommodationPhone || trip.accommodationPhone, startDate: activeDest?.startDate || trip.startDate, endDate: activeDest?.endDate || trip.endDate, lat: destLat, lon: destLon, days: destDays}} onUpdateTrip={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
         )}
 
         {/* BUDGET */}
@@ -491,6 +510,8 @@ export default function App() {
             />
             </div>
           </div></section>
+          <PourLeGroupe key={trip.id} objets={trip.partage || []} voyageurs={tripVoyageurs} moi={monId}
+            onChange={fn => { const f = t => ({ partage: fn(t.partage || []) }); isAdminManaging ? adminUpdateTripLocal(f(trip)) : store.updateTrip(trip.id, f) }} />
           <section><div className="q9-in q9-duo q9-haut">
             <div><h2>Le sac à dos</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p></div>
             <div className="q9-carte cadre">
@@ -535,9 +556,18 @@ export default function App() {
       </main>
 
       {/* MODALS */}
+      {ajoutOuvert && trip && (
+        <ImportSejour key={trip.id} trip={trip} vid={monId} onClose={() => setAjoutOuvert(false)}
+          onSave={ranger => { isAdminManaging ? adminUpdateTripLocal(ranger(trip)) : store.updateTrip(trip.id, ranger); setAjoutOuvert(false) }} />
+      )}
+      {importLien !== null && (
+        <ImportSejour key={importLien} depart={importLien} onClose={() => setImportLien(null)}
+          onSave={(sejour, bagages, suite) => { store.addTrip(sejour, bagages); setTab('dashboard'); window.scrollTo(0, 0); setImportLien(suite || null) }} />
+      )}
       {(showTripForm || editingTrip) && (
         <TripForm
           initial={editingTrip}
+          onImport={() => { setShowTripForm(false); setModele(null); setImportLien('') }}
           onSave={tripData => {
             if (editingTrip) store.updateTrip(editingTrip.id, tripData)
             else { store.addTrip(tripData, modele); setTab('dashboard') }
