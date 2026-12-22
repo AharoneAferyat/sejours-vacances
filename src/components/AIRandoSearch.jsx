@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { auth } from '../firebase'
+import { demandeIA } from '../utils/demandeIA'
 import { panneIA } from '../utils/erreursIA'
-
-const GEMINI_URL = '/.netlify/functions/gemini'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -16,17 +14,9 @@ function formatDate(dateStr) {
 }
 
 async function callGemini(prompt) {
-  const r = await fetch(GEMINI_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
-    body: JSON.stringify({ prompt })
-  })
-  const json = await r.json().catch(() => ({ error: `SERVEUR ${r.status}` }))
-  if (!r.ok || !json.ok) {
-    throw new Error(json.error || `HTTP ${r.status}`)
-  }
-  // Le serveur renvoie { ok: true, data: [...] } — tableau déjà parsé
-  return json.data
+  const r = await demandeIA('gemini', { prompt })
+  if (!r.ok) throw new Error(r.error)
+  return r.data // tableau déjà lu par le serveur
 }
 
 function parseJSON(text) {

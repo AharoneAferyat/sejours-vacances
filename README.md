@@ -25,8 +25,7 @@ Application web de planification de séjours & randonnées entre amis — React 
 - Domaines autorisés (Authentication → Paramètres → Domaines autorisés) : `sejours-vacances.netlify.app` et `quai9.netlify.app`
 
 ## Variables d'environnement Netlify
-- `GEMINI_API_KEY` — clé principale Gemini
-- `GEMINI_API_KEY_2` — clé secondaire Gemini
+- `GEMINI_API_KEY` — clé Gemini (une seule)
 - `UNSPLASH_ACCESS_KEY` — clé Unsplash (photos des destinations)
 - `NODE_VERSION` : à supprimer si elle vaut 18. Node 22 est réglé dans `netlify.toml`
 
@@ -288,6 +287,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Règles Firebase inchangées depuis la v4.
 - **v5.1** : IA passée à Gemini Helium (sorti le 18/12/2026, gratuit), avec trois modèles de secours.
 - **v5.2** : quand l'IA échoue, le message dit pourquoi (`utils/erreursIA.js`). Google refuse les clés « Standard » depuis septembre 2026 : en créer une neuve sur https://aistudio.google.com/api-keys, la mettre dans `GEMINI_API_KEY`, puis relancer un déploiement.
+- **v5.3** : l'IA travaille en arrière-plan (plus d'erreur 504). `import` et `gemini` rangent la demande dans Netlify Blobs, `ia-background` la traite (15 minutes au plus), le site vient chercher le résultat avec `ia-suite` (`utils/demandeIA.js`). Les fichiers sont effacés dès la fin du traitement, au plus tard à la première demande faite après une heure.
 
 ---
 

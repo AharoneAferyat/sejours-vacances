@@ -1,5 +1,6 @@
 import { connectedUser, DAILY_LIMIT, json, underDailyLimit } from '../lib/limits.mjs'
-import { askGemini, cause, geminiKeys, POUR_CHERCHER } from '../lib/gemini.mjs'
+import { geminiKeys } from '../lib/gemini.mjs'
+import { lance } from '../lib/travaux.mjs'
 
 const MAX_PROMPT = 12000
 
@@ -16,6 +17,5 @@ export default async function handler(req) {
   if (prompt.length > MAX_PROMPT) return json({ error: 'Demande trop longue.' }, 413)
   if (!(await underDailyLimit('ia', uid, DAILY_LIMIT))) return json({ error: 'LIMITE_JOUR' }, 429)
 
-  const { data, errors } = await askGemini({ models: POUR_CHERCHER, prompt })
-  return data ? json({ ok: true, data }) : json({ error: cause(errors), attempts: errors }, 502)
+  return lance(req, uid, { type: 'recherche', prompt })
 }

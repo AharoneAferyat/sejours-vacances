@@ -1,4 +1,4 @@
-import { auth } from '../firebase'
+import { demandeIA } from './demandeIA'
 import { formatDate, genId, getDaysBetween } from '.'
 import { ecart } from './texte'
 import { panneIA } from './erreursIA'
@@ -67,14 +67,7 @@ const contexte = trip => ({
 // Sans `trip` : un nouveau séjour. Avec `trip` : seulement ce qu'il faut y ajouter.
 export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip }) {
   if (fichiers.reduce((n, f) => n + f.octets, 0) > MAX_OCTETS) throw new Error(ERREURS.TROP_LOURD)
-  let r
-  try {
-    r = await fetch('/.netlify/functions/import', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
-      body: JSON.stringify({ liens, texte, debut, fichiers: fichiers.map(({ type, data }) => ({ type, data })), sejour: trip && contexte(trip) }),
-    }).then(async x => { try { return await x.json() } catch { return { error: `SERVEUR ${x.status}` } } })
-  } catch { r = { error: 'RESEAU' } }
+  const r = await demandeIA('import', { liens, texte, debut, fichiers: fichiers.map(({ type, data }) => ({ type, data })), sejour: trip && contexte(trip) })
   if (!r.ok) throw new Error(ERREURS[r.error] || panneIA(r.error))
   if (!trip) return r.sejour
   // Le numéro donné par l'IA devient l'identifiant de l'activité : le groupe peut modifier le planning entre-temps

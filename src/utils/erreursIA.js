@@ -7,6 +7,7 @@ export const PANNES_IA = {
   VERIFICATION: "Google demande une vérification avant de laisser marcher l'IA du site. (VERIFICATION)",
   QUOTA: "L'IA a trop servi pour le moment. Réessaie dans une minute, ou demain si ça continue. (QUOTA)",
   LENT: "L'IA met trop de temps à répondre. Réessaie avec moins de choses à la fois. (LENT)",
+  FOND: "L'IA n'a pas démarré sur le serveur. Réessaie dans une minute. (FOND)",
   OCCUPE: "L'IA est débordée. Réessaie dans une minute. (OCCUPE)",
 }
 export const panneIA = code => PANNES_IA[code] || `L'IA n'a pas pu répondre. Réessaie dans une minute. (${code || 'SERVEUR'})`

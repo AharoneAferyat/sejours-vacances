@@ -6,8 +6,8 @@ import { cap, jourSemaine, jourCourt, periode } from '../utils/texte'
 const euros = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })
 
 const ETAPES = {
-  creer: ['Je lis tout ça', 'Je range le programme jour par jour', 'Je remplis la valise', 'Je note les infos pratiques', 'Encore quelques secondes'],
-  ajouter: ['Je lis tout ça', 'Je cherche le bon jour', 'Je vérifie ce qui y est déjà', 'Encore quelques secondes'],
+  creer: ['Je lis tout ça', 'Je range le programme jour par jour', 'Je remplis la valise', 'Je note les infos pratiques', 'Ça peut prendre une minute, garde la page ouverte'],
+  ajouter: ['Je lis tout ça', 'Je cherche le bon jour', 'Je vérifie ce qui y est déjà', 'Ça peut prendre une minute, garde la page ouverte'],
 }
 
 function Attente({ etapes }) {

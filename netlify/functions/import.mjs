@@ -1,6 +1,7 @@
 import { connectedUser, DAILY_LIMIT, json, underDailyLimit } from '../lib/limits.mjs'
-import { askGemini, cause, geminiKeys, POUR_LIRE } from '../lib/gemini.mjs'
-import { promptAjout, promptSejour, trierAjout, trierContexte, trierSejour } from '../lib/sejour.mjs'
+import { geminiKeys } from '../lib/gemini.mjs'
+import { trierContexte } from '../lib/sejour.mjs'
+import { lance } from '../lib/travaux.mjs'
 
 const MAX_TEXTE = 40000
 const MAX_LIENS = 5
@@ -16,7 +17,7 @@ function lienPublic(v) {
   } catch { return null }
 }
 
-// Transforme des pages, billets ou textes en séjour, ou en ajouts à un séjour existant. Rien n'est gardé ici : la personne relit avant d'enregistrer.
+// Transforme des pages, billets ou textes en séjour, ou en ajouts à un séjour existant. Les fichiers sont effacés après lecture ; la personne relit avant d'enregistrer.
 export default async function handler(req) {
   if (req.method !== 'POST') return json({ error: 'Method Not Allowed' }, 405)
   const uid = await connectedUser(req)
@@ -39,16 +40,5 @@ export default async function handler(req) {
   if (body.sejour && !sejour) return json({ error: 'Invalid body' }, 400)
   if (!(await underDailyLimit('ia', uid, DAILY_LIMIT))) return json({ error: 'LIMITE_JOUR' }, 429)
 
-  const source = { liens, texte, fichiers: fichiers.length }
-  const { data, errors } = await askGemini({
-    models: POUR_LIRE, prompt: sejour ? promptAjout({ ...source, sejour }) : promptSejour({ ...source, debut }),
-    fichiers, lirePage: liens.length > 0, maxTokens: 9000, attente: 30000,
-  })
-  if (!data) return json({ error: cause(errors), attempts: errors }, 502)
-  if (sejour) {
-    const ajout = trierAjout(data[0], sejour.activites.length)
-    return ajout ? json({ ok: true, ajout }) : json({ error: 'RIEN' }, 422)
-  }
-  const lu = trierSejour(data[0])
-  return lu ? json({ ok: true, sejour: lu }) : json({ error: 'PAS_UN_SEJOUR' }, 422)
+  return lance(req, uid, { type: 'import', source: { liens, texte, fichiers: fichiers.length }, fichiers: fichiers.map(({ type, data }) => ({ type, data })), debut, sejour })
 }

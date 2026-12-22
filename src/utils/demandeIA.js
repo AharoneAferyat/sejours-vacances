@@ -1,0 +1,29 @@
+import { auth } from '../firebase'
+
+const pause = ms => new Promise(ok => setTimeout(ok, ms))
+const appelle = async (url, options = {}) => {
+  const r = await fetch(url, { ...options, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` } })
+  try { return await r.json() } catch { return { error: `SERVEUR ${r.status}` } }
+}
+
+// Envoie une demande à l'IA, puis revient voir jusqu'à ce qu'elle ait fini. Renvoie { ok, ... } ou { error }.
+export async function demandeIA(fonction, demande) {
+  let r
+  try { r = await appelle(`/.netlify/functions/${fonction}`, { method: 'POST', body: JSON.stringify(demande) }) } catch { return { error: 'RESEAU' } }
+  if (!r.travail) return r
+  const url = `/.netlify/functions/ia-suite?id=${r.travail}`
+  const debut = Date.now()
+  let rates = 0, force = false
+  while (Date.now() - debut < 220000) {
+    await pause(Date.now() - debut < 20000 ? 1500 : 3000)
+    // Toujours en attente après 12 s : le travail de fond n'a pas démarré, on demande une réponse directe
+    const direct = !force && r.etat === 'attente' && Date.now() - debut > 12000
+    try { r = await appelle(url, direct ? { method: 'POST' } : {}) } catch { r = { error: 'RESEAU' } }
+    if (direct) force = true
+    if (r.etat) { rates = 0; continue }
+    // Une coupure de réseau ou de serveur ne fait pas perdre le travail en cours
+    if (/^(RESEAU|SERVEUR)/.test(r.error) && ++rates < 5) { r = {}; continue }
+    return r
+  }
+  return { error: r.etat === 'attente' ? 'FOND' : 'LENT' }
+}
