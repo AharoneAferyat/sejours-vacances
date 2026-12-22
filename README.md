@@ -289,6 +289,9 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **v5.2** : quand l'IA échoue, le message dit pourquoi (`utils/erreursIA.js`). Google refuse les clés « Standard » depuis septembre 2026 : en créer une neuve sur https://aistudio.google.com/api-keys, la mettre dans `GEMINI_API_KEY`, puis relancer un déploiement.
 - **v5.3** : l'IA travaille en arrière-plan (plus d'erreur 504). `import` et `gemini` rangent la demande dans Netlify Blobs, `ia-background` la traite (15 minutes au plus), le site vient chercher le résultat avec `ia-suite` (`utils/demandeIA.js`). Les fichiers sont effacés dès la fin du traitement, au plus tard à la première demande faite après une heure.
 
+- **v5.4** : plus aucun élément au style du navigateur. `Champs.jsx` dessine la date (`ChampDate`), l'heure (`ChampHeure`), les listes (`Choix`, s'écrit comme `<select>`), les cases (`Coche`) et les menus (`Menu`) ; styles dans `champs.css`. Pour poser une question ou afficher un message, utiliser `demander` et `avertir` (`utils/dire.js`), jamais `confirm` ni `alert`. Valise, sac et météo redessinés. Le rayon et les options d'une affaire ajoutée sont maintenant enregistrés.
+- **v5.4, IA** : la relecture (`Relecture.jsx`) permet de modifier, séparer, déplacer, ajouter ou supprimer un moment, et d'enlever une affaire ou une info. « Séparer » existe aussi dans le planning (`utils/separe.js`). Titres de séjour concis (« Ski - Val d'Isère »), une activité par séance.
+
 ---
 
 ## Backlog

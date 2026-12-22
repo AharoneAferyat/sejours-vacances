@@ -1,3 +1,5 @@
+import Icon from './Icon'
+import { avertir, demander } from '../utils/dire'
 import { useState, useEffect } from 'react'
 import { getAllUsersWithTrips, adminDeleteTrip, adminDeleteUser } from '../firebase'
 
@@ -57,15 +59,15 @@ function TripDetailView({ trip, users, ownerEmail, onBack, onManage, onDelete })
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '.65rem', marginBottom: '1.25rem' }}>
         {[
-          ['📅', totalDays, 'jours'],
-          ['🎯', totalActivities, 'activités'],
-          ['📍', totalDistance.toFixed(0) + ' km', 'distance'],
-          ['⬆️', totalDplus + ' m', 'D+ total'],
-          ['👥', trip.voyageurs?.length || 0, 'voyageurs'],
-          ['💰', trip.budget ? trip.budget + '€' : '—', 'budget'],
+          ['planning', totalDays, 'jours'],
+          ['valide', totalActivities, 'activités'],
+          ['distance', totalDistance.toFixed(0) + ' km', 'distance'],
+          ['monte', totalDplus + ' m', 'D+ total'],
+          ['voyageurs', trip.voyageurs?.length || 0, 'voyageurs'],
+          ['prix', trip.budget ? trip.budget + '€' : '—', 'budget'],
         ].map(([icon, val, label], i) => (
           <div key={i} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '.75rem', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.2rem' }}>{icon}</div>
+            <div style={{ display: 'grid', placeItems: 'center' }}><Icon name={icon} size={24} /></div>
             <div style={{ fontWeight: 700, fontSize: '.95rem', marginTop: '.2rem' }}>{val}</div>
             <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>{label}</div>
           </div>
@@ -85,14 +87,14 @@ function TripDetailView({ trip, users, ownerEmail, onBack, onManage, onDelete })
               <div key={v.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '.8rem 1rem', marginBottom: '.5rem' }}>
                 <div style={{ fontWeight: 600, fontSize: '.85rem', marginBottom: '.4rem', display: 'flex', alignItems: 'center', gap: '.4rem', flexWrap: 'wrap' }}>
                   {v.name} {v.email && <span style={{ color: 'var(--text-muted)', fontSize: '.8rem', fontWeight: 400 }}>({v.email})</span>}
-                  {v.uid && <span style={{ fontSize: '.8rem', padding: '1px 6px', borderRadius: 6, background: 'var(--blue-light)', color: 'var(--blue)', fontWeight: 500 }}>🔗 Compte lié</span>}
+                  {v.uid && <span style={{ fontSize: '.8rem', padding: '1px 6px', borderRadius: 6, background: 'var(--blue-light)', color: 'var(--blue)', fontWeight: 500 }}>Compte lié</span>}
                   {!v.uid && <span style={{ fontSize: '.8rem', padding: '1px 6px', borderRadius: 6, background: 'var(--gray-light)', color: 'var(--text-muted)', fontWeight: 500 }}>Sans compte</span>}
                 </div>
                 {(() => { const u = users.find(x => x.uid === v.uid); return u && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem' }}>Compte : {[u.name, u.email].filter(Boolean).join(' · ') || u.uid}</div> })()}
                 <div style={{ display: 'flex', gap: '1.2rem', flexWrap: 'wrap', fontSize: '.8rem', color: 'var(--text-muted)' }}>
-                  <span>🧳 Valise : {valise.filter(i => i.done).length}/{valise.length}</span>
-                  <span>🎒 Sac : {sac.filter(i => i.done).length}/{sac.length}</span>
-                  <span>💸 Dépenses perso : {totalDepenses.toFixed(2)}€ ({depenses.length} ligne{depenses.length > 1 ? 's' : ''})</span>
+                  <span>Valise : {valise.filter(i => i.done).length}/{valise.length}</span>
+                  <span>Sac : {sac.filter(i => i.done).length}/{sac.length}</span>
+                  <span>Dépenses perso : {totalDepenses.toFixed(2)}€ ({depenses.length} ligne{depenses.length > 1 ? 's' : ''})</span>
                 </div>
                 {(valise.length > 0 || sac.length > 0) && (
                   <details style={{ marginTop: '.5rem' }}>
@@ -100,7 +102,7 @@ function TripDetailView({ trip, users, ownerEmail, onBack, onManage, onDelete })
                     <div style={{ marginTop: '.4rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
                       {valise.length > 0 && (
                         <div>
-                          <div style={{ fontSize: '.8rem', fontWeight: 600, marginBottom: '.2rem' }}>🧳 Valise</div>
+                          <div style={{ fontSize: '.8rem', fontWeight: 600, marginBottom: '.2rem' }}>Valise</div>
                           {valise.map(i => (
                             <div key={i.id} style={{ fontSize: '.8rem', color: i.done ? 'var(--text-muted)' : 'var(--text)', textDecoration: i.done ? 'line-through' : 'none' }}>
                               {i.qty > 1 ? `×${i.qty} ` : ''}{i.text}
@@ -110,7 +112,7 @@ function TripDetailView({ trip, users, ownerEmail, onBack, onManage, onDelete })
                       )}
                       {sac.length > 0 && (
                         <div>
-                          <div style={{ fontSize: '.8rem', fontWeight: 600, marginBottom: '.2rem' }}>🎒 Sac à dos</div>
+                          <div style={{ fontSize: '.8rem', fontWeight: 600, marginBottom: '.2rem' }}>Sac à dos</div>
                           {sac.map(i => (
                             <div key={i.id} style={{ fontSize: '.8rem', color: i.done ? 'var(--text-muted)' : 'var(--text)', textDecoration: i.done ? 'line-through' : 'none' }}>
                               {i.qty > 1 ? `×${i.qty} ` : ''}{i.text}
@@ -143,17 +145,17 @@ function TripDetailView({ trip, users, ownerEmail, onBack, onManage, onDelete })
 
       <div style={{ display: 'flex', gap: '.6rem', flexWrap: 'wrap' }}>
         <button className="btn btn-primary" onClick={onManage} style={{ flex: 2, justifyContent: 'center', borderRadius: 10 }}>
-          ⚙️ Gérer ce séjour
+          Gérer ce séjour
         </button>
         <button className="btn" onClick={() => {
           const text = `Séjour: ${trip.name}\nDestination: ${trip.destination}\nDates: ${trip.startDate} → ${trip.endDate}\nVoyageurs: ${(trip.voyageurs||[]).map(v=>v.name).join(', ')}\nBudget: ${trip.budget||'—'}€`
           navigator.clipboard.writeText(text)
-          alert('Détails du séjour copiés !')
+          avertir('Détails du séjour copiés !')
         }} style={{ flex: 1, justifyContent: 'center' }}>
-          📋 Copier
+          Copier
         </button>
         <button className="btn" onClick={onDelete} style={{ color: 'var(--red)', flex: 1, justifyContent: 'center' }}>
-          🗑 Supprimer
+          Supprimer
         </button>
       </div>
     </div>
@@ -165,13 +167,13 @@ function UsersTree({ users, loading, onSelectTrip, onRefresh }) {
   const toggle = (uid) => setExpanded(prev => ({ ...prev, [uid]: !prev[uid] }))
 
   const handleDeleteUser = async (u) => {
-    if (!confirm(`SUPPRIMER DÉFINITIVEMENT ${[u.name, u.email].filter(Boolean).join(', ') || `${identity(u).title} (${u.uid})`} ?\nSes réglages et ses séjours en solo seront supprimés. Les séjours partagés continuent pour les autres. Irréversible. Son accès (e-mail) se supprime dans Firebase, Authentication.`)) return
+    if (!await demander(`SUPPRIMER DÉFINITIVEMENT ${[u.name, u.email].filter(Boolean).join(', ') || `${identity(u).title} (${u.uid})`} ?\nSes réglages et ses séjours en solo seront supprimés. Les séjours partagés continuent pour les autres. Irréversible. Son accès (e-mail) se supprime dans Firebase, Authentication.`)) return
     await adminDeleteUser(u.uid)
     onRefresh()
   }
 
   const handleDeleteTrip = async (u, trip) => {
-    if (!confirm(`Supprimer le séjour "${trip.name}" ? Irréversible.`)) return
+    if (!await demander(`Supprimer le séjour "${trip.name}" ? Irréversible.`)) return
     await adminDeleteTrip(u.uid, trip.id)
     onRefresh()
   }
@@ -213,7 +215,7 @@ function UsersTree({ users, loading, onSelectTrip, onRefresh }) {
                 )
                 return guestIn.length > 0 ? (
                   <div style={{ fontSize: '.8rem', color: 'var(--blue)', marginTop: 2 }}>
-                    🔗 Invité dans : {guestIn.map(g => `${g.tripName} (${g.ownerEmail})`).join(', ')}
+                    Invité dans : {guestIn.map(g => `${g.tripName} (${g.ownerEmail})`).join(', ')}
                   </div>
                 ) : null
               })()}
@@ -223,10 +225,10 @@ function UsersTree({ users, loading, onSelectTrip, onRefresh }) {
               <button onClick={() => handleDeleteUser(u)}
                 title="Supprimer utilisateur + données"
                 style={{ background: 'var(--red-light)', border: '1px solid var(--red)', borderRadius: 7, padding: '4px 9px', cursor: 'pointer', fontSize: '.8rem', fontWeight: 500, color: 'var(--red)', fontFamily: 'inherit' }}>
-                🗑 Supprimer
+                Supprimer
               </button>
             </div>
-            <span style={{ color: 'var(--text-muted)', fontSize: '.8rem', cursor: 'pointer' }} onClick={() => toggle(u.uid)}>{expanded[u.uid] ? '▴' : '▾'}</span>
+            <button type="button" className="q9-rond" aria-label={`Séjours de ${u.name || u.email || 'ce compte'}`} aria-expanded={!!expanded[u.uid]} onClick={e => { e.stopPropagation(); toggle(u.uid) }}><Icon name={expanded[u.uid] ? 'moins' : 'bas'} size={18} /></button>
           </div>
 
           {expanded[u.uid] && (
@@ -249,11 +251,11 @@ function UsersTree({ users, loading, onSelectTrip, onRefresh }) {
                   <div style={{ display: 'flex', gap: '.3rem', flexShrink: 0 }}>
                     <button onClick={() => onSelectTrip(u, trip)}
                       style={{ background: 'var(--green-light)', border: '1px solid var(--green)', borderRadius: 7, padding: '3px 8px', cursor: 'pointer', fontSize: '.8rem', color: 'var(--green)', fontFamily: 'inherit' }}>
-                      👁 Voir
+                      Voir
                     </button>
                     <button onClick={() => handleDeleteTrip(u, trip)}
                       style={{ background: 'var(--red-light)', border: '1px solid var(--red)', borderRadius: 7, padding: '3px 8px', cursor: 'pointer', fontSize: '.8rem', color: 'var(--red)', fontFamily: 'inherit' }}>
-                      🗑
+                      <Icon name="corbeille" size={17} />
                     </button>
                   </div>
                 </div>
@@ -353,7 +355,7 @@ export default function AdminPanel({ uid, adminEmail, onClose, onManageTrip, inl
 
   const handleDeleteTrip = async () => {
     if (!selected) return
-    if (!confirm(`Supprimer définitivement le séjour "${selected.trip.name}" ? Cette action est irréversible.`)) return
+    if (!await demander(`Supprimer définitivement le séjour "${selected.trip.name}" ? Cette action est irréversible.`)) return
     await adminDeleteTrip(selected.user.uid, selected.trip.id)
     setSelected(null)
     loadData()
@@ -367,13 +369,13 @@ export default function AdminPanel({ uid, adminEmail, onClose, onManageTrip, inl
         <div style={{ background: 'linear-gradient(135deg, #2a1a3e 0%, #1e2540 50%, #0f1f3a 100%)', padding: '1.25rem 1.5rem', color: '#fff' }}>
           <div style={{ maxWidth: 900, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <div style={{ fontFamily: 'var(--titre)', fontSize: '1.35rem', fontWeight: 700 }}>⚙️ Administration</div>
+              <div style={{ fontFamily: 'var(--titre)', fontSize: '1.35rem', fontWeight: 700 }}>Administration</div>
               <div style={{ fontSize: '.8rem', opacity: .65, marginTop: '.15rem' }}>
                 {users.length} utilisateur{users.length > 1 ? 's' : ''} · {totalTrips} séjour{totalTrips > 1 ? 's' : ''}
               </div>
             </div>
             <button onClick={onClose} style={{ background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.2)', borderRadius: 8, padding: '7px 14px', color: '#fff', cursor: 'pointer', fontSize: '.82rem', fontFamily: 'inherit' }}>
-              ✕ Retour à l'app
+              Retour à l'app
             </button>
           </div>
         </div>
@@ -389,16 +391,9 @@ export default function AdminPanel({ uid, adminEmail, onClose, onManageTrip, inl
       <div style={{ padding: '1.5rem' }}>
         {!selected ? (
           <>
-            <div className="admin-tabs" style={{ maxWidth: 900, margin: '0 auto 1.5rem', display: 'flex', gap: '.4rem', background: 'var(--gray-light)', borderRadius: 10, padding: '3px' }}>
-              {[['users', '👥 Utilisateurs & séjours'], ['budget', '💰 Budget global']].map(([key, label]) => (
-                <button key={key} onClick={() => setTab(key)} style={{
-                  flex: 1, padding: '8px 0', border: 'none', borderRadius: 8, cursor: 'pointer',
-                  fontSize: '.85rem', fontWeight: 500, fontFamily: 'inherit',
-                  background: tab === key ? '#fff' : 'transparent',
-                  color: tab === key ? 'var(--text)' : 'var(--text-muted)',
-                  boxShadow: tab === key ? '0 1px 3px rgba(0,0,0,.1)' : 'none',
-                  transition: 'all .15s'
-                }}>{label}</button>
+            <div className="q9-onglets petit" role="group" aria-label="Voir" style={{ maxWidth: 900, margin: '0 auto 1.5rem' }}>
+              {[['users', 'Utilisateurs & séjours'], ['budget', 'Budget global']].map(([key, label]) => (
+                <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
               ))}
             </div>
 

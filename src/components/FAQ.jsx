@@ -26,12 +26,13 @@ const SECTIONS = [
   { title: 'Planning & Activités', items: [
     { q: "Comment ajouter une activité ?", a: "Dans le planning, clique sur 'Ajouter une activité' sous le jour voulu. Remplis le titre, l'heure, la durée, la distance, le prix, etc." },
     { q: "Mon séjour est déjà organisé (UCPA, agence, club) ?", a: "Clique sur 'Nouveau séjour', puis sur 'Séjour déjà organisé ?' et colle le lien de la page ou ajoute son PDF. L'IA prépare le programme, la valise et les infos pratiques, et tu relis avant de créer. Si la page ne s'ouvre pas, colle son texte." },
+    { q: "Comment corriger ce que l'IA a préparé ?", a: "Pendant la relecture, touche le crayon à côté d'un moment : tu changes le titre, l'heure ou le jour. 'Séparer en deux' coupe une activité en deux séances. Une fois le séjour créé, ouvre l'activité dans le planning : les mêmes boutons y sont." },
     { q: "Comment ajouter mes billets de train ou une réservation ?", a: "Sur la page Séjour ou Planning, clique sur 'Ajouter un billet, une info'. Donne un PDF, une capture d'écran ou le texte de l'e-mail : l'IA range chaque chose au bon jour, et tu relis avant d'enregistrer. Tu peux recommencer autant de fois que tu veux. Garde bien tes billets, Quai 9 ne conserve pas les fichiers." },
     { q: "L'IA peut proposer des activités ?", a: "Oui ! Clique sur 'Demander à l'IA' en haut du planning ou sous un jour. L'intelligence artificielle te proposera des idées d'activités en fonction de ta destination. Elle ne te reproposera pas celles que tu as déjà ajoutées." },
     { q: "D'où viennent les infos de l'IA ?", a: "L'IA (Gemini) utilise ses connaissances générales. La source est indiquée sous chaque suggestion. Pour les randonnées, vérifie toujours les infos sur les sites officiels (office de tourisme, topos IGN)." },
-    { q: "Comment réorganiser les activités ?", a: "Tu peux maintenir une activité et la faire glisser pour changer l'ordre dans la journée. Tu peux aussi la déplacer vers un autre jour avec le bouton '📅 Déplacer'." },
+    { q: "Comment réorganiser les activités ?", a: "Tu peux maintenir une activité et la faire glisser pour changer l'ordre dans la journée. Tu peux aussi la déplacer vers un autre jour avec le bouton 'Déplacer'." },
     { q: "Que se passe-t-il pendant le séjour ?", a: "La page Séjour affiche la journée comme un panneau de gare : le prochain rendez-vous, la météo et ce qu'il reste à mettre dans le sac. Donne une heure à tes activités pour voir le temps qu'il reste." },
-    { q: "C'est quoi 'Non fait' ?", a: "Si tu décides de ne pas faire une activité, clique '⏭ Non fait'. Elle sera barrée et exclue des statistiques (km, durée, coût) mais pas supprimée du planning." },
+    { q: "C'est quoi 'Pas fait' ?", a: "Si tu décides de ne pas faire une activité, clique 'Pas fait'. Elle sera barrée et exclue des statistiques (km, durée, coût) mais pas supprimée du planning." },
     { q: "Je peux ajouter un prix aux activités ?", a: "Oui ! Le champ 'Prix (€)' est dans le formulaire. Tu peux aussi cocher 'Ajouter au budget' pour créer automatiquement une dépense (commune ou perso)." },
   ]},
   { title: 'Budget & Dépenses', items: [
@@ -50,7 +51,7 @@ const SECTIONS = [
   ]},
   { title: 'Après le séjour', items: [
     { q: "Que se passe-t-il quand le séjour est fini ?", a: "La page Séjour passe en mode 'Souvenirs' avec un récap des stats. Tu peux ajouter des photos par journée, clore le séjour, ou l'archiver." },
-    { q: "Clore vs Archiver ?", a: "Clore signifie que le séjour est officiellement terminé — un petit 🔒 apparaît dessus. Archiver signifie qu'il disparaît de ta liste principale pour ne pas l'encombrer, mais tu peux toujours le retrouver en cliquant sur 'Gérer', à côté de tes séjours en haut de la page. Les séjours sont archivés automatiquement au bout de 6 mois." },
+    { q: "Clore vs Archiver ?", a: "Clore signifie que le séjour est officiellement terminé — il n'est plus modifiable. Archiver signifie qu'il disparaît de ta liste principale pour ne pas l'encombrer, mais tu peux toujours le retrouver en cliquant sur 'Gérer', à côté de tes séjours en haut de la page. Les séjours sont archivés automatiquement au bout de 6 mois." },
     { q: "Je peux ajouter des photos souvenirs ?", a: "Oui ! Sur la page Séjour, une fois rentré, clique sur 'Voir les photos'. Tu peux ajouter des photos pour chaque journée (max 2 Mo par photo)." },
   ]},
 ]

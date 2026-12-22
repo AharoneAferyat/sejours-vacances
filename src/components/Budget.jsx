@@ -1,3 +1,5 @@
+import { Choix, Coche } from './Champs'
+import { avertir, demander } from '../utils/dire'
 import { useState } from 'react'
 import { isThere, isPartial } from '../utils/presence'
 import { sharesOf, calcBalances } from '../utils/budget'
@@ -28,7 +30,7 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
     if (p.length > 0) set('participants', p)
   }
   const submit = () => {
-    if (!form.label.trim() || !form.amount) return alert('Titre et montant requis')
+    if (!form.label.trim() || !form.amount) return avertir('Il manque la description ou le montant')
     if (isEditing) {
       onAdd({ ...initial, ...form, amount:parseFloat(form.amount), activityId: form.activityId || '' })
     } else {
@@ -44,57 +46,44 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
         <div className="form-row">
           <div className="form-group"><label>Montant (€) *</label><input type="number" step="0.01" value={form.amount} onChange={e=>set('amount',e.target.value)} placeholder="0" /></div>
           <div className="form-group"><label>Catégorie</label>
-            <select value={form.category} onChange={e=>set('category',e.target.value)}>{Object.entries(CAT_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
+            <Choix etiquette="Catégorie" value={form.category} onChange={e=>set('category',e.target.value)}>{Object.entries(CAT_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Choix>
           </div>
         </div>
         <div className="form-group"><label>Journée</label>
-          <select value={form.dayId} onChange={e => { const day=days.find(d=>d.id===e.target.value); set('dayId',e.target.value); set('date',day?.date||''); set('activityId',''); set('participants', present(day?.date)) }}>
+          <Choix etiquette="Journée" value={form.dayId} onChange={e => { const day=days.find(d=>d.id===e.target.value); set('dayId',e.target.value); set('date',day?.date||''); set('activityId',''); set('participants', present(day?.date)) }}>
             <option value="">Sans journée</option>
             {days.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
-          </select>
+          </Choix>
         </div>
         {dayActivities.length > 0 && (
           <div className="form-group"><label>Associer à une activité</label>
-            <select value={form.activityId} onChange={e => set('activityId', e.target.value)} style={{ fontSize: '.82rem' }}>
+            <Choix etiquette="Activité" value={form.activityId} onChange={e => set('activityId', e.target.value)}>
               <option value="">Aucune activité</option>
-              {dayActivities.map(a => <option key={a.id} value={a.id}>{a.emoji || '🎯'} {a.title}</option>)}
-            </select>
+              {dayActivities.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
+            </Choix>
           </div>
         )}
         <div className="form-group"><label>Type de dépense</label>
           <div style={{ display:'flex', gap:SP.sm }}>
-            {[['common','👥 Commune','Partagée entre voyageurs'],['perso','👤 Perso','Visible uniquement par toi']].map(([val,lbl,desc])=>(
-              <button key={val} onClick={()=>set('type',val)} style={{
-                flex:1, padding:SP.sm+'px', border:`1.5px solid ${form.type===val?'var(--green)':'var(--border)'}`,
-                borderRadius:R, background:form.type===val?'var(--green-light)':'transparent', cursor:'pointer', fontFamily:'inherit', textAlign:'left'
-              }}>
-                <div style={{ fontSize:'.82rem', fontWeight:600, color:form.type===val?'var(--green)':'var(--text)' }}>{lbl}</div>
-                <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginTop:2 }}>{desc}</div>
+            {[['common','Pour le groupe','Partagée entre voyageurs'],['perso','Pour moi','Visible uniquement par toi']].map(([val,lbl,desc])=>(
+              <button type="button" key={val} className="q9-carte-choix" aria-pressed={form.type===val} onClick={()=>set('type',val)}><b>{lbl}</b><small>{desc}</small>
               </button>
             ))}
           </div>
         </div>
         {form.type==='common' && (<>
           <div className="form-group"><label>Payé par</label>
-            <select value={form.payerId} onChange={e=>set('payerId',e.target.value)}>{voyageurs.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select>
+            <Choix etiquette="Payé par" value={form.payerId} onChange={e=>set('payerId',e.target.value)}>{voyageurs.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Choix>
           </div>
           <div className="form-group"><label>Pour qui</label>
-            <div style={{ display:'flex', gap:SP.xs, flexWrap:'wrap', marginTop:SP.xs, alignItems:'center' }}>
-              <button onClick={()=>set('participants', form.participants.length===voyageurs.length?[]:voyageurs.map(v=>v.id))} style={{
-                padding:'5px 12px', borderRadius:20, border:`1.5px solid ${form.participants.length===voyageurs.length?'var(--green)':'var(--border)'}`,
-                background:form.participants.length===voyageurs.length?'var(--green)':'transparent', color:form.participants.length===voyageurs.length?'#fff':'var(--text-muted)',
-                cursor:'pointer', fontFamily:'inherit', fontSize: '.8rem', fontWeight:600
-              }}>👥 Tous</button>
+            <div className="q9-onglets petit">
+              <button type="button" aria-pressed={form.participants.length===voyageurs.length} onClick={()=>set('participants', form.participants.length===voyageurs.length?[]:voyageurs.map(v=>v.id))}>Tous</button>
               {voyageurs.map(v=>(
-                <button key={v.id} onClick={()=>toggleP(v.id)} style={{
-                  padding:'5px 12px', borderRadius:20, border:`1.5px solid ${form.participants.includes(v.id)?'var(--green)':'var(--border)'}`,
-                  background:form.participants.includes(v.id)?'var(--green)':'transparent', color:form.participants.includes(v.id)?'#fff':'var(--text-muted)',
-                  cursor:'pointer', fontFamily:'inherit', fontSize:'.8rem', fontWeight:500
-                }}>{v.name}</button>
+                <button type="button" key={v.id} aria-pressed={form.participants.includes(v.id)} onClick={()=>toggleP(v.id)}>{v.name}</button>
               ))}
             </div>
             {voyageurs.some(v => isPartial(v, trip)) && (
-              <label className="q9-nuits"><input type="checkbox" checked={form.byNights} onChange={e => { set('byNights', e.target.checked); if (e.target.checked) set('participants', voyageurs.map(v => v.id)) }} /> Partager selon les nuits de chacun (logement)</label>
+              <Coche on={form.byNights} onChange={v => { set('byNights', v); if (v) set('participants', voyageurs.map(v => v.id)) }}>Partager selon les nuits de chacun (logement)</Coche>
             )}
             {form.amount && <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginTop:SP.xs }}>{form.byNights
               ? sharesOf(form, voyageurs, trip).map(p => `${voyageurs.find(v => v.id === p.id)?.name} ${euros(p.amount)}`).join(', ')
@@ -103,7 +92,7 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
         </>)}
         <div className="modal-actions">
           <button className="btn" onClick={onClose}>Annuler</button>
-          <button className="btn btn-primary" onClick={submit}>{isEditing ? '✓ Enregistrer' : '＋ Ajouter'}</button>
+          <button className="btn btn-primary" onClick={submit}>{isEditing ? 'Enregistrer' : 'Ajouter'}</button>
         </div>
       </div>
     </div>
@@ -150,8 +139,8 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
       voyageurData: { ...vd, [activeVoyageurId]: { ...vd[activeVoyageurId], depenses: e.type === 'common' ? perso.filter(x => x.id !== id) : [...perso, e] } },
     })
   }
-  const supprimer = e => {
-    if (!confirm(e.settled ? 'Annuler ce remboursement ?' : 'Supprimer cette dépense ?')) return
+  const supprimer = async e => {
+    if (!await demander(e.settled ? 'Annuler ce remboursement ?' : 'Supprimer cette dépense ?')) return
     if (e.type === 'common') onUpdate({ expenses: toutes.filter(x => x.id !== e.id) })
     else savePerso(perso.filter(x => x.id !== e.id))
   }

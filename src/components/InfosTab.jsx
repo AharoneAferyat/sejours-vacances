@@ -1,3 +1,4 @@
+import { avertir, demander } from '../utils/dire'
 import { useState } from 'react'
 import { cap, jourCourt } from '../utils/texte'
 
@@ -11,11 +12,7 @@ function BlockForm({ initial, onSave, onClose }) {
     <div className="info-card" style={{ border: '2px solid var(--green)' }}>
       <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap', marginBottom: '.6rem' }}>
         {ICONS.map(ic => (
-          <button key={ic} onClick={() => set('icon', ic)} style={{
-            width: 32, height: 32, borderRadius: 6, cursor: 'pointer', fontSize: '1rem',
-            border: form.icon === ic ? '2px solid var(--green)' : '1px solid var(--border)',
-            background: form.icon === ic ? 'var(--green-light)' : 'transparent',
-          }}>{ic}</button>
+          <button type="button" key={ic} className={`emoji-btn${form.icon === ic ? ' sel' : ''}`} aria-pressed={form.icon === ic} onClick={() => set('icon', ic)}>{ic}</button>
         ))}
       </div>
       <div className="form-group">
@@ -30,9 +27,9 @@ function BlockForm({ initial, onSave, onClose }) {
       <div style={{ display: 'flex', gap: '.4rem', justifyContent: 'flex-end' }}>
         <button className="btn" onClick={onClose}>Annuler</button>
         <button className="btn btn-primary" onClick={() => {
-          if (!form.title.trim()) return alert('Titre requis')
+          if (!form.title.trim()) return avertir('Donne un titre à cette info')
           onSave(form)
-        }}>✓ Enregistrer</button>
+        }}>Enregistrer</button>
       </div>
     </div>
   )
@@ -114,7 +111,7 @@ export default function InfosTab({ trip, onUpdateTrip, onEditTrip, onAjouter }) 
                 <article key={block.id}>
                   <h3>{block.icon} {block.title}</h3>
                   <div>{renderContent(block.content)}</div>
-                  <p className="q9-outils"><button className="q9-lien" onClick={() => setEditingId(block.id)}>Modifier</button><button className="q9-lien" onClick={() => confirm(`Supprimer « ${block.title} » ?`) && del(block.id)}>Supprimer</button></p>
+                  <p className="q9-outils"><button className="q9-lien" onClick={() => setEditingId(block.id)}>Modifier</button><button className="q9-lien" onClick={async () => await demander(`Supprimer « ${block.title} » ?`) && del(block.id)}>Supprimer</button></p>
                 </article>
               )))}
             {adding && <BlockForm onSave={add} onClose={() => setAdding(false)} />}

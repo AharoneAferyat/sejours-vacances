@@ -89,11 +89,11 @@ const nouvelleActivite = a => ({ id: genId('act'), ...champs(a), features: [], l
 const nouvelleInfo = b => ({ id: genId('info'), icon: b.icone, title: b.titre, content: b.contenu })
 const objets = l => l.map(o => ({ id: genId('it'), text: o.texte, category: o.categorie, qty: 1, done: false }))
 
-// Le séjour lu par l'IA, au format de Quai 9. `retire` : activités décochées ("jour-numéro")
-export function construitSejour(s, { nom, debut, lien, retire = new Set() }) {
+// Le séjour lu par l'IA, au format de Quai 9.
+export function construitSejour(s, { nom, debut, lien }) {
   const jours = Array.from({ length: s.nbJours }, (_, i) => {
     const date = ajouteJours(debut, i)
-    const activites = s.jours.flatMap(j => (j.jour === i + 1 ? j.activites.filter(a => !retire.has(a)) : []))
+    const activites = s.jours.flatMap(j => (j.jour === i + 1 ? j.activites : []))
     return {
       id: genId('day'), date, label: formatDate(date), type: i === 0 || i === s.nbJours - 1 ? 'voyage' : 'rando', validated: false,
       activities: activites.map(nouvelleActivite),

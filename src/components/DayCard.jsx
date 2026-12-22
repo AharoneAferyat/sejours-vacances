@@ -1,8 +1,12 @@
+import Icon from './Icon'
+import { avertir, demander } from '../utils/dire'
 import { useState } from 'react'
 import { escapeHtml, safeUrl } from '../utils/safe'
 import { DIFFICULTY } from '../data/defaults'
-import { calcDayStats, formatDuration, displayToISO } from '../utils'
-import { jourMois, jourNumero, nombre } from '../utils/texte'
+import { calcDayStats, formatDuration } from '../utils'
+import { enLettres, jourMois, jourNumero, nombre } from '../utils/texte'
+import { combien } from '../utils/separe'
+import { ChampDate } from './Champs'
 import ActivityForm from './ActivityForm'
 
 // Convertit **gras** et _italique_ en HTML
@@ -14,51 +18,35 @@ function renderMd(text) {
 }
 
 const FEATURE_MAP = {
-  lac: ['pill-lac', '🏞 Lac'],
-  cascade: ['pill-cascade', '💦 Cascade'],
-  faune: ['pill-faune', '🦌 Faune'],
-  vue: ['pill-vue', '🔭 Vue'],
+  lac: ['pill-lac', 'Lac'],
+  cascade: ['pill-cascade', 'Cascade'],
+  faune: ['pill-faune', 'Faune'],
+  vue: ['pill-vue', 'Vue'],
 }
 
-function MoveModal({ onMove, onClose }) {
-  const [display, setDisplay] = useState('')
-
-  const handleChange = (e) => {
-    let v = e.target.value.replace(/[^\d/]/g, '')
-    const digits = v.replace(/\D/g, '')
-    if (digits.length <= 2) v = digits
-    else if (digits.length <= 4) v = digits.slice(0,2) + '/' + digits.slice(2)
-    else v = digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4,8)
-    setDisplay(v)
-  }
-
-  const handleConfirm = () => {
-    const iso = displayToISO(display)
-    if (!iso) return alert('Date invalide — format JJ/MM/AAAA')
-    onMove(iso)
-  }
-
+function MoveModal({ depart, onMove, onClose }) {
+  const [date, setDate] = useState(depart)
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="modal" style={{ maxWidth: 340 }}>
-        <h2>📅 Déplacer l'activité</h2>
+        <h2>Déplacer l'activité</h2>
         <div className="form-group">
-          <label>Nouvelle date (JJ/MM/AAAA)</label>
-          <input value={display} onChange={handleChange} placeholder="ex: 09/07/2026" maxLength={10} />
+          <label htmlFor="act-date">Nouvelle date</label>
+          <ChampDate id="act-date" etiquette="Nouvelle date" value={date} onChange={e => setDate(e.target.value)} />
         </div>
         <p style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.75rem' }}>
-          Si la date n'existe pas encore dans le planning, elle sera créée automatiquement.
+          Si ce jour n'est pas encore au planning, je l'ajoute.
         </p>
         <div className="modal-actions">
           <button className="btn" onClick={onClose}>Annuler</button>
-          <button className="btn btn-primary" onClick={handleConfirm}>Déplacer</button>
+          <button className="btn btn-primary" disabled={!date || date === depart} onClick={() => onMove(date)}>Déplacer</button>
         </div>
       </div>
     </div>
   )
 }
 
-function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
+function ActivityDetail({ act, date, onSeparer, onUpdate, onDelete, onMove, onValidate }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [moving, setMoving] = useState(false)
@@ -77,12 +65,12 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
           {/* Stats */}
           {(act.distanceKm > 0 || act.dplus > 0 || act.durationMin > 0 || act.startTime) && (
             <div className="stats">
-              {act.distanceKm > 0 && <span className="stat">📍 {act.distanceKm} km</span>}
-              {act.dplus > 0 && <span className="stat">⬆️ {act.dplus}m D+</span>}
-              {act.durationMin > 0 && <span className="stat">⏱ {formatDuration(act.durationMin)}</span>}
-              {act.price && parseFloat(act.price) > 0 && <span className="stat">💰 {parseFloat(act.price)}€</span>}
+              {act.distanceKm > 0 && <span className="stat"><Icon name="distance" size={17} /> {act.distanceKm} km</span>}
+              {act.dplus > 0 && <span className="stat"><Icon name="monte" size={17} /> {act.dplus}m D+</span>}
+              {act.durationMin > 0 && <span className="stat"><Icon name="heure" size={17} /> {formatDuration(act.durationMin)}</span>}
+              {act.price && parseFloat(act.price) > 0 && <span className="stat"><Icon name="prix" size={17} /> {parseFloat(act.price)}€</span>}
               {act.startTime && (
-                <span className="stat">🕗 {act.startTime}{act.endTime ? `–${act.endTime}` : ''}</span>
+                <span className="stat"><Icon name="heure" size={17} /> {act.startTime}{act.endTime ? `–${act.endTime}` : ''}</span>
               )}
             </div>
           )}
@@ -101,7 +89,7 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
             <div className="links">
               {act.links.map((l, i) => (
                 <a key={i} className="ext-link" href={safeUrl(l.url)} target="_blank" rel="noreferrer">
-                  🗺 {l.label} ↗
+                  {l.label}
                 </a>
               ))}
             </div>
@@ -110,7 +98,7 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
           {/* Gear */}
           {(act.gear || []).length > 0 && (
             <div className="gear-block">
-              <strong>🎒 Matériel recommandé</strong>
+              <strong>Matériel recommandé</strong>
               <ul>{act.gear.map((g, i) => <li key={i}>{g}</li>)}</ul>
             </div>
           )}
@@ -121,20 +109,21 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
           )}
 
           {/* Tip */}
-          {act.tip && <div className="tip" dangerouslySetInnerHTML={{ __html: '💡 ' + renderMd(act.tip) }} />}
+          {act.tip && <div className="tip" dangerouslySetInnerHTML={{ __html: '<b>Conseil :</b> ' + renderMd(act.tip) }} />}
 
           {/* Actions */}
           <div className="card-actions">
             <button className={`btn btn-validate${act.done ? ' done' : ''}`} onClick={onValidate}>
-              {act.done ? '✅ Validée' : '○ Valider'}
+              {act.done ? 'Fait' : 'Marquer comme fait'}
             </button>
             <button className={`btn${act.skipped ? ' btn-skipped' : ''}`} onClick={() => onUpdate({ skipped: !act.skipped, done: false })} style={act.skipped ? { background: 'var(--amber-light)', color: 'var(--amber)', borderColor: 'var(--amber)' } : {}}>
-              ⏭ Non fait
+              Pas fait
             </button>
-            <button className="btn" onClick={() => setEditing(true)}>✏️ Modifier</button>
-            <button className="btn" onClick={() => setMoving(true)}>📅 Déplacer</button>
+            <button className="btn" onClick={() => setEditing(true)}><Icon name="crayon" size={17} /> Modifier</button>
+            <button className="btn" onClick={() => setMoving(true)}><Icon name="planning" size={17} /> Déplacer</button>
+            {!act.done && <button className="btn" onClick={onSeparer}><Icon name="separer" size={17} /> Séparer en {enLettres(combien(act.title))}</button>}
             <button className="btn btn-danger"
-              onClick={() => confirm('Supprimer cette activité ?') && onDelete()}>🗑</button>
+              onClick={async () => await demander('Supprimer cette activité ?') && onDelete()} aria-label="Supprimer"><Icon name="corbeille" size={17} /></button>
           </div>
         </div>
       )}
@@ -149,7 +138,7 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
       )}
 
       {moving && (
-        <MoveModal
+        <MoveModal depart={date}
           onMove={(date) => { onMove(date); setMoving(false) }}
           onClose={() => setMoving(false)}
         />
@@ -160,7 +149,7 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
 
 // Une journée du planning = une grande section, avec les activités comme arrêts
 export default function DayCard({ day, couleur, isToday, absent, onValidateDay, onDeleteDay,
-  onAddActivity, onUpdateActivity, onDeleteActivity, onMoveActivity, onValidateActivity, onAISearch, onReorderActivities }) {
+  onAddActivity, onUpdateActivity, onDeleteActivity, onMoveActivity, onValidateActivity, onSplitActivity, onAISearch, onReorderActivities }) {
   const [showForm, setShowForm] = useState(false)
   const [dragIdx, setDragIdx] = useState(null)
   const [dragOverIdx, setDragOverIdx] = useState(null)
@@ -186,7 +175,7 @@ export default function DayCard({ day, couleur, isToday, absent, onValidateDay, 
           </div>
           <div className="q9-discret">
             {day.activities.length > 0 && <button className="q9-lien" aria-pressed={!!day.validated} onClick={onValidateDay}>{day.validated ? 'Journée faite ✓' : 'Marquer comme faite'}</button>}
-            <button className="q9-lien" onClick={() => confirm('Supprimer ce jour et toutes ses activités ?') && onDeleteDay()}>Supprimer le jour</button>
+            <button className="q9-lien" onClick={async () => await demander('Supprimer ce jour et toutes ses activités ?') && onDeleteDay()}>Supprimer le jour</button>
           </div>
         </div>
         {day.activities.length > 0 && (
@@ -196,7 +185,7 @@ export default function DayCard({ day, couleur, isToday, absent, onValidateDay, 
                 onDragStart={() => setDragIdx(i)} onDragOver={e => { e.preventDefault(); setDragOverIdx(i) }} onDragEnd={drop} style={{ opacity: dragIdx === i ? .5 : 1 }}>
                 <time>{act.startTime}</time>
                 <div>
-                  <ActivityDetail act={act}
+                  <ActivityDetail act={act} date={day.date} onSeparer={() => onSplitActivity(day.id, act)}
                     onUpdate={updated => onUpdateActivity(day.id, act.id, updated)}
                     onDelete={() => onDeleteActivity(day.id, act.id)}
                     onMove={date => onMoveActivity(day.id, act.id, date)}

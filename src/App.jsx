@@ -1,3 +1,4 @@
+import { avertir, demander } from './utils/dire'
 import { useState, useEffect, useRef } from 'react'
 import { useStore } from './hooks/useStore'
 import { getTodayStr, dateToStr, genId, formatDate, displayToISO } from './utils'
@@ -23,6 +24,8 @@ import InfosTab from './components/InfosTab'
 import Budget from './components/Budget'
 import GlobalBudget from './components/GlobalBudget'
 import AIRandoSearch from './components/AIRandoSearch'
+import { ChampDate } from './components/Champs'
+import { separe } from './utils/separe'
 import DangerAlert from './components/DangerAlert'
 import AdminPanel from './components/AdminPanel'
 import FAQ from './components/FAQ'
@@ -72,9 +75,9 @@ export default function App() {
   const enterAdminMode = async (user, tripData) => {
     // Load fresh data from Firebase
     const userData = await adminLoadUserData(user.uid)
-    if (!userData?.trips) return alert('Impossible de charger les données de cet utilisateur.')
+    if (!userData?.trips) return avertir('Impossible de charger les données de cet utilisateur.')
     const freshTrip = userData.trips.find(t => t.id === tripData.id)
-    if (!freshTrip) return alert('Séjour introuvable.')
+    if (!freshTrip) return avertir('Séjour introuvable.')
     setAdminMode({ uid: user.uid, email: user.email, trip: freshTrip, trips: userData.trips })
     setAdminVid(freshTrip.voyageurs?.[0]?.id || null)
     setAdminTab('planning')
@@ -313,7 +316,7 @@ export default function App() {
   const premierVide = destDays.find(d => d.date >= today && !d.activities.some(a => !a.skipped))
   const selectTrip = id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); window.scrollTo(0, 0); if (gareDe(tab) < 0) setTab('dashboard') } }
 
-  const handleAIResult = (activity, targetDayId) => {
+  const handleAIResult = async (activity, targetDayId) => {
     if (!trip) return
     const dayId = targetDayId || aiTargetDayId
     if (!dayId) return
@@ -325,7 +328,7 @@ export default function App() {
         activity.title.toLowerCase().includes(a.title.toLowerCase().slice(0, 10))
       )
       if (duplicate) {
-        if (!confirm(`"${duplicate.title}" est déjà prévu ce jour-là. Ajouter quand même ?`)) return
+        if (!await demander(`"${duplicate.title}" est déjà prévu ce jour-là. Ajouter quand même ?`)) return
       }
     }
 
@@ -384,7 +387,7 @@ export default function App() {
           {isAdminManaging && (
             <div style={{ background: 'linear-gradient(135deg, #2a1a3e, #1e2540)', color: '#fff', borderRadius: 12, padding: '.65rem 1rem', marginBottom: '.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.4rem' }}>
               <div>
-                <div style={{ fontSize: '.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.1em', opacity: .7 }}>⚙️ Mode admin</div>
+                <div style={{ fontSize: '.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.1em', opacity: .7 }}>Mode admin</div>
                 <div style={{ fontSize: '.9rem', fontWeight: 600 }}>{adminMode.trip.name} <span style={{ fontWeight: 400, opacity: .7, fontSize: '.8rem' }}>— {adminMode.email}</span></div>
               </div>
               <button onClick={() => { setAdminMode(null); setTab('admin') }} style={{ background: 'rgba(255,255,255,.15)', border: '1px solid rgba(255,255,255,.25)', borderRadius: 8, padding: '6px 14px', color: '#fff', cursor: 'pointer', fontSize: '.8rem', fontFamily: 'inherit' }}>
@@ -450,6 +453,10 @@ export default function App() {
                 onAddActivity={(dayId, act) => doAddActivity(trip.id, dayId, act)}
                 onUpdateActivity={(dayId, actId, ch) => doUpdateActivity(trip.id, dayId, actId, ch)}
                 onDeleteActivity={(dayId, actId) => doDeleteActivity(trip.id, dayId, actId)}
+                onSplitActivity={(dayId, act) => {
+                  const coupe = days => days.map(d => (d.id === dayId ? { ...d, activities: d.activities.flatMap(a => (a.id === act.id ? separe(a) : [a])) } : d))
+                  if (isMultiDest) saveDestDays(coupe(destDays)); else if (isAdminManaging) adminUpdateTripLocal({ days: coupe(trip.days) }); else store.updateTrip(trip.id, t => ({ days: coupe(t.days) }))
+                }}
                 onMoveActivity={(dayId, actId, date) => { if (!isMultiDest) store.moveActivity(trip.id, dayId, actId, date) }}
                 onReorderActivities={(dayId, from, to) => { if (isMultiDest) { const nd = destDays.map(d => { if (d.id !== dayId) return d; const acts = [...(d.activities||[])]; const [m] = acts.splice(from,1); acts.splice(to,0,m); return {...d,activities:acts} }); saveDestDays(nd) } else store.reorderActivities(trip.id, dayId, from, to) }}
                 onValidateActivity={(dayId, actId) => doValidateActivity(trip.id, dayId, actId)}
@@ -495,7 +502,7 @@ export default function App() {
                 if (isAdminManaging) {
                   const vd = adminMode.trip.voyageurData || {}; const myVd = vd[vid] || {}
                   adminUpdateTripLocal({ voyageurData: { ...vd, [vid]: { ...myVd, valise: [...(myVd.valise || []), item] } } })
-                } else store.addValiseItem(trip?.id, vid, text)
+                } else store.updateTrip(trip.id, t => ({ voyageurData: { ...t.voyageurData, [vid]: { ...t.voyageurData?.[vid], valise: [...(t.voyageurData?.[vid]?.valise || []), item] } } }))
               }}
               onRemove={id => isAdminManaging ? adminRemoveItem("valise", id) : store.removeValiseItem(trip?.id, vid, id)}
               onUpdateQty={(id, qty) => isAdminManaging ? adminUpdateItemQty("valise", id, qty) : store.updateValiseItemQty(trip?.id, vid, id, qty)}
@@ -587,15 +594,15 @@ export default function App() {
         return (
           <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setShowAddDest(false)}>
             <div className="modal" style={{ maxWidth: 460 }}>
-              <h2>📍 Ajouter une étape</h2>
+              <h2>Ajouter une étape</h2>
               <form onSubmit={e => {
                 e.preventDefault()
                 const fd = new FormData(e.target)
                 const name = fd.get('destName')?.trim()
                 const startDate = fd.get('startDate')
                 const endDate = fd.get('endDate')
-                if (!name || !startDate || !endDate) return alert('Destination, dates requises')
-                if (endDate < startDate) return alert('Date de fin avant date de début')
+                if (!name || !startDate || !endDate) return avertir("Il manque la destination ou les dates")
+                if (endDate < startDate) return avertir("Le départ est avant l'arrivée")
 
                 const days = []
                 const s = new Date(startDate + 'T00:00:00'), en = new Date(endDate + 'T00:00:00')
@@ -622,22 +629,20 @@ export default function App() {
               }}>
                 <div className="form-group"><label>Destination *</label><input name="destName" placeholder="ex: Grenoble, Annecy…" required autoFocus /></div>
                 <div className="form-row">
-                  <div className="form-group"><label>Début *</label><input name="startDate" type="date" required /></div>
-                  <div className="form-group"><label>Fin *</label><input name="endDate" type="date" required /></div>
+                  <div className="form-group"><label>Début *</label><ChampDate name="startDate" etiquette="Début" ouvre={trip.endDate} /></div>
+                  <div className="form-group"><label>Fin *</label><ChampDate name="endDate" etiquette="Fin" ouvre={trip.endDate} /></div>
                 </div>
                 <div className="form-group"><label>Hébergement</label><input name="accommodation" placeholder="Adresse ou nom" /></div>
                 <div className="form-group"><label>Couleur</label>
                   <div style={{ display: 'flex', gap: '.35rem', flexWrap: 'wrap' }}>
                     {DEST_COLORS.map(c => (
-                      <label key={c} style={{ width: 28, height: 28, borderRadius: '50%', background: c, cursor: 'pointer', border: '3px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <input type="radio" name="color" value={c} defaultChecked={c === nextColor} style={{ display: 'none' }} />
-                      </label>
+                      <input key={c} type="radio" name="color" value={c} defaultChecked={c === nextColor} className="q9-pastille" aria-label={`Couleur ${c}`} style={{ background: c }} />
                     ))}
                   </div>
                 </div>
                 <div className="modal-actions">
                   <button type="button" className="btn" onClick={() => setShowAddDest(false)}>Annuler</button>
-                  <button type="submit" className="btn btn-primary">＋ Ajouter l'étape</button>
+                  <button type="submit" className="btn btn-primary">Ajouter l'étape</button>
                 </div>
               </form>
             </div>

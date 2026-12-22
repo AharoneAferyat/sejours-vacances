@@ -1,3 +1,5 @@
+import Icon from './Icon'
+import { avertir, demander } from '../utils/dire'
 import { useState } from 'react'
 import DayPicker from './DayPicker'
 import { datesOf, isPartial, isOrganizer } from '../utils/presence'
@@ -16,7 +18,7 @@ function AddEmailInline({ voyageurId, onAdd }) {
         style={{ flex: 1, border: '1px solid var(--border)', borderRadius: 7, padding: '5px 8px', fontSize: '.8rem', fontFamily: 'inherit', outline: 'none' }}
         onKeyDown={e => e.key === 'Enter' && email && onAdd(email)} autoFocus />
       <button onClick={() => { if (email) onAdd(email); setEditing(false) }} className="btn btn-primary" style={{ fontSize: '.8rem', padding: '5px 10px' }}>OK</button>
-      <button onClick={() => setEditing(false)} className="btn" style={{ fontSize: '.8rem', padding: '5px 8px' }}>✕</button>
+      <button onClick={() => setEditing(false)} className="btn" style={{ fontSize: '.8rem', padding: '5px 8px' }} aria-label="Annuler"><Icon name="croix" size={17} /></button>
     </div>
   )
 }
@@ -46,7 +48,7 @@ export default function VoyageursModal({ trip, voyageurs, canInvite, onAdd, onRe
   const COLORS = ['#d13f1f','#1c5f98','#1d1838','#8a5a00','#8a3465','#2f7fc4','#5b2c5c']
 
   const handleAdd = () => {
-    if (!name.trim()) return alert('Prénom requis')
+    if (!name.trim()) return avertir('Il manque le prénom')
     onAdd(name.trim(), email.trim() || null, newDays)
     setName(''); setEmail(''); setNewDays(null); setAdding(false)
   }
@@ -69,7 +71,7 @@ export default function VoyageursModal({ trip, voyageurs, canInvite, onAdd, onRe
               <div style={{ position: 'relative' }}>
                 <Avatar name={v.name} size={52} index={i} />
                 {isOrganizer(v, trip) && (
-                  <div style={{ position: 'absolute', bottom: -2, right: -2, fontSize: '.8rem', background: '#fff', borderRadius: '50%', width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 4px rgba(0,0,0,.15)' }}>👑</div>
+                  <div style={{ position: 'absolute', bottom: -2, right: -2, fontSize: '.8rem', background: '#fff', borderRadius: '50%', width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 4px rgba(0,0,0,.15)' }}><Icon name="valide" size={13} /></div>
                 )}
               </div>
               <div style={{ fontSize: '.8rem', fontWeight: 500, color: 'var(--text)', textAlign: 'center' }}>{v.name}</div>
@@ -80,7 +82,7 @@ export default function VoyageursModal({ trip, voyageurs, canInvite, onAdd, onRe
           {/* Add button */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '.35rem', cursor: 'pointer' }}
             onClick={() => setAdding(true)}>
-            <div style={{ width: 52, height: 52, borderRadius: '50%', border: '2px dashed var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', color: 'var(--text-muted)' }}>＋</div>
+            <div style={{ width: 52, height: 52, borderRadius: '50%', border: '2px dashed var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', color: 'var(--text-muted)' }}><Icon name="ajout" size={24} /></div>
             <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>Ajouter</div>
           </div>
         </div>
@@ -102,7 +104,7 @@ export default function VoyageursModal({ trip, voyageurs, canInvite, onAdd, onRe
                 </div>
                 {!isOrganizer(v, trip) && (canInvite || !v.uid) && (
                   <button className="btn btn-danger" style={{ fontSize: '.8rem' }}
-                    onClick={() => { confirm(`Retirer ${v.name} ?`) && onRemove(v.id); setShowAccess(null) }}>
+                    onClick={async () => { if (await demander(`Retirer ${v.name} ?`)) { onRemove(v.id); setShowAccess(null) } }}>
                     Retirer
                   </button>
                 )}
@@ -129,7 +131,7 @@ export default function VoyageursModal({ trip, voyageurs, canInvite, onAdd, onRe
         {/* Add form */}
         {adding && (
           <div style={{ background: 'var(--green-light)', borderRadius: 10, padding: '.9rem', marginBottom: '.75rem', border: '1px solid rgba(15,110,86,.2)' }}>
-            <div style={{ fontWeight: 600, fontSize: '.85rem', marginBottom: '.75rem', color: 'var(--green)' }}>＋ Nouveau voyageur</div>
+            <div style={{ fontWeight: 600, fontSize: '.85rem', marginBottom: '.75rem', color: 'var(--green)' }}>Nouveau voyageur</div>
             <div className="form-group">
               <label>Prénom *</label>
               <input value={name} onChange={e => setName(e.target.value)} placeholder="ex: Sarah, Papa…"

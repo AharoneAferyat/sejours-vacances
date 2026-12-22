@@ -1,98 +1,47 @@
-import { useState, useEffect } from 'react'
 import { useWeather } from '../hooks/useWeather'
 
-function useIsMobile() {
-  const [m, setM] = useState(window.innerWidth < 768)
-  useEffect(() => { const h = () => setM(window.innerWidth < 768); window.addEventListener('resize', h); return () => window.removeEventListener('resize', h) }, [])
-  return m
+const NUAGE = 'M14 38h24a9 9 0 0 0 1-18 13 13 0 0 0-25-2 10 10 0 0 0 0 20Z'
+const genre = c => (c === 0 ? 'soleil' : c <= 2 ? 'eclaircie' : c === 3 ? 'nuage' : c <= 48 ? 'brume' : c >= 95 ? 'orage' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'neige' : 'pluie')
+
+// Le ciel, dessiné avec les couleurs du site
+export function Ciel({ code, nuit, size = 40 }) {
+  const g = genre(code), astre = nuit ? '#8fb4d9' : '#ffc552'
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 52 52" style={{ display: 'block', flex: 'none' }}>
+      {g === 'soleil' && (nuit ? <path d="M33 8a19 19 0 1 0 12 28A17 17 0 0 1 33 8Z" fill={astre} /> : <><circle cx="26" cy="26" r="11" fill={astre} /><path d="M26 5v5M26 42v5M5 26h5M42 26h5M11 11l3.500 3.500M37.500 37.500 41 41M41 11l-3.500 3.500M14.500 37.500 11 41" stroke="#d13f1f" strokeWidth="3.500" strokeLinecap="round" /></>)}
+      {g === 'eclaircie' && <circle cx="37" cy="15" r="12" fill="#ffc552" />}
+      {g === 'brume' ? <path d="M8 16h28M16 25h28M8 34h24M20 43h22" stroke="#7da7cc" strokeWidth="4.500" strokeLinecap="round" /> : g !== 'soleil' && <path d={NUAGE} fill={['nuage', 'eclaircie', 'neige'].includes(g) ? '#8fb9dc' : '#1c5f98'} />}
+      {g === 'pluie' && <path d="m17 42-2 6M27 42l-2 6M37 42l-2 6" stroke="#2f7fc4" strokeWidth="3.500" strokeLinecap="round" />}
+      {g === 'neige' && <g fill="#1c5f98"><circle cx="16" cy="45" r="2.600" /><circle cx="26" cy="48" r="2.600" /><circle cx="36" cy="45" r="2.600" /></g>}
+      {g === 'orage' && <path d="m28 32-8 10h6l-2 9 9-12h-6l3-7Z" fill="#ffc552" stroke="#1d1838" strokeWidth="1.500" strokeLinejoin="round" />}
+    </svg>
+  )
 }
 
-const WC_ICON = { 0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',51:'🌦',61:'🌧',63:'🌧',71:'🌨',73:'🌨',75:'🌨',77:'🌨',85:'🌨',86:'🌨',80:'🌦',81:'🌧',95:'⛈',96:'⛈' }
-
-export default function WeatherStrip({ lat, lon, locationName }) {
+export default function WeatherStrip({ lat, lon }) {
   const { weather, loading } = useWeather(lat, lon)
-  const mob = useIsMobile()
-  if (!lat || !lon) return <div className="weather-strip">📍 Météo : indique une ville comme destination du séjour</div>
-  if (loading) return <div className="weather-strip">🌤 Chargement météo…</div>
-  if (!weather) return <div className="weather-strip">🌤 Météo indisponible</div>
+  if (!lat || !lon) return <p className="q9-vide-liste">Indique la ville du séjour pour voir la météo.</p>
+  if (loading) return <p className="q9-vide-liste">Je regarde le ciel…</p>
+  if (!weather) return <p className="q9-vide-liste">La météo ne répond pas pour le moment.</p>
 
-  const nowIdx = weather.hours.findIndex(h => h.isNow)
-  const displayHours = weather.hours.filter(h => h.h >= (nowIdx >= 0 ? weather.hours[nowIdx].h : 6))
+  const maintenant = weather.hours.find(h => h.isNow)
+  const suite = weather.hours.filter(h => h.h >= (maintenant ? maintenant.h : 6))
+  const nuit = h => h < parseInt(weather.sunrise) || h > parseInt(weather.sunset)
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap: mob ? '.4rem' : '.5rem' }}>
-      {/* Card 1 : Résumé */}
-      <div style={{ background:'var(--card)', borderRadius:12, border:'1px solid var(--border)', padding: mob ? '.6rem .7rem' : '.8rem 1rem', boxShadow:'0 1px 2px rgba(0,0,0,.04)' }}>
-        <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginBottom:'.4rem', display:'flex', alignItems:'center', gap:'.3rem', flexWrap:'wrap' }}>
-          <span>📍</span>
-          <span style={{ fontWeight:600, color:'var(--text)' }}>{locationName || 'Position'}</span>
-          <span>· {weather.temp}°C · {weather.label}</span>
-        </div>
-
-        {/* Main: icon+temp left, details right */}
-        <div style={{ display:'flex', alignItems:'center', gap: mob ? '.5rem' : '1rem', marginBottom: mob ? '.5rem' : '.55rem' }}>
-          <div style={{ fontSize: mob ? '2rem' : '2.8rem', lineHeight:1 }}>{weather.icon}</div>
-          <div>
-            <div style={{ display:'flex', alignItems:'flex-start' }}>
-              <span style={{ fontSize: mob ? '1.6rem' : '2.2rem', fontWeight:700, lineHeight:1 }}>{weather.temp}</span>
-              <span style={{ fontSize: '.8rem', fontWeight:500, marginTop:2 }}>°C</span>
-            </div>
-            <div style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>Ressenti {weather.feelsLike}°C</div>
-          </div>
-          {!mob && (
-            <div style={{ marginLeft:'auto', display:'flex', gap:'.6rem', fontSize: '.8rem', color:'var(--text-muted)', flexWrap:'wrap' }}>
-              <span>💨 {weather.wind} km/h</span>
-              <span>💧 {weather.rainProb}%</span>
-            </div>
-          )}
-        </div>
-
-        {/* Metric boxes */}
-        <div style={{ display:'grid', gridTemplateColumns: mob ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap:1, border:'1px solid var(--border)', borderRadius:10, overflow:'hidden', background:'var(--border)' }}>
-          {[
-            { icon:'🌡', label:'Min / Max', val:`${weather.tempMin}° / ${weather.tempMax}°` },
-            { icon:'💨', label:'Vent', val:`${weather.wind} km/h` },
-            { icon:'💧', label:'Humidité', val:`${weather.humidity}%` },
-            { icon:'🌅', label:'Lever / Coucher', val:`${weather.sunrise} / ${weather.sunset}` },
-          ].map((m, i) => (
-            <div key={i} style={{ background:'var(--card)', textAlign:'center', padding: mob ? '.35rem .2rem' : '.4rem .3rem' }}>
-              <div style={{ fontSize: mob ? '.75rem' : '.9rem', marginBottom:1 }}>{m.icon}</div>
-              <div style={{ fontSize: '.8rem', color:'var(--text-muted)', fontWeight:500 }}>{m.label}</div>
-              <div style={{ fontSize: mob ? '.72rem' : '.8rem', fontWeight:700 }}>{m.val}</div>
-            </div>
-          ))}
-        </div>
+    <div className="q9-meteo">
+      <div className="q9-meteo-tete">
+        <Ciel code={weather.wc ?? maintenant?.wc ?? 3} nuit={maintenant && nuit(maintenant.h)} size={92} />
+        <strong>{weather.temp}°</strong>
+        <p><b>{weather.label}</b><br />Ressenti {weather.feelsLike}°</p>
       </div>
-
-      {/* Card 2 : Prévisions horaires */}
-      <div style={{ background:'var(--card)', borderRadius:12, border:'1px solid var(--border)', padding: mob ? '.5rem .5rem' : '.65rem .8rem', boxShadow:'0 1px 2px rgba(0,0,0,.04)' }}>
-        <div style={{ fontSize: '.8rem', fontWeight:600, marginBottom:'.4rem' }}>Prévisions heure par heure</div>
-        <div style={{ overflowX:'auto', scrollbarWidth:'none', WebkitOverflowScrolling:'touch' }}>
-          <div style={{ display:'flex', gap: mob ? '.25rem' : '.35rem', minWidth:'max-content' }}>
-            {displayHours.map((h, i) => (
-              <div key={i} style={{
-                display:'flex', flexDirection:'column', alignItems:'center', gap:2,
-                minWidth: mob ? 52 : 68, padding: mob ? '.3rem .2rem .35rem' : '.45rem .35rem .5rem',
-                borderRadius: mob ? 8 : 10,
-                border: h.isNow ? '2px solid var(--green)' : '1.5px solid var(--border)',
-                background: h.isNow ? 'var(--green-light)' : 'transparent',
-              }}>
-                <div style={{ fontSize: mob ? '.55rem' : '.65rem', fontWeight: h.isNow?700:500, color: h.isNow?'var(--green)':'var(--text-muted)' }}>
-                  {h.isNow ? 'Là' : h.h+'h'}
-                </div>
-                <div style={{ fontSize: mob ? '1rem' : '1.4rem', lineHeight:1 }}>{WC_ICON[h.wc]||'🌡'}</div>
-                <div style={{ fontSize: mob ? '.75rem' : '.92rem', fontWeight:700 }}>{h.temp}°</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {weather.hasStorm && (
-        <div style={{ background:'var(--amber-light)', color:'var(--amber)', borderRadius:10, padding:'.4rem .7rem', fontSize: '.8rem', fontWeight:600 }}>
-          ⚠️ Orages prévus — Prudence en montagne
-        </div>
-      )}
+      <dl>
+        {[['Mini, maxi', `${weather.tempMin}° / ${weather.tempMax}°`], ['Vent', `${weather.wind} km/h`], ['Risque de pluie', `${weather.rainProb} %`], ['Soleil', `${weather.sunrise} à ${weather.sunset}`]].map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}
+      </dl>
+      <ul tabIndex={0} aria-label="Prévisions heure par heure">
+        {suite.map((h, i) => <li key={i} className={h.isNow ? 'la' : undefined}><span>{h.isNow ? 'Là' : `${h.h} h`}</span><Ciel code={h.wc} nuit={nuit(h.h)} /><b>{h.temp}°</b></li>)}
+      </ul>
+      {weather.hasStorm && <p className="q9-alerte">Orages prévus : prudence en montagne.</p>}
     </div>
   )
 }

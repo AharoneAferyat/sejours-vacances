@@ -1,9 +1,17 @@
+import { avertir } from '../utils/dire'
 import { useEffect, useState } from 'react'
+import { ChampDate, Choix } from './Champs'
 import { Train } from './Paysage'
+import Moment, { Jetons } from './Relecture'
+import { separe } from '../utils/separe'
 import { activitesDe, ajouteAuSejour, ajouteJours, construitSejour, joursHors, lirePistes, lireSejour, liensDans, MAX_FICHIERS, prepareFichier, sejourAComparer } from '../utils/importSejour'
 import { cap, jourSemaine, jourCourt, periode } from '../utils/texte'
 
 const euros = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })
+
+let numero = 0
+const marque = a => ({ ...a, cle: ++numero })
+const CLES = { titre: 'titre', debut: 'debut', fin: 'fin' }
 
 const ETAPES = {
   creer: ['Je lis tout ça', 'Je range le programme jour par jour', 'Je remplis la valise', 'Je note les infos pratiques', 'Ça peut prendre une minute, garde la page ouverte'],
@@ -53,7 +61,9 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
     try {
       const r = await lireSejour({ liens: trip ? liens : liens.slice(0, 1), texte: texte.trim(), debut, fichiers, trip })
       // Une date très loin du séjour est sûrement mal lue : on ne la coche pas
-      setLu(r); setRetire(new Set(trip ? r.activites.filter(a => joursHors(trip, a.date) > 7) : []))
+      // Tous les moments dans une seule liste, avec leur jour, pour pouvoir les corriger
+      const activites = (trip ? r.activites : r.jours.flatMap(j => j.activites.map(a => ({ ...a, jour: j.jour })))).map(marque)
+      setLu({ ...r, activites }); setRetire(new Set(trip ? activites.filter(a => joursHors(trip, a.date) > 7).map(a => a.cle) : []))
       if (!trip) { setNom(r.nom); setDebut(d => d || r.debut || '') }
       setEtat('relecture')
     } catch (e) { setErreur(e.message); setEtat('saisie') }
@@ -63,31 +73,39 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
     setErreur(''); setEtat('lecture')
     const r = await lirePistes(liens)
     if (r.pistes.length < 2) { setErreur(r.erreur); return setEtat('saisie') }
-    if (r.erreur) alert(r.erreur)
+    if (r.erreur) avertir(r.erreur)
     onSave(sejourAComparer(r.pistes))
   }
 
   const enregistrer = () => {
-    if (trip) return onSave(t => ajouteAuSejour(t, lu, { garde: new Set(lu.activites.filter(a => !retire.has(a))), budget, vid }))
+    const activites = gardees.filter(a => a.titre.trim())
+    if (trip) return onSave(t => ajouteAuSejour(t, { ...lu, activites }, { garde: new Set(activites), budget, vid }))
     if (!debut) return setErreur("Choisis la date d'arrivée.")
-    const { trip: nouveau, bagages } = construitSejour(lu, { nom, debut, lien: liens[0], retire })
+    const { trip: nouveau, bagages } = construitSejour({ ...lu, jours: tousJours.map(([jour]) => ({ jour, activites: parHeure(activites.filter(a => a.jour === jour)) })) }, { nom, debut, lien: liens[0] })
     onSave(nouveau, bagages, liens.slice(1).join(' '))
   }
 
-  const bascule = a => setRetire(r => { const n = new Set(r); n.has(a) ? n.delete(a) : n.add(a); return n })
+  const bascule = a => setRetire(r => { const n = new Set(r); n.has(a.cle) ? n.delete(a.cle) : n.add(a.cle); return n })
+  const enleve = (cle, o) => setLu(l => ({ ...l, [cle]: l[cle].filter(x => x !== o) }))
+  const remplace = (a, liste) => setLu(l => ({ ...l, activites: l.activites.flatMap(x => (x.cle === a.cle ? liste : [x])) }))
+  const ajouteMoment = jour => setLu(l => ({ ...l, activites: [...l.activites, marque({ titre: '', emoji: '📌', type: 'autre', debut: '', fin: '', dureeMin: 0, distanceKm: 0, dplus: 0, difficulte: 'facile', prix: 0, resume: '', description: '', conseil: '', materiel: [], neuf: true, ...jour })] }))
+  // Une heure corrigée peut changer l'ordre ; sans heure, le moment garde sa place
+  const parHeure = l => l.every(a => a.debut) ? [...l].sort((x, y) => x.debut.localeCompare(y.debut)) : l
   const choixDate = !trip && (
     <div className="form-group">
       <label htmlFor="q9-arrivee">Date d'arrivée{etat === 'saisie' && ' (si tu la connais)'}</label>
-      <input id="q9-arrivee" type="date" value={debut} onChange={e => { setDebut(e.target.value); setErreur('') }} />
+      <ChampDate id="q9-arrivee" etiquette="Date d'arrivée" value={debut} du={lu && debut} au={lu && debut && ajouteJours(debut, lu.nbJours - 1)} onChange={e => { setDebut(e.target.value); setErreur('') }} />
     </div>
   )
   const affaires = lu ? lu.valise.length + lu.sac.length : 0
   const connues = trip ? activitesDe(trip) : []
+  const gardees = lu ? lu.activites.filter(a => !retire.has(a.cle)) : []
+  const tousJours = lu && !trip ? Array.from({ length: lu.nbJours }, (_, i) => [i + 1, debut ? cap(jourSemaine(ajouteJours(debut, i))) + (lu.nbJours > 7 ? ` ${+ajouteJours(debut, i).slice(8)}` : '') : `Jour ${i + 1}`]) : []
   const groupes = !lu ? [] : trip
-    ? [...new Set(lu.activites.map(a => a.date))].sort().map(d => ({ titre: cap(jourCourt(d)), activites: lu.activites.filter(a => a.date === d), hors: joursHors(trip, d) }))
-    : lu.jours.map(j => ({ titre: debut ? cap(jourSemaine(ajouteJours(debut, j.jour - 1))) : `Jour ${j.jour}`, activites: j.activites }))
-  const prix = trip && lu ? lu.activites.filter(a => !retire.has(a)).reduce((n, a) => n + a.prix, 0) : 0
-  const vide = trip && lu && !affaires && !lu.infos.length && !lu.adresse && lu.activites.every(a => retire.has(a))
+    ? [...new Set(lu.activites.map(a => a.date))].sort().map(d => ({ cle: d, ou: { date: d }, titre: cap(jourCourt(d)), activites: lu.activites.filter(a => a.date === d), hors: joursHors(trip, d) }))
+    : tousJours.map(([n, titre]) => ({ cle: n, ou: { jour: n }, titre, activites: lu.activites.filter(a => a.jour === n) }))
+  const prix = trip ? gardees.reduce((n, a) => n + a.prix, 0) : 0
+  const vide = trip && lu && !affaires && !lu.infos.length && !lu.adresse && !gardees.length
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && etat === 'saisie' && !texte && !fichiers.length && onClose()}
@@ -126,7 +144,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
 
         {etat === 'relecture' && (
           <>
-            <p>Relis avant d'enregistrer : l'IA peut se tromper. Décoche ce que tu ne veux pas garder.</p>
+            <p>Relis avant d'enregistrer : l'IA peut se tromper. Décoche ce que tu ne veux pas, touche le crayon pour corriger ou séparer.</p>
             {!trip && (
               <div className="form-group">
                 <label htmlFor="q9-nom">Nom du séjour</label>
@@ -136,36 +154,36 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
             {choixDate}
             {!trip && debut && <p className="q9-dates">{periode(debut, ajouteJours(debut, lu.nbJours - 1))}</p>}
             {!trip && debut && lu.jourArrivee && jourSemaine(debut).toLowerCase() !== lu.jourArrivee && <p className="q9-alerte">D'après la page, l'arrivée se fait le {lu.jourArrivee}. Vérifie ta date.</p>}
-            {groupes.map((j, n) => (
-              <fieldset key={n}>
+            {groupes.map(j => (
+              <fieldset key={j.cle}>
                 <legend>{j.titre}</legend>
-                {j.hors > 0 && <p className="q9-hors">{j.hors > 7 ? 'Cette date est loin de ton séjour. Elle est peut-être mal lue.' : 'Ce jour est en dehors du séjour. Je l\'ajoute au planning.'}</p>}
-                {j.activites.map((a, i) => (
-                  <label key={i}>
-                    <input type="checkbox" checked={!retire.has(a)} disabled={j.hors > 7} onChange={() => bascule(a)} />
-                    <span>
-                      <b>{a.debut && `${a.debut} `}{a.titre}</b>
-                      {(a.resume || a.prix > 0) && <small>{[a.resume, trip && a.prix > 0 && euros(a.prix)].filter(Boolean).join(', ')}</small>}
-                      {trip && a.description && <small>{a.description}</small>}
-                      {a.remplace && <small className="q9-remplace">Met à jour « {connues.find(x => x.id === a.remplace)?.title} »</small>}
-                    </span>
-                  </label>
-                ))}
+                {j.hors > 0 && <p className="q9-hors">{j.hors > 7 ? 'Cette date est loin de ton séjour. Elle est peut-être mal lue : corrige-la pour garder ce moment.' : 'Ce jour est en dehors du séjour. Je l\'ajoute au planning.'}</p>}
+                <ul>
+                  {j.activites.map(a => (
+                    <Moment key={a.cle} a={a} garde={!retire.has(a.cle)} jours={trip ? null : tousJours} avecPrix={!!trip} metAJour={a.remplace && connues.find(x => x.id === a.remplace)?.title}
+                      onGarde={() => bascule(a)} onChange={c => { remplace(a, [{ ...a, ...c }]); if (c.date) setRetire(r => new Set([...r].filter(x => x !== a.cle))) }}
+                      onSepare={() => remplace(a, separe(a, CLES).map((x, i) => (i ? marque({ ...x, neuf: false }) : { ...x, cle: a.cle })))}
+                      onSupprime={() => remplace(a, [])} />
+                  ))}
+                </ul>
+                <button type="button" className="q9-lien" onClick={() => ajouteMoment(j.ou)}>Ajouter un moment</button>
               </fieldset>
             ))}
             {prix > 0 && (
               <div className="form-group">
                 <label htmlFor="q9-budget">{euros(prix)} dans le budget</label>
-                <select id="q9-budget" value={budget} onChange={e => setBudget(e.target.value)}>
+                <Choix id="q9-budget" etiquette="Budget" value={budget} onChange={e => setBudget(e.target.value)}>
                   <option value="perso">Pour moi seulement</option>
                   <option value="common">J'ai payé pour le groupe</option>
                   <option value="">Ne pas compter</option>
-                </select>
+                </Choix>
               </div>
             )}
-            {lu.adresse && <p><b>Logement</b><br />{lu.adresse}</p>}
-            {trip && lu.infos.map((b, i) => <p key={i} className="q9-lignes-info"><b>{b.titre}</b><br />{b.contenu}</p>)}
-            {(affaires > 0 || (!trip && lu.infos.length > 0)) && <p><b>Aussi ajouté</b><br />{[affaires > 0 && (trip ? `dans tes bagages : ${[...lu.valise, ...lu.sac].map(o => o.texte.toLowerCase()).join(', ')}` : `${affaires} affaires à emporter`), !trip && lu.infos.length > 0 && `dans Infos : ${lu.infos.map(b => b.titre.toLowerCase()).join(', ')}`].filter(Boolean).join(' ; ')}.</p>}
+            {(lu.adresse || !trip) && <div className="form-group"><label htmlFor="q9-logement">Logement</label><input id="q9-logement" value={lu.adresse} maxLength={200} onChange={e => setLu(l => ({ ...l, adresse: e.target.value }))} placeholder="Adresse, si tu la connais" /></div>}
+            <Jetons titre={trip ? 'Dans tes bagages' : 'Dans ta valise'} liste={lu.valise} nom={o => o.texte} onRetire={o => enleve('valise', o)} />
+            <Jetons titre="Dans le sac à dos" liste={lu.sac} nom={o => o.texte} onRetire={o => enleve('sac', o)} />
+            {trip ? lu.infos.map((b, i) => <p key={i} className="q9-lignes-info"><b>{b.titre}</b><br />{b.contenu}<br /><button type="button" className="q9-lien" onClick={() => enleve('infos', b)}>Ne pas garder</button></p>)
+              : <Jetons titre="Dans la page Infos" liste={lu.infos} nom={b => b.titre} onRetire={b => enleve('infos', b)} />}
           </>
         )}
 

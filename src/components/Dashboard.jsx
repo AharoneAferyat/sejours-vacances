@@ -1,3 +1,5 @@
+import Icon from './Icon'
+import { avertir, demander } from '../utils/dire'
 import { useEffect, useState } from 'react'
 import { getTodayStr } from '../utils'
 import { safeUrl } from '../utils/safe'
@@ -24,26 +26,26 @@ function ActivityModal({ act, dayLabel, onClose, onValidate, onSkip, onGoTo }) {
             <div style={{ fontWeight: 700, fontSize: '1.05rem', lineHeight: 1.3 }}>{act.title}</div>
             {act.subtitle && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>{act.subtitle}</div>}
           </div>
-          {act.done && <span style={{ fontSize: '.8rem', padding: '2px 8px', borderRadius: 8, background: 'var(--green-light)', color: 'var(--green)', fontWeight: 600 }}>✅ Validée</span>}
+          {act.done && <span style={{ fontSize: '.8rem', padding: '2px 8px', borderRadius: 8, background: 'var(--green-light)', color: 'var(--green)', fontWeight: 600 }}>Fait</span>}
         </div>
 
-        {dayLabel && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.5rem' }}>📅 {dayLabel}</div>}
+        {dayLabel && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.5rem' }}><Icon name="planning" size={17} /> {dayLabel}</div>}
 
         {/* Stats */}
         <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginBottom: '.65rem' }}>
-          {act.startTime && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}>🕐 {act.startTime}{act.endTime ? ` – ${act.endTime}` : ''}</span>}
-          {dur > 0 && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}>⏱ {dur >= 60 ? Math.floor(dur/60)+'h'+(dur%60||'') : dur+'min'}</span>}
-          {act.distanceKm > 0 && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}>📍 {act.distanceKm} km</span>}
-          {act.dplus > 0 && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}>⬆️ {act.dplus}m D+</span>}
+          {act.startTime && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}><Icon name="heure" size={17} /> {act.startTime}{act.endTime ? ` – ${act.endTime}` : ''}</span>}
+          {dur > 0 && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}><Icon name="heure" size={17} /> {dur >= 60 ? Math.floor(dur/60)+'h'+(dur%60||'') : dur+'min'}</span>}
+          {act.distanceKm > 0 && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}><Icon name="distance" size={17} /> {act.distanceKm} km</span>}
+          {act.dplus > 0 && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}><Icon name="monte" size={17} /> {act.dplus}m D+</span>}
           {act.difficulty && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}>{act.difficulty}</span>}
-          {act.price && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}>💰 {act.price}</span>}
+          {act.price && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}><Icon name="prix" size={17} /> {act.price}</span>}
         </div>
 
         {/* Description */}
         {act.desc && <div style={{ fontSize: '.84rem', color: 'var(--text)', lineHeight: 1.55, marginBottom: '.65rem', padding: '.5rem .6rem', background: 'var(--bg)', borderRadius: 10 }}>{act.desc}</div>}
 
         {/* Tip */}
-        {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--amber)', background: 'var(--amber-light)', borderRadius: 10, padding: '.5rem .7rem', marginBottom: '.65rem' }}>💡 {act.tip}</div>}
+        {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--amber)', background: 'var(--amber-light)', borderRadius: 10, padding: '.5rem .7rem', marginBottom: '.65rem' }}><b>Conseil :</b> {act.tip}</div>}
 
         {/* Links */}
         {(act.links || []).length > 0 && (
@@ -59,7 +61,7 @@ function ActivityModal({ act, dayLabel, onClose, onValidate, onSkip, onGoTo }) {
         {/* Gear */}
         {(act.gear || []).length > 0 && (
           <div style={{ marginBottom: '.65rem' }}>
-            <div style={{ fontSize: '.8rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '.3rem' }}>🎒 Matériel recommandé</div>
+            <div style={{ fontSize: '.8rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '.3rem' }}>Matériel recommandé</div>
             <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap' }}>
               {act.gear.map((g, i) => <span key={i} style={{ fontSize: '.8rem', padding: '2px 8px', borderRadius: 6, background: 'var(--bg)', color: 'var(--text-muted)' }}>{g}</span>)}
             </div>
@@ -69,15 +71,15 @@ function ActivityModal({ act, dayLabel, onClose, onValidate, onSkip, onGoTo }) {
         {/* Actions */}
         <div style={{ display: 'flex', gap: '.4rem', marginTop: '.5rem' }}>
           <button onClick={() => { onValidate(); onClose() }} className="btn btn-primary" style={{ flex: 1, justifyContent: 'center', borderRadius: 10 }}>
-            {act.done ? '↩ Dé-valider' : '✅ Valider'}
+            {act.done ? 'Pas encore fait' : 'Marquer comme fait'}
           </button>
           <button onClick={() => { onSkip?.(); onClose() }} className="btn" style={{ justifyContent: 'center', borderRadius: 10, padding: '8px 12px', background: act.skipped ? 'var(--amber-light)' : 'transparent', color: act.skipped ? 'var(--amber)' : 'var(--text-muted)' }}>
-            ⏭
+            Pas fait
           </button>
           <button onClick={() => { onClose(); onGoTo?.() }} className="btn" style={{ flex: 1, justifyContent: 'center', borderRadius: 10 }}>
-            📋 Aller à l'activité
+            Voir au planning
           </button>
-          <button onClick={onClose} className="btn" style={{ justifyContent: 'center', borderRadius: 10, padding: '8px 14px' }}>✕</button>
+          <button onClick={onClose} className="btn" style={{ justifyContent: 'center', borderRadius: 10, padding: '8px 14px' }} aria-label="Fermer"><Icon name="croix" size={17} /></button>
         </div>
       </div>
     </div>
@@ -107,20 +109,20 @@ function SouvenirPhotos({ trip, uid, all }) {
   const addPhoto = async (dayId, e) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 10 * 1024 * 1024) return alert('Photo trop lourde (max 10 Mo)')
+    if (file.size > 10 * 1024 * 1024) return avertir('Photo trop lourde (max 10 Mo)')
     try {
       let data = await compressImage(file)
       if (data.length > 650000) data = await compressImage(file, 600, 0.4)
       await savePhoto(trip.id, uid, dayId, data)
     } catch (err) {
-      alert("La photo n'a pas pu être ajoutée. Réessaie dans un instant.")
+      avertir("La photo n'a pas pu être ajoutée. Réessaie dans un instant.")
     }
     e.target.value = ''
   }
 
-  const removePhoto = photoId => {
-    if (!confirm('Supprimer cette photo ?')) return
-    deletePhoto(trip.id, photoId).catch(() => alert("La photo n'a pas pu être supprimée."))
+  const removePhoto = async photoId => {
+    if (!await demander('Supprimer cette photo ?')) return
+    deletePhoto(trip.id, photoId).catch(() => avertir("La photo n'a pas pu être supprimée."))
   }
 
   return (
@@ -133,10 +135,10 @@ function SouvenirPhotos({ trip, uid, all }) {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.35rem' }}>
               <div style={{ fontSize: '.8rem', fontWeight: 600 }}>
                 {day.label}
-                {acts.length > 0 && <span style={{ fontWeight: 400, color: 'var(--text-muted)', marginLeft: '.3rem' }}>— {acts.map(a => a.emoji || '').filter(Boolean).join(' ')} {acts[0]?.title}</span>}
+                {acts.length > 0 && <span style={{ fontWeight: 400, color: 'var(--text-muted)', marginLeft: '.3rem' }}>{acts[0]?.title}</span>}
               </div>
               <label style={{ fontSize: '.8rem', color: photos.length >= 5 ? 'var(--text-muted)' : 'var(--green)', fontWeight: 500, cursor: photos.length >= 5 ? 'default' : 'pointer', flexShrink: 0 }}>
-                {photos.length >= 5 ? '5/5' : '＋ Photo'}
+                {photos.length >= 5 ? '5/5' : 'Ajouter une photo'}
                 <input type="file" accept="image/*" onChange={e => addPhoto(day.id, e)} style={{ display: 'none' }} disabled={photos.length >= 5} />
               </label>
             </div>
@@ -146,7 +148,7 @@ function SouvenirPhotos({ trip, uid, all }) {
                   <div key={p.id} style={{ position: 'relative', flexShrink: 0, width: 72, height: 72, borderRadius: 8, overflow: 'hidden' }}>
                     <img src={p.data} alt={`Souvenir, ${day.label}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     <button onClick={() => removePhoto(p.id)}
-                      style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: '50%', background: 'rgba(0,0,0,.6)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '.8rem', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>✕</button>
+                      style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: '50%', background: 'rgba(0,0,0,.6)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '.8rem', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, padding: 3 }} aria-label="Supprimer la photo"><Icon name="croix" size={12} /></button>
                   </div>
                 ))}
               </div>
@@ -222,7 +224,7 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
   const act = day?.activities.find(a => a.id === selected.actId)
   const change = fn => onUpdateDay(day.id, { activities: day.activities.map(a => (a.id === act.id ? { ...a, ...fn(a) } : a)) })
   const ouvrir = (a, d) => setSelected({ actId: a.id, dayId: d.id })
-  const demander = e => { e.preventDefault(); onAskAI(envie.trim()) }
+  const envoieEnvie = e => { e.preventDefault(); onAskAI(envie.trim()) }
 
   const somme = champ => days.reduce((t, d) => t + prevues(d).reduce((x, a) => x + (parseFloat(a[champ]) || 0), 0), 0)
   const km = somme('distanceKm'), montee = somme('dplus'), nb = days.reduce((t, d) => t + prevues(d).length, 0)
@@ -238,8 +240,8 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
               <p>{[`${days.length} jour${days.length > 1 ? 's' : ''}`, `${nb} activité${nb > 1 ? 's' : ''}`, km > 0 && `${nombre(km)} km`, montee > 0 && `${montee} m de montée`].filter(Boolean).join(', ')}.</p>
               <div className="q9-actions">
                 <button className="q9-btn" onClick={() => setVoirPhotos(v => !v)}>{voirPhotos ? 'Masquer les photos' : `Voir les photos (${photos.length})`}</button>
-                {!trip.closed && <button className="q9-btn" onClick={() => confirm('Clore ce séjour ? Il ne sera plus modifiable.') && onUpdateTrip(trip.id, { closed: true })}>Clore le séjour</button>}
-                {!trip.archived && <button className="q9-btn" onClick={() => confirm('Archiver ce séjour ? Tu le retrouveras dans « Gérer », en haut.') && onUpdateTrip(trip.id, { archived: true })}>Archiver</button>}
+                {!trip.closed && <button className="q9-btn" onClick={async () => await demander('Clore ce séjour ? Il ne sera plus modifiable.') && onUpdateTrip(trip.id, { closed: true })}>Clore le séjour</button>}
+                {!trip.archived && <button className="q9-btn" onClick={async () => await demander('Archiver ce séjour ? Tu le retrouveras dans « Gérer », en haut.') && onUpdateTrip(trip.id, { archived: true })}>Archiver</button>}
               </div>
             </div>
             {voirPhotos ? <SouvenirPhotos trip={trip} uid={uid} all={photos} /> : <p>{trip.closed ? 'Ce séjour est clos.' : 'Chacun peut ajouter ses photos, jour par jour.'}</p>}
@@ -270,7 +272,7 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
             <div>
               <h2>{vide ? `${jourNumero(vide.date)} est encore vide` : 'Envie d\'autre chose ?'}</h2>
               <p>Dis à l'IA ce que vous aimez. Elle propose des activités à {lieu}, tu gardes ce qui te plaît.</p>
-              <form className="q9-envie" onSubmit={demander}>
+              <form className="q9-envie" onSubmit={envoieEnvie}>
                 <input id="envie" aria-label="Ce que vous aimez" value={envie} onChange={e => setEnvie(e.target.value)} placeholder="Une sortie en famille" />
                 <button className="q9-btn q9-jaune">Chercher</button>
               </form>

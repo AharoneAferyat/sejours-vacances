@@ -1,3 +1,6 @@
+import Icon from './Icon'
+import { Choix } from './Champs'
+import { demander } from '../utils/dire'
 import { useEffect, useState } from 'react'
 import { generateShareCode, getShareLinks, deleteShareLink, uninviteEmail, invitedDaysOf } from '../firebase'
 import QRCode from './QRCode'
@@ -60,8 +63,8 @@ export default function InvitePanel({ trip, uid, onInvite }) {
       ))}
 
       <div className="form-row" style={{ marginTop: '1rem' }}>
-        <div className="form-group"><label htmlFor="inv-exp">Lien valable</label><select id="inv-exp" value={expiresIn} onChange={e => setExpiresIn(e.target.value)}>{EXPIRES.map(([l, v]) => <option key={l} value={v}>{l}</option>)}</select></div>
-        <div className="form-group"><label htmlFor="inv-max">Pour</label><select id="inv-max" value={maxUses} onChange={e => setMaxUses(e.target.value)}>{USES.map(([l, v]) => <option key={l} value={v}>{l}</option>)}</select></div>
+        <div className="form-group"><label htmlFor="inv-exp">Lien valable</label><Choix id="inv-exp" value={expiresIn} onChange={e => setExpiresIn(e.target.value)}>{EXPIRES.map(([l, v]) => <option key={l} value={v}>{l}</option>)}</Choix></div>
+        <div className="form-group"><label htmlFor="inv-max">Pour</label><Choix id="inv-max" value={maxUses} onChange={e => setMaxUses(e.target.value)}>{USES.map(([l, v]) => <option key={l} value={v}>{l}</option>)}</Choix></div>
       </div>
       <button className="btn btn-primary" onClick={create}>Créer un lien et un QR code</button>
       {links.map(l => (
@@ -69,7 +72,7 @@ export default function InvitePanel({ trip, uid, onInvite }) {
           <span>{l.code}<small>{over(l) || `${l.usedCount} personne${l.usedCount > 1 ? 's' : ''}${l.maxUses ? ` sur ${l.maxUses}` : ''}`}{l.days && `, ${presenceText(l.days)}`}</small></span>
           {!over(l) && <button className="btn" onClick={() => copy(l.code)}>{copied === l.code ? 'Copié' : 'Copier le lien'}</button>}
           {!over(l) && <button className="btn" onClick={() => setOpen(open === l.code ? null : l.code)}>QR</button>}
-          <button className="btn btn-danger" aria-label={`Supprimer le lien ${l.code}`} onClick={async () => { if (confirm('Supprimer ce lien ? Il ne marchera plus.')) { await deleteShareLink(l.code); load() } }}>🗑</button>
+          <button className="btn btn-danger" aria-label={`Supprimer le lien ${l.code}`} onClick={async () => { if (await demander('Supprimer ce lien ? Il ne marchera plus.')) { await deleteShareLink(l.code); load() } }}><Icon name="corbeille" size={17} /></button>
           {open === l.code && <div className="q9-qr"><QRCode value={linkOf(l.code)} size={170} /></div>}
         </div>
       ))}

@@ -54,7 +54,7 @@ const DETTES = [['Manon', '320 €'], ['Jo', '200 €'], ['Karim', '120 €']]
 const QUESTIONS = [
   ["C'est payant ?", 'Non. Il suffit de créer un compte.'],
   ['Mes amis doivent-ils avoir un compte ?', "Oui, un compte gratuit. Ils ouvrent ton lien ou scannent ton QR code, s'inscrivent, et le séjour les attend."],
-  ['Mon séjour est déjà réservé, ça sert encore ?', "Oui. Donne à l'IA la page du séjour ou tes billets : elle prépare le planning, et tu relis. Restent le budget, les valises et les amis à inviter."],
+  ['Mon séjour est déjà réservé, ça sert encore ?', "Oui. Donne à l'IA la page du séjour ou tes billets : elle prépare le planning, tu relis et tu corriges. Restent le budget, les valises et les amis à inviter."],
   ["Un ami ne vient que deux jours, c'est possible ?", 'Oui. Choisis ses jours en l\'invitant : il ne paie que sa part de ces jours-là.'],
   ["Peut-on se fier à l'IA ?", "Ce sont des idées, pas des certitudes. Vérifie les horaires et l'état des sentiers sur les sites officiels avant de partir."],
   ['Qui voit mon séjour ?', 'Les personnes que tu invites. La personne qui gère le site peut aussi y accéder, pour dépanner.'],

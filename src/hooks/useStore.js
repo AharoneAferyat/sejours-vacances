@@ -1,3 +1,4 @@
+import { avertir } from '../utils/dire'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { genId, getTodayStr } from '../utils'
 import { merge3, same } from '../utils/merge'
@@ -203,7 +204,7 @@ export function useStore() {
     const trip = current.current.trips.find(t => t.id === tripId)
     try {
       if (received.current.has(tripId)) await (trip.ownerUid === uid ? deleteTripCloud(tripId, uid) : leaveTrip(tripId, uid))
-    } catch (e) { console.warn('Suppression :', e.code); return alert("Le séjour n'a pas pu être supprimé. Vérifie ta connexion et réessaie.") }
+    } catch (e) { console.warn('Suppression :', e.code); return avertir("Le séjour n'a pas pu être supprimé. Vérifie ta connexion et réessaie.") }
     received.current.delete(tripId)
     const remaining = current.current.trips.filter(t => t.id !== tripId)
     apply({ ...current.current, trips: remaining, activeTripId: remaining[0]?.id || null })

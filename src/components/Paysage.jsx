@@ -139,3 +139,6 @@ export function Train({ c }) {
     </g>
   )
 }
+
+// Le train qui passe pendant que l'IA travaille
+export const Roule = () => <div className="q9-lecture"><div aria-hidden="true"><svg viewBox="452 262 382 48"><Train c={{ near: '#2a1b44' }} /></svg></div></div>

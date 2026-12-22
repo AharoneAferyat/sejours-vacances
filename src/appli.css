@@ -238,10 +238,7 @@ main .q9-lien { padding: 0; }
 .q9-import .q9-dates { margin-top: -.3rem; font-weight: 600; }
 .q9-import fieldset { margin: 0 0 1rem; padding: 0; border: 0; border-top: 2px solid var(--encre); }
 .q9-import legend { padding: 0 10px 0 0; font: 800 24px/1.2 var(--titre); }
-.q9-import fieldset label { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 0; cursor: pointer; }
-.q9-import fieldset input { flex: none; width: 22px; height: 22px; margin-top: 1px; accent-color: var(--encre); }
 .q9-import fieldset small { display: block; color: var(--gris); font-size: 14px; }
-.q9-import fieldset input:not(:checked) + span { opacity: .55; text-decoration: line-through; }
 .q9-lecture { padding: 8px 0 20px; text-align: center; }
 .q9-lecture > div { overflow: hidden; margin-bottom: 18px; padding: 56px 0 0; border-bottom: 10px solid var(--encre); border-radius: 14px; background: linear-gradient(180deg, #8a3465, #f59a4c); }
 .q9-lecture svg { display: block; width: 210px; animation: q9-roule 3.2s linear infinite; }

@@ -1,3 +1,4 @@
+import { ChampDate } from './Champs'
 import { useState } from 'react'
 import { construitSejour, lirePistes, liensDans } from '../utils/importSejour'
 import { fallbackPhoto } from '../utils/tripPhoto'
@@ -14,7 +15,7 @@ function Choisir({ piste, onClose, onValide }) {
   return (
     <Fenetre titre={`On part à ${piste.sejour.ville || piste.sejour.nom}`} onClose={onClose}>
       <p style={{ marginBottom: '1rem' }}>Le programme, la valise et les infos se remplissent. Les autres pistes disparaissent.</p>
-      <div className="form-group"><label htmlFor="q9-choix-date">Date d'arrivée{piste.sejour.jourArrivee && ` (un ${piste.sejour.jourArrivee})`}</label><input id="q9-choix-date" type="date" value={debut} onChange={e => setDebut(e.target.value)} /></div>
+      <div className="form-group"><label htmlFor="q9-choix-date">Date d'arrivée{piste.sejour.jourArrivee && ` (un ${piste.sejour.jourArrivee})`}</label><ChampDate id="q9-choix-date" etiquette="Date d'arrivée" value={debut} onChange={e => setDebut(e.target.value)} /></div>
       <button className="q9-btn q9-jaune" style={{ width: '100%' }} disabled={!debut} onClick={() => onValide(debut)}>C'est décidé</button>
     </Fenetre>
   )

@@ -1,3 +1,4 @@
+import { demander } from '../utils/dire'
 import { useEffect, useRef, useState } from 'react'
 import Logo from './Logo'
 import Icon from './Icon'
@@ -87,7 +88,7 @@ function Billet({ trip, onPoinconner }) {
 function MesSejours({ trips, trip, uid, onClose, onSelect, onNew, onEdit, onDelete, onArchive }) {
   const rows = [...trips].sort((a, b) => !!a.archived - !!b.archived)
   const mine = t => t.ownerUid === uid
-  const remove = t => confirm(mine(t) ? `Supprimer « ${t.name} » pour tout le monde ? On ne peut pas revenir en arrière.` : `Quitter « ${t.name} » ? Le séjour reste chez les autres voyageurs.`) && onDelete(t.id)
+  const remove = async t => await demander(mine(t) ? `Supprimer « ${t.name} » pour tout le monde ? On ne peut pas revenir en arrière.` : `Quitter « ${t.name} » ? Le séjour reste chez les autres voyageurs.`) && onDelete(t.id)
   return (
     <Fenetre titre="Mes séjours" onClose={onClose}>
       <ul className="q9-sejours">
