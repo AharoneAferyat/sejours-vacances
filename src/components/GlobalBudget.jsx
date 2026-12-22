@@ -28,12 +28,12 @@ export default function GlobalBudget({ trips, onClose, isOwner, activeVoyageurId
       <div className={inline ? '' : 'modal-overlay'} onClick={e => !inline && e.target === e.currentTarget && onClose()}>
         <div className={inline ? '' : 'modal'} style={inline ? {} : { maxWidth: 520 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', marginBottom: '1rem' }}>
-            <button className="btn" style={{ fontSize: '.75rem', padding: '4px 10px' }} onClick={() => setSelectedTrip(null)}>
+            <button className="btn" style={{ fontSize: '.8rem', padding: '4px 10px' }} onClick={() => setSelectedTrip(null)}>
               ← Retour
             </button>
             <div>
               <div style={{ fontWeight: 600 }}>{t.name}</div>
-              <div style={{ fontSize: '.72rem', color: 'var(--text-muted)' }}>Budget détaillé</div>
+              <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>Budget détaillé</div>
             </div>
           </div>
           <Budget
@@ -58,21 +58,21 @@ export default function GlobalBudget({ trips, onClose, isOwner, activeVoyageurId
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.5rem', marginBottom: '1rem' }}>
           <div style={{ background: 'var(--gray-light)', borderRadius: 'var(--radius)', padding: '.75rem .9rem' }}>
-            <div style={{ fontSize: '.7rem', color: 'var(--text-muted)', marginBottom: '.25rem' }}>Total dépensé</div>
+            <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.25rem' }}>Total dépensé</div>
             <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{fmt(grandTotal)}</div>
           </div>
           <div style={{ background: 'var(--gray-light)', borderRadius: 'var(--radius)', padding: '.75rem .9rem' }}>
-            <div style={{ fontSize: '.7rem', color: 'var(--text-muted)', marginBottom: '.25rem' }}>Budget total prévu</div>
+            <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.25rem' }}>Budget total prévu</div>
             <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{grandBudget > 0 ? fmt(grandBudget) : '—'}</div>
           </div>
         </div>
 
-        <div style={{ fontSize: '.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.07em', color: 'var(--text-muted)', marginBottom: '.5rem' }}>
+        <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.5rem' }}>
           Par séjour — cliquez pour le détail
         </div>
 
         {tripStats.map(({ trip, total, budget, pct }) => {
-          const barColor = pct === null ? '#1D9E75' : pct >= 100 ? '#E24B4A' : pct >= 80 ? '#EF9F27' : '#1D9E75'
+          const barColor = pct === null ? '#1c5f98' : pct >= 100 ? '#E24B4A' : pct >= 80 ? '#EF9F27' : '#1c5f98'
           return (
             <div key={trip.id} onClick={() => setSelectedTrip(trip.id)}
               style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '.8rem 1rem', marginBottom: '.5rem', cursor: 'pointer', transition: 'border-color .15s' }}
@@ -84,7 +84,7 @@ export default function GlobalBudget({ trips, onClose, isOwner, activeVoyageurId
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: '.88rem' }}>{trip.name}</div>
                   {trip.startDate && (
-                    <div style={{ fontSize: '.71rem', color: 'var(--text-muted)' }}>
+                    <div style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>
                       {new Date(trip.startDate+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'short'})}
                       {' → '}
                       {new Date(trip.endDate+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'})}
@@ -93,9 +93,9 @@ export default function GlobalBudget({ trips, onClose, isOwner, activeVoyageurId
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: '.9rem' }}>{fmt(total)}</div>
-                  {budget > 0 && <div style={{ fontSize: '.71rem', color: pct >= 100 ? 'var(--red)' : 'var(--text-muted)' }}>{pct}% / {fmt(budget)}</div>}
+                  {budget > 0 && <div style={{ fontSize: '.8rem', color: pct >= 100 ? 'var(--red)' : 'var(--text-muted)' }}>{pct}% / {fmt(budget)}</div>}
                 </div>
-                <span style={{ color: 'var(--text-muted)', fontSize: '.75rem' }}>›</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: '.8rem' }}>›</span>
               </div>
               {budget > 0 && (
                 <div style={{ height: 5, background: 'var(--gray-light)', borderRadius: 20, overflow: 'hidden' }}>

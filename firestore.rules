@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == 'lecSvR1xE5Ni17pngVfODqJ0XBs1'; }
+    // Un e-mail non confirmé ne prouve rien : il ne donne accès à aucune invitation
+    function myEmail() { return request.auth.token.email_verified == true ? request.auth.token.email.lower() : ''; }
+
+    // Réglages personnels : chacun les siens
+    match /users/{uid} {
+      allow get, create, update, delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+    }
+
+    match /trips/{tripId} {
+      function sharing() { return ['ownerUid', 'memberUids', 'invitedEmails', 'joinCode']; }
+      function before() { return resource.data; }
+      function after() { return request.resource.data; }
+      function changed() { return after().diff(before()).affectedKeys(); }
+      function isOwner() { return request.auth.uid == before().ownerUid; }
+      function isMember() { return request.auth.uid in before().memberUids; }
+      function isInvited() { return myEmail() != '' && myEmail() in before().invitedEmails; }
+      function addsOnlyMe() { return !isMember() && after().memberUids == before().memberUids.concat([request.auth.uid]); }
+      function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
+
+      function ownerUpdate() {
+        return isOwner() && after().ownerUid == before().ownerUid
+          && before().memberUids.hasAll(after().memberUids) && request.auth.uid in after().memberUids
+          && after().invitedEmails.size() <= 50 && !changed().hasAny(['joinCode']);
+      }
+      function memberUpdate() { return isMember() && !changed().hasAny(sharing()); }
+      function leaves() {
+        return isMember() && !isOwner() && changed().hasOnly(['memberUids', 'updatedAt'])
+          && after().memberUids == before().memberUids.removeAll([request.auth.uid]);
+      }
+      function acceptsEmailInvite() {
+        return isInvited() && addsOnlyMe() && changed().hasOnly(['memberUids', 'invitedEmails', 'updatedAt'])
+          && after().invitedEmails == before().invitedEmails.removeAll([myEmail()]);
+      }
+      function declinesEmailInvite() {
+        return isInvited() && changed().hasOnly(['invitedEmails', 'updatedAt'])
+          && after().invitedEmails == before().invitedEmails.removeAll([myEmail()]);
+      }
+      function joinsWithCode() {
+        let invite = get(invitePath(after().joinCode)).data;
+        return addsOnlyMe() && changed().hasOnly(['memberUids', 'joinCode', 'updatedAt'])
+          && invite.tripId == tripId
+          && (invite.expiresAt == null || request.time.toMillis() < invite.expiresAt)
+          && (invite.maxUses == null || invite.usedCount < invite.maxUses)
+          && getAfter(invitePath(after().joinCode)).data.usedCount == invite.usedCount + 1;
+      }
+
+      allow get: if signedIn() && (resource == null || isMember() || isInvited() || isAdmin());
+      allow list: if signedIn() && (isMember() || isInvited() || isAdmin());
+      allow create: if signedIn() && after().ownerUid == request.auth.uid && after().memberUids == [request.auth.uid]
+        && after().invitedEmails.size() <= 50;
+      allow update: if signedIn() && (isAdmin() || ownerUpdate() || memberUpdate() || leaves()
+        || acceptsEmailInvite() || declinesEmailInvite() || joinsWithCode());
+      allow delete: if signedIn() && (isOwner() || isAdmin());
+
+      match /photos/{photoId} {
+        function trip() { return get(/databases/$(database)/documents/trips/$(tripId)).data; }
+        allow read, delete: if signedIn() && (request.auth.uid in trip().memberUids || isAdmin());
+        allow create: if signedIn() && request.auth.uid in trip().memberUids && request.resource.data.uid == request.auth.uid
+          && request.resource.data.data.matches('data:image/.*');
+      }
+    }
+
+    // Liens d'invitation : lisibles seulement si on connaît le code
+    match /invites/{code} {
+      function tripPath() { return /databases/$(database)/documents/trips/$(resource.data.tripId); }
+      allow get: if true;
+      allow list: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && request.resource.data.usedCount == 0
+        && get(/databases/$(database)/documents/trips/$(request.resource.data.tripId)).data.ownerUid == request.auth.uid;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount'])
+        && request.resource.data.usedCount == resource.data.usedCount + 1
+        && !(request.auth.uid in get(tripPath()).data.memberUids)
+        && request.auth.uid in getAfter(tripPath()).data.memberUids;
+      allow delete: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+  }
+}

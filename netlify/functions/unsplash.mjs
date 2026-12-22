@@ -1,6 +1,6 @@
+import { json } from '../lib/limits.mjs'
+
 // Renvoie un stock de photos d'une destination. Le site en choisit une différente à chaque visite.
-const json = (body, status = 200, headers = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
 
 // Les réponses réussies sont gardées 24 h par Netlify : une destination = une seule requête Unsplash par jour
 const CACHE = {
@@ -47,4 +47,5 @@ export default async function handler(req) {
   }
 }
 
-export const config = { path: '/api/unsplash' }
+// Le billet de l'accueil a besoin d'une photo sans être connecté : on limite donc par appareil (adresse IP)
+export const config = { path: '/api/unsplash', rateLimit: { windowLimit: 40, windowSize: 60, aggregateBy: ['ip', 'domain'] } }

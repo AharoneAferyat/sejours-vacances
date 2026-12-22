@@ -23,8 +23,8 @@ function RichTextArea({ value, onChange, placeholder, rows = 3 }) {
   return (
     <div>
       <div style={{ display: 'flex', gap: '.25rem', flexWrap: 'wrap', marginBottom: '.35rem', alignItems: 'center' }}>
-        <button type="button" onClick={() => insert('**','**')} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px', cursor: 'pointer', fontWeight: 700, fontSize: '.75rem' }}>G</button>
-        <button type="button" onClick={() => insert('_','_')} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px', cursor: 'pointer', fontStyle: 'italic', fontSize: '.75rem' }}>I</button>
+        <button type="button" onClick={() => insert('**','**')} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px', cursor: 'pointer', fontWeight: 700, fontSize: '.8rem' }}>G</button>
+        <button type="button" onClick={() => insert('_','_')} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px', cursor: 'pointer', fontStyle: 'italic', fontSize: '.8rem' }}>I</button>
         <span style={{ width: 1, background: 'var(--border)', height: 18, margin: '0 2px' }} />
         {QUICK_EMOJIS.map(e => (
           <button key={e} type="button" onClick={() => insertEmoji(e)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.9rem', padding: '1px 2px', lineHeight: 1 }}>{e}</button>
@@ -55,8 +55,8 @@ function RichInput({ value, onChange, placeholder }) {
   return (
     <div>
       <div style={{ display: 'flex', gap: '.25rem', flexWrap: 'wrap', marginBottom: '.25rem', alignItems: 'center' }}>
-        <button type="button" onClick={() => insert('**','**')} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px', cursor: 'pointer', fontWeight: 700, fontSize: '.75rem' }}>G</button>
-        <button type="button" onClick={() => insert('_','_')} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px', cursor: 'pointer', fontStyle: 'italic', fontSize: '.75rem' }}>I</button>
+        <button type="button" onClick={() => insert('**','**')} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px', cursor: 'pointer', fontWeight: 700, fontSize: '.8rem' }}>G</button>
+        <button type="button" onClick={() => insert('_','_')} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px', cursor: 'pointer', fontStyle: 'italic', fontSize: '.8rem' }}>I</button>
         <span style={{ width: 1, background: 'var(--border)', height: 18, margin: '0 2px' }} />
         {QUICK_EMOJIS.map(e => (
           <button key={e} type="button" onClick={() => insertEmoji(e)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.9rem', padding: '1px 2px', lineHeight: 1 }}>{e}</button>
@@ -229,7 +229,7 @@ export default function ActivityForm({ initial, onSave, onClose, title = 'Nouvel
               <input type="number" min="0" step="0.01" value={form.price || ''} onChange={e => set('price', e.target.value)} placeholder="0" style={{ width: 90, paddingRight: 28 }} />
               <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', fontSize: '.82rem', color: 'var(--text-muted)', pointerEvents: 'none' }}>€</span>
             </div>
-            <span style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>par personne</span>
+            <span style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>par personne</span>
           </div>
           {form.price && parseFloat(form.price) > 0 && (
             <button type="button" onClick={() => set('addToBudget', !form.addToBudget)} style={{
@@ -248,7 +248,7 @@ export default function ActivityForm({ initial, onSave, onClose, title = 'Nouvel
             <div style={{ display: 'flex', gap: '.4rem', marginTop: '.4rem' }}>
               {[['common','👥 Dépense commune'],['perso','👤 Dépense perso']].map(([v,l]) => (
                 <button key={v} type="button" onClick={() => set('budgetType', v)} style={{
-                  flex: 1, padding: '.45rem .5rem', borderRadius: 10, fontSize: '.78rem', fontWeight: 500,
+                  flex: 1, padding: '.45rem .5rem', borderRadius: 10, fontSize: '.8rem', fontWeight: 500,
                   cursor: 'pointer', fontFamily: 'inherit', textAlign: 'center', transition: 'all .15s',
                   border: `1.5px solid ${(form.budgetType||'common') === v ? 'var(--green)' : 'var(--border)'}`,
                   background: (form.budgetType||'common') === v ? 'var(--green)' : 'transparent',

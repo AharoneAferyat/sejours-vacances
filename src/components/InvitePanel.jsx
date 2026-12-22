@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react'
+import { generateShareCode, getShareLinks, deleteShareLink, uninviteEmail } from '../firebase'
+import QRCode from './QRCode'
+
+const EXPIRES = [['Sans limite de temps', ''], ['24 heures', 86400000], ['7 jours', 604800000], ['30 jours', 2592000000]]
+const USES = [['Sans limite', ''], ['1 personne', 1], ['3 personnes', 3], ['5 personnes', 5], ['10 personnes', 10]]
+const linkOf = code => `${window.location.origin}/?share=${code}`
+
+// Inviter dans un séjour : par e-mail (l'invitation arrive dans le compte) ou par lien / QR code
+export default function InvitePanel({ trip, uid, onInvite }) {
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(null)
+  const [error, setError] = useState('')
+  const [links, setLinks] = useState([])
+  const [open, setOpen] = useState(null)
+  const [expiresIn, setExpiresIn] = useState('')
+  const [maxUses, setMaxUses] = useState('')
+  const [copied, setCopied] = useState(null)
+  const isOwner = trip.ownerUid === uid
+
+  const load = () => getShareLinks(uid, trip.id).then(setLinks).catch(() => {})
+  useEffect(() => { if (isOwner) load() }, [trip.id, isOwner])
+
+  if (!isOwner) return <p>Seul l'organisateur peut inviter d'autres personnes dans ce séjour.</p>
+
+  const invite = async e => {
+    e.preventDefault()
+    const to = email.trim().toLowerCase()
+    setError('')
+    if (await onInvite(trip.id, to)) { setSent(to); setEmail('') } else setError("L'invitation n'est pas partie. Réessaie dans un instant.")
+  }
+  const create = async () => {
+    setError('')
+    try {
+      const code = await generateShareCode(uid, trip.id, trip.name, { maxUses: Number(maxUses) || null, expiresIn: Number(expiresIn) || null })
+      await load(); setOpen(code)
+    } catch { setError("Le lien n'a pas pu être créé. Réessaie dans un instant.") }
+  }
+  const copy = async code => { await navigator.clipboard.writeText(linkOf(code)); setCopied(code); setTimeout(() => setCopied(null), 2000) }
+  const over = l => (l.expiresAt && Date.now() > l.expiresAt ? 'Expiré' : l.maxUses && l.usedCount >= l.maxUses ? 'Complet' : null)
+  const mail = `mailto:${sent}?subject=${encodeURIComponent(`Rejoins-moi : ${trip.name}`)}&body=${encodeURIComponent(`Salut ! Je t'ai invité dans notre séjour « ${trip.name} » sur Quai 9. Crée ton compte avec cette adresse e-mail et tu verras l'invitation : ${window.location.origin}`)}`
+
+  return (
+    <div className="q9-inviter">
+      <form onSubmit={invite} className="form-group">
+        <label htmlFor="inviter-email">Par e-mail : l'invitation arrive dans son compte Quai 9</label>
+        <div className="add-row">
+          <input id="inviter-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="prenom@exemple.com" />
+          <button className="btn btn-primary">Inviter</button>
+        </div>
+      </form>
+      {sent && <p role="status">{sent} est invité. Quai 9 n'envoie pas d'e-mail : <a href={mail}>préviens cette personne</a>.</p>}
+      {error && <p role="alert" style={{ color: 'var(--red)' }}>{error}</p>}
+      {(trip.invitedEmails || []).map(e => (
+        <div key={e} className="q9-ligne"><span>{e}<small>En attente</small></span><button className="btn" onClick={() => uninviteEmail(trip.id, e)}>Annuler</button></div>
+      ))}
+
+      <div className="form-row" style={{ marginTop: '1rem' }}>
+        <div className="form-group"><label htmlFor="inv-exp">Lien valable</label><select id="inv-exp" value={expiresIn} onChange={e => setExpiresIn(e.target.value)}>{EXPIRES.map(([l, v]) => <option key={l} value={v}>{l}</option>)}</select></div>
+        <div className="form-group"><label htmlFor="inv-max">Pour</label><select id="inv-max" value={maxUses} onChange={e => setMaxUses(e.target.value)}>{USES.map(([l, v]) => <option key={l} value={v}>{l}</option>)}</select></div>
+      </div>
+      <button className="btn btn-primary" onClick={create}>Créer un lien et un QR code</button>
+      {links.map(l => (
+        <div key={l.code} className="q9-ligne">
+          <span>{l.code}<small>{over(l) || `${l.usedCount} personne${l.usedCount > 1 ? 's' : ''}${l.maxUses ? ` sur ${l.maxUses}` : ''}`}</small></span>
+          {!over(l) && <button className="btn" onClick={() => copy(l.code)}>{copied === l.code ? 'Copié' : 'Copier le lien'}</button>}
+          {!over(l) && <button className="btn" onClick={() => setOpen(open === l.code ? null : l.code)}>QR</button>}
+          <button className="btn btn-danger" aria-label={`Supprimer le lien ${l.code}`} onClick={async () => { if (confirm('Supprimer ce lien ? Il ne marchera plus.')) { await deleteShareLink(l.code); load() } }}>🗑</button>
+          {open === l.code && <div className="q9-qr"><QRCode value={linkOf(l.code)} size={170} /></div>}
+        </div>
+      ))}
+    </div>
+  )
+}

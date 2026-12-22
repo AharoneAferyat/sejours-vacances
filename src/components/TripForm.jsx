@@ -13,7 +13,7 @@ function DateInput({ label, value, onChange }) {
         style={{ cursor: 'pointer' }}
       />
       {value && (
-        <div style={{ fontSize: '.72rem', color: 'var(--text-muted)', marginTop: '.2rem' }}>
+        <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginTop: '.2rem' }}>
           {new Date(value + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </div>
       )}
@@ -51,7 +51,8 @@ export default function TripForm({ initial, onSave, onClose }) {
 
   const [geocoding, setGeocoding] = useState(false)
   const [geoResult, setGeoResult] = useState(null)
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  // Nouvelle ville : l'ancienne position ne vaut plus rien, elle sera recherchée automatiquement
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v, ...(k === 'destination' && v !== f.destination ? { lat: null, lon: null } : {}) }))
 
   const nbDays = form.startDate && form.endDate && form.endDate >= form.startDate
     ? getDaysBetween(form.startDate, form.endDate).length : null
@@ -138,7 +139,7 @@ export default function TripForm({ initial, onSave, onClose }) {
         </div>
 
         {nbDays !== null && (
-          <div style={{ fontSize: '.78rem', color: 'var(--green)', marginBottom: '.75rem', fontWeight: 500 }}>
+          <div style={{ fontSize: '.8rem', color: 'var(--green)', marginBottom: '.75rem', fontWeight: 500 }}>
             ✓ {nbDays} jour{nbDays > 1 ? 's' : ''}
             {initial
               ? <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}> · les jours hors de cette plage seront supprimés, les nouveaux ajoutés</span>
@@ -159,11 +160,11 @@ export default function TripForm({ initial, onSave, onClose }) {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginBottom: '.9rem' }}>
-          <button className="btn btn-primary" onClick={handleGeocode} disabled={geocoding} style={{ fontSize: '.78rem' }}>
+          <button className="btn btn-primary" onClick={handleGeocode} disabled={geocoding} style={{ fontSize: '.8rem' }}>
             {geocoding ? '⏳ Recherche…' : '📍 Localiser pour la météo'}
           </button>
           {form.lat && (
-            <span style={{ fontSize: '.75rem', color: 'var(--green)', fontWeight: 500 }}>
+            <span style={{ fontSize: '.8rem', color: 'var(--green)', fontWeight: 500 }}>
               ✓ {geoResult ? geoResult.split(',')[0] : `${form.lat?.toFixed(3)}, ${form.lon?.toFixed(3)}`}
             </span>
           )}
@@ -192,7 +193,7 @@ export default function TripForm({ initial, onSave, onClose }) {
         {/* ── ÉTAPES SUPPLÉMENTAIRES ── */}
         {extraDests.length > 0 && (
           <div style={{ marginBottom: '.75rem' }}>
-            <div style={{ fontSize: '.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--text-muted)', marginBottom: '.5rem' }}>Étapes supplémentaires</div>
+            <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.5rem' }}>Étapes supplémentaires</div>
             {extraDests.map((ed, idx) => (
               <div key={ed.id || idx} style={{ background: 'var(--bg)', borderRadius: 12, padding: '.75rem', marginBottom: '.4rem', border: `2px solid ${ed.color || 'var(--border)'}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.4rem' }}>
@@ -200,10 +201,10 @@ export default function TripForm({ initial, onSave, onClose }) {
                     <div style={{ width: 14, height: 14, borderRadius: '50%', background: ed.color }} />
                     <span style={{ fontSize: '.82rem', fontWeight: 600 }}>Étape {idx + 2}</span>
                   </div>
-                  <button onClick={() => setExtraDests(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.75rem', color: 'var(--red)' }}>✕ Supprimer</button>
+                  <button onClick={() => setExtraDests(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--red)' }}>✕ Supprimer</button>
                 </div>
                 <div className="form-group" style={{ marginBottom: '.4rem' }}>
-                  <input value={ed.name} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, name: e.target.value } : d))} placeholder="Destination (ex: Grenoble)" style={{ fontSize: '.82rem' }} />
+                  <input value={ed.name} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, name: e.target.value, lat: null, lon: null } : d))} placeholder="Destination (ex: Grenoble)" style={{ fontSize: '.82rem' }} />
                 </div>
                 <div className="form-row" style={{ gap: '.4rem', marginBottom: '.4rem' }}>
                   <div className="form-group"><input type="date" value={ed.startDate} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, startDate: e.target.value } : d))} style={{ fontSize: '.8rem' }} /></div>

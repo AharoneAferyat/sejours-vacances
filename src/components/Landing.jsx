@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Logo from './Logo'
+import AuthForm from './AuthForm'
 import { useVisitPhotos, visitPhoto } from '../utils/photos'
 
 // ─── LE BILLET : une autre destination à chaque visite ──────────────────────
@@ -99,13 +100,22 @@ function SacADos() {
   )
 }
 
-// ─── FENÊTRE « J'AI UN CODE » ───────────────────────────────────────────────
-function CodeDialog({ onClose, onCode }) {
+// ─── FENÊTRES : COMPTE ET CODE ──────────────────────────────────────────────
+function Dialog({ onClose, label, children }) {
   const ref = useRef(null)
+  useEffect(() => { if (!ref.current.open) ref.current.showModal() }, [])
+  return (
+    <dialog ref={ref} className="q9-dialog" aria-label={label} onClose={onClose} onMouseDown={e => e.target === ref.current && ref.current.close()}>
+      <button type="button" className="q9-fermer" aria-label="Fermer" onClick={() => ref.current.close()}>×</button>
+      {children}
+    </dialog>
+  )
+}
+
+function CodeForm({ onCode }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => { if (!ref.current.open) ref.current.showModal() }, [])
   const submit = async e => {
     e.preventDefault()
     if (!code.trim()) return setError('Entre le code que tu as reçu.')
@@ -115,26 +125,22 @@ function CodeDialog({ onClose, onCode }) {
     if (err) setError(err)
   }
   return (
-    <dialog ref={ref} className="q9-dialog" aria-labelledby="q9-code-titre" onClose={onClose} onClick={e => e.target === ref.current && ref.current.close()}>
-      <form onSubmit={submit}>
-        <h2 id="q9-code-titre">Monte à bord</h2>
-        <label htmlFor="q9-code">Le code que ton ami t'a envoyé</label>
-        <input id="q9-code" value={code} onChange={e => setCode(e.target.value)} placeholder="SHR-ABC123" autoComplete="off" autoCapitalize="characters" autoFocus />
-        <p className="q9-erreur" role="alert">{error}</p>
-        <button className="q9-btn q9-jaune" disabled={busy}>{busy ? 'Vérification…' : 'Valider le code'}</button>
-        <button type="button" className="q9-lien" onClick={() => ref.current.close()}>Annuler</button>
-      </form>
-    </dialog>
+    <form onSubmit={submit}>
+      <h2>Monte à bord</h2>
+      <label htmlFor="q9-code">Le code que ton ami t'a envoyé</label>
+      <input id="q9-code" className="q9-code" value={code} onChange={e => setCode(e.target.value)} placeholder="SHR-ABCD2345" autoComplete="off" autoCapitalize="characters" />
+      <p className="q9-erreur" role="alert">{error}</p>
+      <button className="q9-btn q9-jaune" disabled={busy}>{busy ? 'Vérification…' : 'Valider le code'}</button>
+    </form>
   )
 }
 
-export default function Landing({ onSignIn, onCode }) {
+export default function Landing({ onCode, invited, inviteName, onCancelInvite }) {
   const [heure, setHeure] = useState(moment)
   const [billet] = useState(choisirDestination)
-  const [showCode, setShowCode] = useState(false)
+  const [dialog, setDialog] = useState(null) // null | 'signup' | 'login' | 'code'
   const [sac, setSac] = useState([true, true, true, false])
   const [ajouts, setAjouts] = useState([true, false, false])
-  const [message, setMessage] = useState('')
   const [photoKo, setPhotoKo] = useState(false)
 
   useVisitPhotos([billet.nom])
@@ -143,11 +149,7 @@ export default function Landing({ onSignIn, onCode }) {
 
   useEffect(() => { try { localStorage.setItem('q9_billet', billet.nom) } catch {} }, [billet])
 
-  const connexion = async () => {
-    setMessage('')
-    const user = await onSignIn()
-    if (!user) setMessage("La connexion n'a pas abouti. Réessaie, et autorise la fenêtre Google si ton navigateur la bloque.")
-  }
+  const inscription = () => setDialog('signup')
   const bascule = (setter, i) => setter(l => l.map((v, j) => (j === i ? !v : v)))
 
   return (
@@ -157,17 +159,16 @@ export default function Landing({ onSignIn, onCode }) {
         <div className="q9-in">
           <div className="q9-top">
             <Logo size={36} />
-            <button className="q9-lien" onClick={connexion}>Se connecter</button>
+            <button className="q9-lien" onClick={() => setDialog('login')}>Se connecter</button>
           </div>
           <div className="q9-duo">
             <div>
               <h1><span>Rendez-vous</span> quai&nbsp;9</h1>
               <p className="q9-lead">Dis où vous partez : l'IA vous aide à bâtir le programme. Le budget, les valises et les invitations de votre séjour entre amis suivent, au même endroit.</p>
               <div className="q9-actions">
-                <button className="q9-btn" onClick={connexion}>Créer un séjour</button>
-                <button className="q9-btn q9-vide" onClick={() => setShowCode(true)}>J'ai un code</button>
+                <button className="q9-btn" onClick={inscription}>Créer un séjour</button>
+                <button className="q9-btn q9-vide" onClick={() => setDialog('code')}>J'ai un code</button>
               </div>
-              {message && <p className="q9-message" role="alert">{message}</p>}
             </div>
             <div className="q9-billet">
               <div className="q9-bande"><span>Billet de séjour</span><span>Quai 9</span></div>
@@ -205,7 +206,7 @@ export default function Landing({ onSignIn, onCode }) {
             <h2>L'IA prépare le programme avec toi</h2>
             <p>Dis-lui ce que vous aimez, ou laisse-la remplir toute la semaine. Elle propose des activités adaptées à ta destination, avec la durée, la distance et le matériel à prévoir.</p>
             <p>Tu gardes ce qui te plaît, tu demandes autre chose pour le reste, et ça file dans le planning.</p>
-            <button className="q9-btn q9-jaune" onClick={connexion}>Essayer pour mon séjour</button>
+            <button className="q9-btn q9-jaune" onClick={inscription}>Essayer pour mon séjour</button>
           </div>
           <div className="q9-chat">
             <p className="q9-demande">Une journée tranquille à la montagne, sans trop marcher</p>
@@ -268,14 +269,20 @@ export default function Landing({ onSignIn, onCode }) {
           <div className="q9-etapes">
             <div><h3>Crée le séjour</h3><p>Une destination, des dates. La photo et la météo arrivent toutes seules.</p></div>
             <div><h3>Laisse l'IA proposer</h3><p>Elle remplit les journées avec toi. Tu ajustes, elle ne repropose pas ce qui est déjà prévu.</p></div>
-            <div><h3>Invite tes amis</h3><p>Par lien, par code ou en leur montrant un QR code.</p></div>
+            <div><h3>Invite tes amis</h3><p>Par e-mail, par lien ou en leur montrant un QR code. L'invitation les attend dans leur compte.</p></div>
           </div>
-          <button className="q9-btn q9-jaune" onClick={connexion}>Commencer avec Google</button>
+          <button className="q9-btn q9-jaune" onClick={inscription}>Créer mon compte</button>
           <footer><Logo size={28} /><span>Organise tes séjours entre amis</span></footer>
         </div>
       </section>
 
-      {showCode && <CodeDialog onClose={() => setShowCode(false)} onCode={onCode} />}
+      {dialog === 'code' && !invited && <Dialog label="Entrer un code" onClose={() => setDialog(null)}><CodeForm onCode={onCode} /></Dialog>}
+      {(invited || dialog === 'signup' || dialog === 'login') && (
+        <Dialog key={invited ? 'invitation' : dialog} label="Compte Quai 9" onClose={() => { setDialog(null); if (invited) onCancelInvite() }}>
+          <AuthForm mode={dialog === 'login' ? 'login' : 'signup'}
+            intro={invited && <p className="q9-intro"><strong>{inviteName ? `Tu es invité : ${inviteName}` : 'Tu es invité dans un séjour'}</strong>Crée ton compte ou connecte-toi pour monter à bord.</p>} />
+        </Dialog>
+      )}
     </div>
   )
 }

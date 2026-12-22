@@ -1,13 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { genId } from '../utils'
+import { merge3, same } from '../utils/merge'
 import {
-  saveToCloud, loadFromCloud, subscribeToCloud,
-  onAuthChange, signInWithGoogle, signOutUser, isUserAllowed, consumeInviteCode,
-  autoLinkVoyageur,
-  registerGuestAccess, findGuestByCode, saveGuestData, subscribeToOwnerTrip
+  onAuthChange, signOutUser, refreshAccount, loadUser, saveUser, migrateOldTrips,
+  subscribeToTrips, createTrip, saveTrip, deleteTripCloud, leaveTrip, removeMember, inviteEmail, tripContent,
+  subscribeToInvitations,
 } from '../firebase'
 
+const ADMIN_UIDS = ['lecSvR1xE5Ni17pngVfODqJ0XBs1']
 const DEFAULT_VOYAGEUR_NAME = 'Moi'
+const EMPTY = { trips: [], activeTripId: null, notes: [] }
 
 function makeVoyageurData() {
   return { valise: [], sac: [] }
@@ -46,229 +48,170 @@ function fixTrips(trips) {
       days = [...kept, ...added].sort((a, b) => a.date.localeCompare(b.date))
       days = days.map(d => ({ ...d, label: formatLabel(d.date) }))
     }
-    return { ...t, days, voyageurs, activeVoyageurId: t.activeVoyageurId || voyageurs[0]?.id, voyageurData }
+    return { ...t, days, voyageurs, voyageurData }
   })
 }
 
-// Guest session stored in localStorage
-function getGuestSession() {
-  try {
-    const raw = localStorage.getItem('guest_session')
-    return raw ? JSON.parse(raw) : null
-  } catch { return null }
-}
-
-function saveGuestSession(session) {
-  localStorage.setItem('guest_session', JSON.stringify(session))
-}
-
-function clearGuestSession() {
-  localStorage.removeItem('guest_session')
-  localStorage.removeItem('guest_name')
-  localStorage.removeItem('guest_pass')
-}
+const fixTrip = t => fixTrips([t])[0]
 
 export function useStore() {
-  const [uid, setUid] = useState(null)
-  const [userEmail, setUserEmail] = useState(null)
-  const [userDisplayName, setUserDisplayName] = useState(null)
-  const ADMIN_UIDS = ['lecSvR1xE5Ni17pngVfODqJ0XBs1']
-  const [isAdmin, setIsAdmin] = useState(false)
-  const [isAllowed, setIsAllowed] = useState(false)
-  const [allowedLoading, setAllowedLoading] = useState(true)
+  const [user, setUser] = useState(null) // { uid, email, name, emailVerified }
   const [authLoading, setAuthLoading] = useState(true)
-  const [guestSession, setGuestSessionState] = useState(getGuestSession)
-  const [state, setState] = useState({ trips: [], activeTripId: null, notes: [] })
+  const [state, setState] = useState(EMPTY)
   const [dataLoaded, setDataLoaded] = useState(false)
-  const saveTimeout = useRef(null)
-  const lastSaveTime = useRef(0)
-  const initialized = useRef(false)
-  const isGuest = !!guestSession && !uid
+  const [syncing, setSyncing] = useState(false)
+  const [saveError, setSaveError] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [invitations, setInvitations] = useState([])
 
-  // ─── AUTH ─────────────────────────────────────────────────────────────────
+  const current = useRef(EMPTY)      // l'état affiché, toujours à jour
+  const received = useRef(new Map()) // la dernière version reçue de chaque séjour
+  const saving = useRef(null)
+  const timer = useRef(null)
+
+  const uid = user?.uid || null
+  const isAdmin = ADMIN_UIDS.includes(uid)
+
+  const apply = useCallback(next => { current.current = next; setState(next) }, [])
+
+  // ─── COMPTE ───────────────────────────────────────────────────────────────
+  useEffect(() => onAuthChange(u => {
+    // Retenu pour ne pas montrer la page d'accueil publique aux habitués pendant la connexion
+    try { u ? localStorage.setItem('q9_connecte', '1') : localStorage.removeItem('q9_connecte') } catch {}
+    setUser(u ? { uid: u.uid, email: u.email || '', name: u.displayName || '', emailVerified: u.emailVerified } : null)
+    setAuthLoading(false)
+  }), [])
+
+  // De retour sur le site après avoir cliqué sur le lien de confirmation
   useEffect(() => {
-    const unsub = onAuthChange(async user => {
-      // Retenu pour ne pas montrer la page d'accueil publique aux habitués pendant la connexion
-      try { user ? localStorage.setItem('q9_connecte', '1') : localStorage.removeItem('q9_connecte') } catch {}
-      setUid(user?.uid || null)
-      setUserEmail(user?.email || null)
-      setUserDisplayName(user?.displayName || null)
-      if (user) {
-        const emailFromProvider = user.providerData?.[0]?.email || user.email || ''
-        const admin = ADMIN_UIDS.includes(user.uid)
-        setIsAdmin(admin)
-        setIsAllowed(admin ? true : await isUserAllowed(user.uid, emailFromProvider))
-        setAllowedLoading(false)
-        // Auto-lier ce compte aux voyageurs existants qui ont le même email
-        autoLinkVoyageur(user.uid, emailFromProvider).catch(() => {})
-      } else {
-        setIsAdmin(false)
-        setIsAllowed(false)
-        setAllowedLoading(false)
-      }
-      setAuthLoading(false)
-    })
-    return () => unsub()
-  }, [])
+    if (!uid || user.emailVerified) return
+    window.addEventListener('focus', refreshAccount)
+    return () => window.removeEventListener('focus', refreshAccount)
+  }, [uid, user?.emailVerified])
 
-  // Re-vérifier si l'utilisateur est toujours autorisé au focus de la page
-  useEffect(() => {
-    // Seulement pour un compte qui avait un accès donné par l'admin : s'il est retiré, on déconnecte.
-    // Un nouveau visiteur, lui, n'a jamais eu d'accès spécial et doit rester connecté.
-    if (!uid || !isAllowed || ADMIN_UIDS.includes(uid)) return
-    const checkAllowed = async () => {
-      const still = await isUserAllowed(uid, userEmail || '')
-      if (!still) {
-        setIsAllowed(false)
-        signOutUser()
-      }
-    }
-    window.addEventListener('focus', checkAllowed)
-    return () => window.removeEventListener('focus', checkAllowed)
-  }, [uid, userEmail, isAllowed])
-
-  // ─── LOAD DATA ────────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (authLoading) return
-
-    // GUEST SESSION
-    if (!uid && guestSession) {
-      setDataLoaded(false)
-      initialized.current = false
-      loadFromCloud(guestSession.ownerUid).then(ownerData => {
-        if (ownerData?.trips) {
-          const trip = ownerData.trips.find(t => t.id === guestSession.tripId)
-          if (trip) {
-            const fixedTrip = fixTrips([trip])[0]
-            setState({ trips: [fixedTrip], activeTripId: fixedTrip.id, notes: [] })
-          }
-        }
-        initialized.current = true
-        setDataLoaded(true)
-      })
-
-      // Real-time sync from owner
-      const unsub = subscribeToOwnerTrip(guestSession.ownerUid, (ownerData) => {
-        if (Date.now() - lastSaveTime.current < 3000) return
-        const trip = ownerData?.trips?.find(t => t.id === guestSession.tripId)
-        if (trip) {
-          const fixedTrip = fixTrips([trip])[0]
-          setState({ trips: [fixedTrip], activeTripId: fixedTrip.id, notes: [] })
-        }
-      })
-      return () => unsub()
-    }
-
-    // GOOGLE AUTH
-    if (uid) {
-      setDataLoaded(false)
-      initialized.current = false
-      loadFromCloud(uid).then(async cloudData => {
-        let ownData = { trips: [], activeTripId: null, notes: [] }
-        if (cloudData?.trips) {
-          ownData = { ...cloudData, trips: fixTrips(cloudData.trips) }
-          saveToCloud(uid, ownData)
-        }
-
-        // Also load trips where this user's email is listed as a voyageur
-        // (email-based guest access from other organizers)
-        // This is done by querying guestAccess where email matches
-        // For now, we rely on the organizer having added their email to the voyageur
-        // The shared trip data is stored under the owner's UID
-
-        setState(ownData)
-        if (!ownData.activeTripId && ownData.trips.length > 0) {
-          setState(s => ({ ...s, activeTripId: ownData.trips[0].id }))
-        }
-        initialized.current = true
-        setDataLoaded(true)
-      })
-
-      const unsub = subscribeToCloud(uid, (cloudData) => {
-        if (!cloudData?.trips) return
-        if (Date.now() - lastSaveTime.current < 3000) return
-        setState({ ...cloudData, trips: fixTrips(cloudData.trips) })
-      })
-      return () => unsub()
-    }
-  }, [uid, authLoading, guestSession])
-
-  // ─── SAVE ─────────────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!initialized.current) return
-    if (saveTimeout.current) clearTimeout(saveTimeout.current)
-    saveTimeout.current = setTimeout(() => {
-      lastSaveTime.current = Date.now()
-      if (uid) {
-        // Owner: save everything
-        saveToCloud(uid, state)
-      } else if (isGuest && guestSession) {
-        // Guest: save only own valise/sac
-        const trip = state.trips.find(t => t.id === guestSession.tripId)
-        if (trip) {
-          const vd = trip.voyageurData?.[guestSession.voyageurId]
-          if (vd) {
-            saveGuestData(guestSession.ownerUid, guestSession.tripId, guestSession.voyageurId, vd.valise || [], vd.sac || [])
-          }
-        }
-      }
-    }, 1000)
-  }, [state, uid, isGuest, guestSession])
-
-  const update = useCallback((updater) => {
-    setState(prev => typeof updater === 'function' ? updater(prev) : { ...prev, ...updater })
-  }, [])
-
-  // ─── GUEST LOGIN ──────────────────────────────────────────────────────────
-  const loginWithCode = useCallback(async (name, code) => {
-    const guest = await findGuestByCode(name, code)
-    if (!guest) return { error: 'Code incorrect ou voyageur introuvable' }
-    const session = {
-      ownerUid: guest.ownerUid,
-      tripId: guest.tripId,
-      voyageurId: guest.voyageurId,
-      voyageurName: guest.voyageurName,
-    }
-    saveGuestSession(session)
-    setGuestSessionState(session)
-    return { ok: true }
-  }, [])
-
-  const signOut = useCallback(async () => {
-    if (uid) await signOutUser()
-    clearGuestSession()
-    setGuestSessionState(null)
-    setUid(null)
-    setState({ trips: [], activeTripId: null, notes: [] })
-    setDataLoaded(false)
+  // ─── ENREGISTREMENT ───────────────────────────────────────────────────────
+  const save = useCallback(async () => {
+    if (!uid || saving.current) return
+    const changed = current.current.trips.filter(t => !received.current.has(t.id) || !same(tripContent(received.current.get(t.id)), tripContent(t)))
+    if (!changed.length) return setSaveError(false)
+    setSyncing(true)
+    saving.current = Promise.all(changed.map(t => {
+      const base = received.current.get(t.id)
+      return base ? saveTrip(t.id, base, t, fixTrip) : createTrip(uid, t)
+    }))
+    let ok = true
+    try { await saving.current } catch (e) { ok = false; console.warn('Enregistrement :', e.code || e) }
+    saving.current = null
+    setSyncing(false)
+    setSaveError(!ok)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(save, ok ? 700 : 8000) // reprend ce qui a changé entre-temps, ou réessaie
   }, [uid])
 
+  const update = useCallback(updater => {
+    apply(typeof updater === 'function' ? updater(current.current) : { ...current.current, ...updater })
+    clearTimeout(timer.current)
+    timer.current = setTimeout(save, 700)
+  }, [apply, save])
+
+  // Ne pas perdre la dernière modification en quittant la page
+  useEffect(() => {
+    const leaving = () => { if (document.visibilityState === 'hidden') save() }
+    document.addEventListener('visibilitychange', leaving)
+    window.addEventListener('online', save)
+    return () => { document.removeEventListener('visibilitychange', leaving); window.removeEventListener('online', save) }
+  }, [save])
+
+  // ─── CHARGEMENT ───────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!uid) return
+    let stop = () => {}, cancelled = false
+    received.current = new Map()
+    apply(EMPTY)
+    setDataLoaded(false)
+    setLoadError(false)
+
+    const start = async () => {
+      const mine = await loadUser(uid)
+      let activeTripId = mine?.activeTripId || null
+      if (mine?.trips?.length && !mine.migratedAt) activeTripId = await migrateOldTrips(uid, user.email, mine)
+      await saveUser(uid, { email: user.email, name: user.name, ...(mine?.createdAt ? {} : { createdAt: Date.now() }) })
+      if (cancelled) return
+      apply({ ...EMPTY, activeTripId, notes: mine?.notes || [] })
+
+      stop = subscribeToTrips(uid, docs => {
+        const s = current.current
+        const incoming = docs.map(d => {
+          const fresh = fixTrip(d)
+          const mineNow = s.trips.find(t => t.id === d.id)
+          const base = received.current.get(d.id)
+          const merged = mineNow ? { ...fresh, ...merge3(tripContent(base), tripContent(mineNow), tripContent(fresh)) } : fresh
+          return { ...merged, activeVoyageurId: mineNow?.activeVoyageurId || fresh.voyageurs.find(v => v.uid === uid)?.id || fresh.voyageurs[0]?.id }
+        })
+        // Un séjour tout juste créé ici n'est pas encore dans la liste reçue
+        const notSentYet = s.trips.filter(t => !received.current.has(t.id) && !docs.some(d => d.id === t.id))
+        received.current = new Map(docs.map(d => [d.id, fixTrip(d)]))
+        const trips = [...incoming, ...notSentYet].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''))
+        apply({ ...s, trips, activeTripId: trips.some(t => t.id === s.activeTripId) ? s.activeTripId : trips[0]?.id || null })
+        setDataLoaded(true)
+      }, e => { console.warn('Séjours :', e.code); setLoadError(true) })
+    }
+    start().catch(e => { console.warn('Chargement :', e.code || e); if (!cancelled) setLoadError(true) })
+    return () => { cancelled = true; stop(); clearTimeout(timer.current) }
+  }, [uid])
+
+  // Invitations reçues : seulement si l'e-mail est confirmé
+  useEffect(() => {
+    setInvitations([])
+    if (!uid || !user.emailVerified || !user.email) return
+    return subscribeToInvitations(user.email, setInvitations)
+  }, [uid, user?.emailVerified, user?.email])
+
+  // Le séjour ouvert et les notes restent personnels
+  useEffect(() => {
+    if (!uid || !dataLoaded) return
+    const id = setTimeout(() => saveUser(uid, { activeTripId: state.activeTripId, notes: state.notes || [] }).catch(() => {}), 1200)
+    return () => clearTimeout(id)
+  }, [uid, dataLoaded, state.activeTripId, state.notes])
+
+  const signOut = useCallback(async () => {
+    await save()
+    await signOutUser()
+    apply(EMPTY)
+    setDataLoaded(false)
+  }, [save, apply])
+
   // ─── TRIPS ─────────────────────────────────────────────────────────────────
-  const addTrip = useCallback((trip) => {
+  const addTrip = useCallback((trip, modele) => {
     const vid = 'v_' + Date.now()
     const fullTrip = {
       ...trip,
-      voyageurs: [{ id: vid, name: 'Moi' }],
+      ownerUid: uid, memberUids: [uid], invitedEmails: [],
+      voyageurs: [{ id: vid, name: user?.name?.split(' ')[0] || DEFAULT_VOYAGEUR_NAME, email: user?.email || null, uid }],
       activeVoyageurId: vid,
-      voyageurData: { [vid]: makeVoyageurData() },
+      voyageurData: { [vid]: modele ? { valise: modele.valise, sac: modele.sac } : makeVoyageurData() },
     }
     update(s => ({ ...s, trips: [...s.trips, fullTrip], activeTripId: fullTrip.id }))
-  }, [update])
+  }, [update, uid, user])
 
   const updateTrip = useCallback((tripId, changes) => {
-    update(s => ({ ...s, trips: s.trips.map(t => t.id === tripId ? { ...t, ...changes } : t) }))
+    update(s => ({ ...s, trips: s.trips.map(t => t.id === tripId ? { ...t, ...(typeof changes === 'function' ? changes(t) : changes) } : t) }))
   }, [update])
 
-  const deleteTrip = useCallback((tripId) => {
-    update(s => {
-      const remaining = s.trips.filter(t => t.id !== tripId)
-      return { ...s, trips: remaining, activeTripId: remaining[0]?.id || null }
-    })
-  }, [update])
+  // L'organisateur supprime le séjour ; un invité le quitte seulement
+  const deleteTrip = useCallback(async tripId => {
+    const trip = current.current.trips.find(t => t.id === tripId)
+    try {
+      if (received.current.has(tripId)) await (trip.ownerUid === uid ? deleteTripCloud(tripId, uid) : leaveTrip(tripId, uid))
+    } catch (e) { console.warn('Suppression :', e.code); return alert("Le séjour n'a pas pu être supprimé. Vérifie ta connexion et réessaie.") }
+    received.current.delete(tripId)
+    const remaining = current.current.trips.filter(t => t.id !== tripId)
+    apply({ ...current.current, trips: remaining, activeTripId: remaining[0]?.id || null })
+  }, [uid, apply])
 
   const setActiveTrip = useCallback((tripId) => {
-    update(s => ({ ...s, activeTripId: tripId }))
-  }, [update])
+    apply({ ...current.current, activeTripId: tripId })
+  }, [apply])
 
   // ─── DAYS ──────────────────────────────────────────────────────────────────
   const addDay = useCallback((tripId, day) => {
@@ -393,47 +336,23 @@ export function useStore() {
   }, [update])
 
   // ─── VOYAGEURS ─────────────────────────────────────────────────────────────
-  const addVoyageur = useCallback((tripId, name, email = null) => {
-    const vid = 'v_' + Date.now()
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => {
-        if (t.id !== tripId) return t
-        // Register guest access if no email (code-based)
-        if (!email && uid) {
-          registerGuestAccess(uid, tripId, t.name, vid, name)
-        }
-        return {
-          ...t,
-          voyageurs: [...(t.voyageurs||[]), { id: vid, name, email }],
-          voyageurData: { ...(t.voyageurData||{}), [vid]: makeVoyageurData() },
-        }
-      })
-    }))
-  }, [update, uid])
-
-  const updateVoyageurEmail = useCallback((tripId, vid, email) => {
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => t.id !== tripId ? t : {
-        ...t,
-        voyageurs: (t.voyageurs||[]).map(v => v.id === vid ? { ...v, email } : v)
-      })
-    }))
-  }, [update])
+  // Avec un e-mail, la personne reçoit aussi l'invitation dans son compte
+  const inviteToTrip = useCallback(async (tripId, email) => {
+    const e = email.trim().toLowerCase()
+    try { await inviteEmail(tripId, e); return true } catch (err) { console.warn('Invitation :', err.code); return false }
+  }, [])
 
   const removeVoyageur = useCallback((tripId, vid) => {
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => {
-        if (t.id !== tripId) return t
-        const remaining = (t.voyageurs||[]).filter(v => v.id !== vid)
-        const vd = { ...(t.voyageurData||{}) }
-        delete vd[vid]
-        return { ...t, voyageurs: remaining, activeVoyageurId: t.activeVoyageurId === vid ? remaining[0]?.id : t.activeVoyageurId, voyageurData: vd }
-      })
-    }))
-  }, [update])
+    const trip = current.current.trips.find(t => t.id === tripId)
+    const gone = trip?.voyageurs.find(v => v.id === vid)
+    if (gone?.uid && gone.uid !== uid && trip.ownerUid === uid) removeMember(tripId, gone.uid).catch(e => console.warn('Retrait :', e.code))
+    update(s => ({ ...s, trips: s.trips.map(t => {
+      if (t.id !== tripId) return t
+      const vd = { ...(t.voyageurData || {}) }
+      delete vd[vid]
+      return { ...t, voyageurs: t.voyageurs.filter(v => v.id !== vid), voyageurData: vd }
+    }) }))
+  }, [update, uid])
 
   const setActiveVoyageur = useCallback((tripId, vid) => {
     update(s => ({ ...s, trips: s.trips.map(t => t.id === tripId ? { ...t, activeVoyageurId: vid } : t) }))
@@ -523,10 +442,7 @@ export function useStore() {
   const activeTrip = state.trips.find(t => t.id === state.activeTripId) || null
   const tripVoyageurs = activeTrip?.voyageurs || []
 
-  // Guest sees only their own voyageur
-  const activeVoyageurId = isGuest
-    ? guestSession.voyageurId
-    : (activeTrip?.activeVoyageurId || tripVoyageurs[0]?.id)
+  const activeVoyageurId = tripVoyageurs.some(v => v.id === activeTrip?.activeVoyageurId) ? activeTrip.activeVoyageurId : tripVoyageurs[0]?.id
 
   const voyageurData = activeTrip?.voyageurData || {}
   const currentValise = voyageurData[activeVoyageurId]?.valise || []
@@ -534,18 +450,15 @@ export function useStore() {
 
   return {
     ...state,
-    uid, userEmail, authLoading, dataLoaded,
-    isAdmin, isAllowed, allowedLoading,
-    isGuest, guestSession,
-    signIn: signInWithGoogle,
-    signOut,
-    loginWithCode,
-    activeTrip, tripVoyageurs, activeVoyageurId, userDisplayName,
+    uid, user, userEmail: user?.email || '', userDisplayName: user?.name || '',
+    authLoading, dataLoaded, loadError, syncing, saveError, invitations,
+    isAdmin, signOut,
+    activeTrip, tripVoyageurs, activeVoyageurId,
     currentValise, currentSac,
     addTrip, updateTrip, deleteTrip, setActiveTrip,
     addDay, updateDay, deleteDay, validateDay,
     addActivity, updateActivity, deleteActivity, moveActivity, reorderActivities, validateActivity,
-    addVoyageur, removeVoyageur, updateVoyageurEmail, setActiveVoyageur,
+    removeVoyageur, inviteToTrip, setActiveVoyageur,
     updateValiseItemQty, updateSacItemQty,
     toggleValiseItem, addValiseItem, removeValiseItem,
     toggleSacItem, addSacItem, removeSacItem,

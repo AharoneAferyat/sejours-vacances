@@ -45,7 +45,7 @@ function MoveModal({ onMove, onClose }) {
           <label>Nouvelle date (JJ/MM/AAAA)</label>
           <input value={display} onChange={handleChange} placeholder="ex: 09/07/2026" maxLength={10} />
         </div>
-        <p style={{ fontSize: '.78rem', color: 'var(--text-muted)', marginBottom: '.75rem' }}>
+        <p style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.75rem' }}>
           Si la date n'existe pas encore dans le planning, elle sera créée automatiquement.
         </p>
         <div className="modal-actions">
@@ -77,8 +77,8 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
           {act.subtitle && <div className="act-main-sub">{act.subtitle}</div>}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-          {act.skipped && <span style={{ fontSize: '.62rem', padding: '1px 6px', borderRadius: 6, background: 'var(--amber-light)', color: 'var(--amber)', fontWeight: 600 }}>Non fait</span>}
-          {act.done && <span style={{ fontSize: '.62rem', padding: '1px 6px', borderRadius: 6, background: 'var(--green-light)', color: 'var(--green)', fontWeight: 600 }}>✅</span>}
+          {act.skipped && <span style={{ fontSize: '.8rem', padding: '1px 6px', borderRadius: 6, background: 'var(--amber-light)', color: 'var(--amber)', fontWeight: 600 }}>Non fait</span>}
+          {act.done && <span style={{ fontSize: '.8rem', padding: '1px 6px', borderRadius: 6, background: 'var(--green-light)', color: 'var(--green)', fontWeight: 600 }}>✅</span>}
           <span className={`badge badge-${act.difficulty}`}>{diff.label}</span>
           <span style={{ color: 'var(--text-muted)', fontSize: '.8rem' }}>{open ? '▴' : '▾'}</span>
         </div>
@@ -190,7 +190,7 @@ export default function DayCard({ day, tripId, isToday, onValidateDay, onDeleteD
             <div className="card-title">
               {isToday && <span style={{ color: 'var(--green-mid)' }}>▶ </span>}
               {day.label}
-              {isVoyage && <span style={{ marginLeft: '.4rem', fontSize: '.62rem', fontWeight: 600, color: 'var(--blue)', background: 'var(--blue-light)', padding: '1px 7px', borderRadius: 12, verticalAlign: 'middle' }}>TRAJET</span>}
+              {isVoyage && <span style={{ marginLeft: '.4rem', fontSize: '.8rem', fontWeight: 600, color: 'var(--blue)', background: 'var(--blue-light)', padding: '1px 7px', borderRadius: 12, verticalAlign: 'middle' }}>TRAJET</span>}
             </div>
             {(stats.totalKm > 0 || stats.totalMin > 0) && (
               <div className="card-sub">
@@ -244,7 +244,7 @@ export default function DayCard({ day, tripId, isToday, onValidateDay, onDeleteD
           <div style={{ display: 'flex', gap: '.4rem', marginTop: '.4rem' }}>
             <button className="btn" style={{ flex: 1, justifyContent: 'center', borderStyle: 'dashed' }}
               onClick={() => setShowForm(true)}>＋ Ajouter une activité</button>
-            <button className="btn" style={{ fontSize: '.72rem', whiteSpace: 'nowrap' }}
+            <button className="btn" style={{ fontSize: '.8rem', whiteSpace: 'nowrap' }}
               onClick={() => onAISearch && onAISearch(day.id)}>🤖 IA</button>
           </div>
         </div>

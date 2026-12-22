@@ -8,8 +8,11 @@ const SECTIONS = [
     { q: "Comment modifier ou supprimer un séjour ?", a: "En haut de la page, à côté du nom de ton séjour, tu trouveras un bouton ✏️ pour le modifier et un bouton 🗑 pour le supprimer." },
   ]},
   { title: '👥 Invitations & Voyageurs', items: [
-    { q: "Comment inviter quelqu'un ?", a: "Depuis la page d'accueil ou la page Infos de ton séjour, clique sur 'Inviter'. Tu pourras créer un lien à envoyer ou un QR code à faire scanner. La personne invitée devra se connecter avec son compte Google pour rejoindre." },
-    { q: "Et si je veux inviter par code ?", a: "Sur la page d'accueil, la personne clique sur « J'ai un code ». Elle entre le code, puis se connecte obligatoirement avec Google." },
+    { q: "Comment inviter quelqu'un ?", a: "Clique sur 'Inviter' sur le billet du séjour, ou va dans Infos. Entre son e-mail : l'invitation apparaît dans son compte Quai 9. Tu peux aussi créer un lien ou un QR code. Quai 9 n'envoie pas d'e-mail, pense à prévenir la personne." },
+    { q: "Et si j'ai reçu un code ?", a: "Sur la page d'accueil, clique sur « J'ai un code », puis crée ton compte ou connecte-toi." },
+    { q: "Que peuvent faire mes invités ?", a: "Remplir le planning, le budget et les listes avec toi. Toi seul peux inviter, retirer quelqu'un ou supprimer le séjour." },
+    { q: "Pourquoi je ne vois pas mon invitation ?", a: "Vérifie que ton ami a utilisé le même e-mail que celui de ton compte, et que tu as confirmé cet e-mail en cliquant sur le lien reçu à l'inscription." },
+    { q: "Comment supprimer mon compte ?", a: "Dans 'Mon compte', tout en bas. Ton compte et les séjours que tu organises sont effacés pour toujours." },
     { q: "Comment gérer les voyageurs ?", a: "Dans le menu à gauche (ou en bas sur téléphone), clique sur '👥 Voyageurs'. Tu pourras ajouter ou retirer des participants. Si ton séjour a plusieurs étapes, tu peux choisir qui participe à quelle étape." },
     { q: "Un voyageur peut participer à une seule étape ?", a: "Oui ! En multi-destination, chaque voyageur peut être assigné à certaines étapes seulement dans la gestion des voyageurs." },
   ]},
@@ -49,7 +52,7 @@ export default function FAQ({ onClose, inline }) {
   const content = (
     <>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-        <h2 style={{ margin: 0, fontFamily: "'Playfair Display', serif", fontSize: '1.15rem' }}>❓ Aide & FAQ</h2>
+        <h2 style={{ margin: 0, fontFamily: 'var(--titre)', fontSize: '1.15rem' }}>❓ Aide & FAQ</h2>
         {!inline && <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', color: 'var(--text-muted)' }}>✕</button>}
       </div>
       <p style={{ fontSize: '.82rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
@@ -65,7 +68,7 @@ export default function FAQ({ onClose, inline }) {
             color: 'var(--text)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
           }}>
             {section.title}
-            <span style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>{openSection === sIdx ? '▼' : '▶'}</span>
+            <span style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>{openSection === sIdx ? '▼' : '▶'}</span>
           </button>
           {openSection === sIdx && (
             <div style={{ border: '1px solid var(--border)', borderTop: 'none', borderRadius: '0 0 10px 10px', overflow: 'hidden' }}>
@@ -81,7 +84,7 @@ export default function FAQ({ onClose, inline }) {
                       fontWeight: isOpen ? 600 : 400, display: 'flex', justifyContent: 'space-between', alignItems: 'center'
                     }}>
                       <span>{item.q}</span>
-                      <span style={{ fontSize: '.7rem', flexShrink: 0, marginLeft: '.5rem' }}>{isOpen ? '−' : '+'}</span>
+                      <span style={{ fontSize: '.8rem', flexShrink: 0, marginLeft: '.5rem' }}>{isOpen ? '−' : '+'}</span>
                     </button>
                     {isOpen && (
                       <div style={{ padding: '.5rem .85rem .65rem', fontSize: '.8rem', color: 'var(--text-muted)', lineHeight: 1.55, background: 'var(--card)' }}>

@@ -1,8 +1,8 @@
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
+import { connectedUser, json, underDailyLimit } from '../lib/limits.mjs'
+
+// Nombre de demandes à l'IA par personne et par jour
+const DAILY_LIMIT = 30
+const MAX_PROMPT = 12000
 
 const MODELS = [
   { model: 'gemini-2.0-flash-lite', api: 'v1beta' },
@@ -98,39 +98,27 @@ async function tryModel(model, api, key, prompt) {
   }
 }
 
-export const handler = async (event) => {
-  if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: CORS, body: '' }
-  if (event.httpMethod !== 'POST') return { statusCode: 405, headers: CORS, body: 'Method Not Allowed' }
+export default async function handler(req) {
+  if (req.method !== 'POST') return json({ error: 'Method Not Allowed' }, 405)
 
-  const keys = [
-    process.env.GEMINI_API_KEY,
-    process.env.GEMINI_API_KEY_2,
-    process.env.GEMINI_API_KEY_3,
-  ].filter(Boolean)
+  const uid = await connectedUser(req)
+  if (!uid) return json({ error: 'Connecte-toi pour utiliser l\'IA.' }, 401)
 
-  if (!keys.length) return {
-    statusCode: 500, headers: { ...CORS, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ error: 'No API key configured' })
-  }
+  const keys = [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2, process.env.GEMINI_API_KEY_3].filter(Boolean)
+  if (!keys.length) return json({ error: 'No API key configured' }, 500)
 
   let prompt
-  try { ({ prompt } = JSON.parse(event.body || '{}')) } catch {
-    return { statusCode: 400, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Invalid body' }) }
-  }
-  if (!prompt) return { statusCode: 400, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Missing prompt' }) }
+  try { ({ prompt } = await req.json()) } catch { return json({ error: 'Invalid body' }, 400) }
+  if (typeof prompt !== 'string' || !prompt.trim()) return json({ error: 'Missing prompt' }, 400)
+  if (prompt.length > MAX_PROMPT) return json({ error: 'Demande trop longue.' }, 413)
+
+  if (!(await underDailyLimit('ia', uid, DAILY_LIMIT))) return json({ error: 'LIMITE_JOUR' }, 429)
 
   const errors = []
   for (const { model, api } of MODELS) {
     for (const key of keys) {
       const result = await tryModel(model, api, key, prompt)
-      if (result.ok) {
-        // Renvoie le tableau JSON parsé directement — plus rien à parser côté client
-        return {
-          statusCode: 200,
-          headers: { ...CORS, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ok: true, data: result.parsed })
-        }
-      }
+      if (result.ok) return json({ ok: true, data: result.parsed })
       errors.push(`${model}: ${result.error}`)
       if (result.error === 'not_found') break
       if (result.error === 'quota') continue
@@ -138,10 +126,5 @@ export const handler = async (event) => {
       await sleep(200)
     }
   }
-
-  return {
-    statusCode: 502,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ error: errors[errors.length - 1], attempts: errors })
-  }
+  return json({ error: errors[errors.length - 1], attempts: errors }, 502)
 }

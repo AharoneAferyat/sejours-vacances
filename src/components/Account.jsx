@@ -1,0 +1,50 @@
+import { useState } from 'react'
+import { deleteAccount, usesPassword } from '../firebase'
+import Invitations, { ConfirmEmail } from './Invitations'
+
+export default function Account({ user, invitations, trips, onAccepted, onSignOut }) {
+  const [closing, setClosing] = useState(false)
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const mine = trips.filter(t => t.ownerUid === user.uid)
+
+  const remove = async e => {
+    e.preventDefault()
+    setBusy(true); setError('')
+    const res = await deleteAccount(password)
+    if (res.error) { setBusy(false); setError(res.error) }
+  }
+
+  return (
+    <div className="q9-compte">
+      <h2 className="q9-titre">Mon compte</h2>
+      <div className="info-card">
+        <h3>{user.name || 'Voyageur'}</h3>
+        <p>{user.email}</p>
+        <button className="btn" onClick={onSignOut}>Se déconnecter</button>
+      </div>
+      <ConfirmEmail user={user} />
+      <div className="info-card">
+        <h3>Mes invitations</h3>
+        {invitations.length ? <Invitations user={user} invitations={invitations} onAccepted={onAccepted} />
+          : <p>Aucune invitation en attente. Pour t'inviter, un ami entre ton e-mail ({user.email}) dans son séjour.</p>}
+      </div>
+      <div className="info-card">
+        <h3>Supprimer mon compte</h3>
+        <p>Ton compte et {mine.length > 1 ? `les ${mine.length} séjours que tu organises` : mine.length ? 'le séjour que tu organises' : 'tes données'} seront effacés pour toujours, y compris pour tes invités. Tu quitteras aussi les séjours de tes amis.</p>
+        {!closing ? <button className="btn btn-danger" onClick={() => setClosing(true)}>Supprimer mon compte</button> : (
+          <form onSubmit={remove} className="form-group">
+            {usesPassword() && <><label htmlFor="mdp-suppr">Ton mot de passe, pour confirmer</label>
+              <input id="mdp-suppr" type="password" required value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></>}
+            {error && <p role="alert" style={{ color: 'var(--red)' }}>{error}</p>}
+            <div className="modal-actions">
+              <button type="button" className="btn" onClick={() => setClosing(false)}>Annuler</button>
+              <button className="btn q9-suppr" disabled={busy}>{busy ? 'Suppression…' : 'Tout supprimer'}</button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}

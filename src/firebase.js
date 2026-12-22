@@ -1,6 +1,14 @@
 import { initializeApp } from 'firebase/app'
-import { getFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, collection, query, where, getDocs } from 'firebase/firestore'
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth'
+import {
+  initializeFirestore, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, onSnapshot, collection, query, where,
+  runTransaction, writeBatch, arrayUnion, arrayRemove, increment,
+} from 'firebase/firestore'
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onIdTokenChanged, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, deleteUser,
+  reauthenticateWithPopup, reauthenticateWithCredential, EmailAuthProvider,
+} from 'firebase/auth'
+import { merge3, same } from './utils/merge'
 
 const firebaseConfig = {
   apiKey: "AIzaSyDQHZKkob_S1zXDjjuWPc_SefM9Fk7rhMg",
@@ -12,482 +20,285 @@ const firebaseConfig = {
 }
 
 const app = initializeApp(firebaseConfig)
-export const db = getFirestore(app)
+export const db = initializeFirestore(app, { ignoreUndefinedProperties: true })
 export const auth = getAuth(app)
+auth.languageCode = 'fr'
 
-// ─── GOOGLE AUTH ───────────────────────────────────────────────────────────
-export async function signInWithGoogle() {
-  const provider = new GoogleAuthProvider()
-  try {
-    const result = await signInWithPopup(auth, provider)
-    return result.user
-  } catch (e) {
-    console.error('Sign in error:', e)
-    return null
+const tripRef = id => doc(db, 'trips', id)
+const userRef = uid => doc(db, 'users', uid)
+const cleanEmail = e => (e || '').trim().toLowerCase()
+
+// ─── COMPTES ───────────────────────────────────────────────────────────────
+
+const AUTH_ERRORS = {
+  'auth/email-already-in-use': 'Un compte existe déjà avec cet e-mail. Connecte-toi plutôt.',
+  'auth/invalid-email': "Cet e-mail n'a pas l'air valide.",
+  'auth/weak-password': 'Choisis un mot de passe d\'au moins 8 caractères.',
+  'auth/password-does-not-meet-requirements': 'Choisis un mot de passe plus long.',
+  'auth/invalid-credential': 'E-mail ou mot de passe incorrect. Si tu as créé ton compte avec Google, utilise le bouton Google.',
+  'auth/wrong-password': 'Mot de passe incorrect.',
+  'auth/user-not-found': 'E-mail ou mot de passe incorrect.',
+  'auth/too-many-requests': 'Trop d\'essais. Attends quelques minutes, ou change ton mot de passe.',
+  'auth/network-request-failed': 'Pas de connexion internet. Réessaie dans un instant.',
+  'auth/popup-blocked': 'Ton navigateur a bloqué la fenêtre Google. Autorise-la, puis réessaie.',
+  'auth/popup-closed-by-user': 'La fenêtre Google a été fermée avant la fin.',
+  'auth/cancelled-popup-request': 'La fenêtre Google a été fermée avant la fin.',
+  'auth/operation-not-allowed': "L'inscription par e-mail n'est pas encore activée. Utilise le bouton Google.",
+  'auth/unauthorized-domain': "Cette adresse n'est pas encore autorisée pour la connexion Google.",
+}
+// Chaque action renvoie { user } ou { error: 'message à afficher' }
+async function attempt(action) {
+  try { return { user: await action() } } catch (e) {
+    console.error('Compte :', e.code || e)
+    return { error: AUTH_ERRORS[e.code] || 'Ça n\'a pas marché. Réessaie dans un instant.' }
   }
 }
 
-export function signOutUser() {
-  return signOut(auth)
+export const signInWithGoogle = () => attempt(async () => (await signInWithPopup(auth, new GoogleAuthProvider())).user)
+
+export const signUpWithEmail = (name, email, password) => attempt(async () => {
+  const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password)
+  await updateProfile(user, { displayName: name.trim() })
+  await user.getIdToken(true) // le prénom arrive dans l'appli sans recharger la page
+  sendEmailVerification(user).catch(e => console.warn('E-mail de confirmation :', e.code))
+  return user
+})
+export const signInWithEmail = (email, password) => attempt(async () => (await signInWithEmailAndPassword(auth, email.trim(), password)).user)
+export const resetPassword = email => attempt(() => sendPasswordResetEmail(auth, email.trim()))
+export const resendVerification = () => attempt(() => sendEmailVerification(auth.currentUser))
+export const signOutUser = () => signOut(auth)
+
+// Prévient à la connexion, à la déconnexion, et quand le compte change (prénom, e-mail confirmé)
+export const onAuthChange = callback => onIdTokenChanged(auth, callback)
+
+// Après avoir cliqué sur le lien reçu par e-mail : met à jour le compte ouvert
+export async function refreshAccount() {
+  const user = auth.currentUser
+  if (!user) return
+  const before = user.emailVerified
+  try { await user.reload(); if (auth.currentUser.emailVerified !== before) await auth.currentUser.getIdToken(true) } catch {}
 }
 
-export function onAuthChange(callback) {
-  return onAuthStateChanged(auth, callback)
-}
+export const usesPassword = () => !!auth.currentUser?.providerData.some(p => p.providerId === 'password')
 
-// ─── OWNER DATA ────────────────────────────────────────────────────────────
-export async function saveToCloud(uid, state) {
-  if (!uid) return
-  try {
-    await setDoc(doc(db, 'users', uid), { ...state, updatedAt: Date.now() })
-  } catch (e) {
-    console.warn('Cloud save failed:', e.message)
+// Supprime le compte, ses séjours, et le retire des séjours des autres
+export const deleteAccount = password => attempt(async () => {
+  const user = auth.currentUser
+  if (usesPassword()) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password))
+  else await reauthenticateWithPopup(user, new GoogleAuthProvider())
+  const mine = await getDocs(query(collection(db, 'trips'), where('memberUids', 'array-contains', user.uid)))
+  for (const t of mine.docs) {
+    if (t.data().ownerUid === user.uid) await deleteTripCloud(t.id, user.uid)
+    else {
+      await updateDoc(t.ref, { voyageurs: (t.data().voyageurs || []).map(v => v.uid === user.uid ? { id: v.id, name: v.name } : v) })
+      await leaveTrip(t.id, user.uid)
+    }
   }
+  await deleteDoc(userRef(user.uid))
+  await deleteUser(user)
+})
+
+// ─── MES RÉGLAGES (séjour ouvert, notes) ───────────────────────────────────
+
+export async function loadUser(uid) {
+  const snap = await getDoc(userRef(uid))
+  return snap.exists() ? snap.data() : null
+}
+export const saveUser = (uid, changes) => setDoc(userRef(uid), { ...changes, updatedAt: Date.now() }, { merge: true })
+
+// ─── SÉJOURS (un document chacun, partagé entre ses membres) ───────────────
+
+// Ces champs ont leurs propres actions, ou restent propres à chaque appareil
+const NOT_CONTENT = new Set(['id', 'ownerUid', 'memberUids', 'invitedEmails', 'joinCode', 'activeVoyageurId', 'createdAt', 'updatedAt'])
+export function tripContent(trip) {
+  return Object.fromEntries(Object.entries(trip || {}).filter(([k, v]) => !NOT_CONTENT.has(k) && v !== undefined))
 }
 
-export async function loadFromCloud(uid) {
-  if (!uid) return null
-  try {
-    const snap = await getDoc(doc(db, 'users', uid))
-    if (snap.exists()) return snap.data()
-  } catch (e) {
-    console.warn('Cloud load failed:', e.message)
-  }
-  return null
+export function subscribeToTrips(uid, onTrips, onError) {
+  return onSnapshot(query(collection(db, 'trips'), where('memberUids', 'array-contains', uid)),
+    snap => onTrips(snap.docs.map(d => ({ ...d.data(), id: d.id }))), onError)
 }
 
-export function subscribeToCloud(uid, callback) {
-  if (!uid) return () => {}
-  return onSnapshot(doc(db, 'users', uid), (snap) => {
-    if (snap.exists()) callback(snap.data())
-  }, (e) => console.warn('Cloud sync error:', e.message))
-}
+export const createTrip = (uid, trip) => setDoc(tripRef(trip.id), {
+  ...tripContent(trip), ownerUid: uid, memberUids: [uid], invitedEmails: trip.invitedEmails || [],
+  createdAt: Date.now(), updatedAt: Date.now(),
+})
 
-// ─── GUEST ACCESS (code-based) ─────────────────────────────────────────────
-// Generate a code from voyageur name + trip name
-export function makeGuestCode(voyageurName, tripName) {
-  return (voyageurName + tripName)
-    .toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // remove accents
-    .replace(/[^a-z0-9]/g, '')
-}
-
-// Register a guest access when organizer adds a voyageur without email
-export async function registerGuestAccess(ownerUid, tripId, tripName, voyageurId, voyageurName) {
-  const code = makeGuestCode(voyageurName, tripName)
-  const shareId = `${tripId}__${voyageurId}`
-  try {
-    await setDoc(doc(db, 'guestAccess', shareId), {
-      ownerUid,
-      tripId,
-      voyageurId,
-      voyageurName,
-      code,
-      createdAt: Date.now()
-    })
-    return code
-  } catch (e) {
-    console.warn('Register guest failed:', e.message)
-    return null
-  }
-}
-
-// Find a guest access by code
-export async function findGuestByCode(name, code) {
-  try {
-    const normalizedCode = code.toLowerCase().replace(/[^a-z0-9]/g, '')
-    const q = query(collection(db, 'guestAccess'), where('code', '==', normalizedCode))
-    const snap = await getDocs(q)
-    if (snap.empty) return null
-    return snap.docs[0].data()
-  } catch (e) {
-    console.warn('Find guest failed:', e.message)
-    return null
-  }
-}
-
-// Save guest's own valise/sac back to owner's document
-export async function saveGuestData(ownerUid, tripId, voyageurId, valise, sac) {
-  try {
-    const snap = await getDoc(doc(db, 'users', ownerUid))
+// N'enregistre que ce qui a changé, par-dessus la version la plus récente
+export function saveTrip(tripId, base, local, normalize) {
+  const b = tripContent(base), l = tripContent(local)
+  return runTransaction(db, async tx => {
+    const snap = await tx.get(tripRef(tripId))
     if (!snap.exists()) return
-    const data = snap.data()
-    const trips = data.trips.map(t => {
-      if (t.id !== tripId) return t
-      return {
-        ...t,
-        voyageurData: {
-          ...t.voyageurData,
-          [voyageurId]: { valise, sac }
-        }
-      }
-    })
-    await setDoc(doc(db, 'users', ownerUid), { ...data, trips, updatedAt: Date.now() })
-  } catch (e) {
-    console.warn('Save guest data failed:', e.message)
+    const remote = tripContent(normalize({ ...snap.data(), id: tripId }))
+    const merged = merge3(b, l, remote)
+    const patch = {}
+    for (const k of Object.keys(merged)) if (!same(merged[k], remote[k])) patch[k] = merged[k] ?? null
+    if (Object.keys(patch).length) tx.update(tripRef(tripId), { ...patch, updatedAt: Date.now() })
+  })
+}
+
+export async function deleteTripCloud(tripId, uid) {
+  const [photos, links] = await Promise.all([
+    getDocs(collection(db, 'trips', tripId, 'photos')),
+    getDocs(query(collection(db, 'invites'), where('ownerUid', '==', uid))),
+  ])
+  const refs = [...photos.docs, ...links.docs.filter(d => d.data().tripId === tripId)].map(d => d.ref)
+  for (let i = 0; i < refs.length; i += 400) {
+    const batch = writeBatch(db)
+    refs.slice(i, i + 400).forEach(r => batch.delete(r))
+    await batch.commit()
   }
+  await deleteDoc(tripRef(tripId))
 }
 
-// Subscribe to owner's trip for real-time updates (guest)
-export function subscribeToOwnerTrip(ownerUid, callback) {
-  return onSnapshot(doc(db, 'users', ownerUid), (snap) => {
-    if (snap.exists()) callback(snap.data())
-  }, (e) => console.warn('Guest sync error:', e.message))
-}
+export const leaveTrip = (tripId, uid) => updateDoc(tripRef(tripId), { memberUids: arrayRemove(uid), updatedAt: Date.now() })
 
-// ─── INVITE CODES ──────────────────────────────────────────────────────────
-
-function genInviteCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let code = 'INV-'
-  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)]
-  return code
-}
-
-export async function createInviteCode(adminUid, note = '') {
-  const code = genInviteCode()
-  try {
-    await setDoc(doc(db, 'inviteCodes', code), {
-      code,
-      createdBy: adminUid,
-      createdAt: Date.now(),
-      note,
-      usedBy: null,
-      usedAt: null,
-      usedEmail: null,
+// Anciennes données (tous les séjours dans le document de l'utilisateur) : un document par séjour.
+// L'ancienne copie reste dans le document de l'utilisateur, au cas où.
+export async function migrateOldTrips(uid, email, old) {
+  for (const t of old.trips || []) {
+    const id = `${t.id}_${uid.slice(0, 8)}`
+    const photos = []
+    const strip = days => (days || []).map(({ photos: list, ...day }) => {
+      (list || []).forEach(p => photos.push({ dayId: day.id, data: typeof p === 'string' ? p : p.data, addedAt: p.addedAt || Date.now(), uid }))
+      return day
     })
-    return code
-  } catch (e) {
-    console.warn('Create invite failed:', e.message)
-    return null
+    const trip = { ...t, days: strip(t.days) }
+    if (t.destinations) trip.destinations = t.destinations.map(d => ({ ...d, days: strip(d.days) }))
+    trip.voyageurs = (t.voyageurs || []).map((v, i) => (i === 0 ? { ...v, uid } : { ...v, uid: null }))
+    // Les amis déjà ajoutés avec leur e-mail retrouvent l'invitation dans leur compte
+    const invitedEmails = [...new Set(trip.voyageurs.slice(1).map(v => cleanEmail(v.email)).filter(e => e && e !== cleanEmail(email)))].slice(0, 50)
+    const exists = (await getDoc(tripRef(id))).exists()
+    if (!exists) await createTrip(uid, { ...trip, id, invitedEmails })
+    for (const [i, p] of photos.entries()) if (p.data) await setDoc(doc(db, 'trips', id, 'photos', `old_${i}`), p)
   }
+  const activeTripId = old.activeTripId ? `${old.activeTripId}_${uid.slice(0, 8)}` : null
+  await saveUser(uid, { migratedAt: Date.now(), activeTripId })
+  return activeTripId
 }
 
-export async function validateInviteCode(code) {
-  const normalized = code.toUpperCase().trim()
-  try {
-    const snap = await getDoc(doc(db, 'inviteCodes', normalized))
-    if (!snap.exists()) return { error: 'Code invalide' }
-    const data = snap.data()
-    if (data.usedBy) return { error: 'Ce code a déjà été utilisé' }
-    return { valid: true, data }
-  } catch (e) {
-    return { error: 'Erreur de vérification' }
-  }
+// ─── PHOTOS SOUVENIRS (rangées à part : un séjour ne doit pas dépasser 1 Mo) ─
+
+export const subscribeToPhotos = (tripId, cb) => onSnapshot(collection(db, 'trips', tripId, 'photos'),
+  snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.addedAt - b.addedAt)), e => console.warn('Photos :', e.code))
+export const addPhoto = (tripId, uid, dayId, data) => setDoc(doc(collection(db, 'trips', tripId, 'photos')), { dayId, data, uid, addedAt: Date.now() })
+export const removePhoto = (tripId, photoId) => deleteDoc(doc(db, 'trips', tripId, 'photos', photoId))
+
+// ─── INVITATIONS ───────────────────────────────────────────────────────────
+
+// Par e-mail : l'invitation apparaît dans le compte de la personne
+export const inviteEmail = (tripId, email) => updateDoc(tripRef(tripId), { invitedEmails: arrayUnion(cleanEmail(email)), updatedAt: Date.now() })
+export const uninviteEmail = (tripId, email) => updateDoc(tripRef(tripId), { invitedEmails: arrayRemove(cleanEmail(email)), updatedAt: Date.now() })
+export const removeMember = (tripId, uid) => leaveTrip(tripId, uid)
+
+export function subscribeToInvitations(email, cb) {
+  return onSnapshot(query(collection(db, 'trips'), where('invitedEmails', 'array-contains', cleanEmail(email))),
+    snap => cb(snap.docs.map(d => ({ ...d.data(), id: d.id }))), e => { console.warn('Invitations :', e.code); cb([]) })
+}
+export const declineInvitation = (tripId, email) => uninviteEmail(tripId, email)
+
+// Relie le nouveau membre à son voyageur (même e-mail), ou l'ajoute à la liste
+function addMyself(tripId, me) {
+  return runTransaction(db, async tx => {
+    const snap = await tx.get(tripRef(tripId))
+    const list = snap.data().voyageurs || []
+    if (list.some(v => v.uid === me.uid)) return
+    const mine = list.findIndex(v => !v.uid && v.email && cleanEmail(v.email) === cleanEmail(me.email))
+    const voyageurs = mine >= 0
+      ? list.map((v, i) => (i === mine ? { ...v, uid: me.uid } : v))
+      : [...list, { id: 'v_' + Date.now(), name: me.name, email: me.email, uid: me.uid }]
+    tx.update(tripRef(tripId), { voyageurs, updatedAt: Date.now() })
+  })
 }
 
-export async function consumeInviteCode(code, uid, email) {
-  const normalized = code.toUpperCase().trim()
-  try {
-    const snap = await getDoc(doc(db, 'inviteCodes', normalized))
-    if (!snap.exists() || snap.data().usedBy) return false
-    await setDoc(doc(db, 'inviteCodes', normalized), {
-      ...snap.data(),
-      usedBy: uid,
-      usedEmail: email,
-      usedAt: Date.now(),
-    })
-    // Marque l'utilisateur comme autorisé
-    await setDoc(doc(db, 'allowedUsers', uid), {
-      uid,
-      email,
-      inviteCode: normalized,
-      joinedAt: Date.now(),
-    })
-    return true
-  } catch (e) {
-    console.warn('Consume invite failed:', e.message)
-    return false
-  }
+export async function acceptInvitation(trip, me) {
+  await updateDoc(tripRef(trip.id), { memberUids: arrayUnion(me.uid), invitedEmails: arrayRemove(cleanEmail(me.email)), updatedAt: Date.now() })
+  await addMyself(trip.id, me)
 }
 
-export async function isUserAllowed(uid, email) {
-  const ADMIN_EMAILS = ['aaferyat@gmail.com', 'ahaferyat5@gmail.com', 'aharone.aferyat@ght-gpne.fr']
-  if (ADMIN_EMAILS.includes(email)) return true
-  try {
-    const snap = await getDoc(doc(db, 'allowedUsers', uid))
-    return snap.exists()
-  } catch { return false }
-}
-
-export async function getAllInviteCodes() {
-  try {
-    const snap = await getDocs(collection(db, 'inviteCodes'))
-    return snap.docs.map(d => d.data()).sort((a, b) => b.createdAt - a.createdAt)
-  } catch { return [] }
-}
-
-export async function getAllUsers() {
-  try {
-    const snap = await getDocs(collection(db, 'allowedUsers'))
-    return snap.docs.map(d => d.data()).sort((a, b) => b.joinedAt - a.joinedAt)
-  } catch { return [] }
-}
-
-export async function deleteInviteCode(code) {
-  try {
-    await deleteDoc(doc(db, 'inviteCodes', code))
-    return true
-  } catch (e) { console.error('deleteInviteCode failed:', e); return false }
-}
-
-// ─── ADMIN: TOUS LES UTILISATEURS + SÉJOURS ────────────────────────────────
-
-export async function getAllUsersWithTrips() {
-  try {
-    const [usersSnap, allowedSnap] = await Promise.all([
-      getDocs(collection(db, 'users')),
-      getDocs(collection(db, 'allowedUsers')),
-    ])
-    const allowedMap = {}
-    allowedSnap.docs.forEach(d => { allowedMap[d.id] = d.data() })
-    const ADMIN_UID = 'lecSvR1xE5Ni17pngVfODqJ0XBs1'
-
-    return usersSnap.docs
-      // Filtre les faux UIDs générés localement (genId('user') au lieu d'un vrai Firebase UID)
-      .filter(d => !d.id.startsWith('user_'))
-      .map(d => {
-        const data = d.data()
-        const allowed = allowedMap[d.id]
-        return {
-          uid: d.id,
-          email: allowed?.email || null,
-          joinedAt: allowed?.joinedAt || null,
-          inviteCode: allowed?.inviteCode || null,
-          trips: data.trips || [],
-          updatedAt: data.updatedAt || null,
-        }
-      }).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
-  } catch (e) {
-    console.warn('getAllUsersWithTrips failed:', e.message)
-    return []
-  }
-}
-
-export async function adminDeleteTrip(uid, tripId) {
-  try {
-    const snap = await getDoc(doc(db, 'users', uid))
-    if (!snap.exists()) { console.error('User not found:', uid); return false }
-    const data = snap.data()
-    const trips = (data.trips || []).filter(t => t.id !== tripId)
-    await setDoc(doc(db, 'users', uid), { ...data, trips, updatedAt: Date.now() })
-    return true
-  } catch (e) { console.error('adminDeleteTrip failed:', e); return false }
-}
-
-// Supprimer accès utilisateur (révoque invitation, garde les données)
-export async function adminRevokeUser(uid) {
-  try {
-    await deleteDoc(doc(db, 'allowedUsers', uid))
-    return true
-  } catch (e) { console.error('adminRevokeUser failed:', e); return false }
-}
-
-// Supprimer utilisateur complètement (accès + données)
-export async function adminDeleteUser(uid) {
-  try {
-    // Supprimer dans les deux collections
-    try { await deleteDoc(doc(db, 'allowedUsers', uid)) } catch {}
-    try { await deleteDoc(doc(db, 'users', uid)) } catch {}
-    return true
-  } catch (e) { console.error('adminDeleteUser failed:', e); return false }
-}
-
-
-// Admin: charger les données complètes d'un utilisateur
-export async function adminLoadUserData(uid) {
-  try {
-    const snap = await getDoc(doc(db, 'users', uid))
-    if (!snap.exists()) return null
-    return snap.data()
-  } catch (e) { console.error('adminLoadUserData failed:', e); return null }
-}
-
-// Admin: mettre à jour un séjour d'un autre utilisateur
-export async function adminUpdateTrip(ownerUid, tripId, changes) {
-  try {
-    const snap = await getDoc(doc(db, 'users', ownerUid))
-    if (!snap.exists()) return false
-    const data = snap.data()
-    const trips = (data.trips || []).map(t =>
-      t.id === tripId ? { ...t, ...changes } : t
-    )
-    await setDoc(doc(db, 'users', ownerUid), { ...data, trips, updatedAt: Date.now() })
-    return true
-  } catch (e) { console.error('adminUpdateTrip failed:', e); return false }
-}
-
-// Admin: ajouter une activité dans un séjour d'un autre utilisateur
-export async function adminAddActivity(ownerUid, tripId, dayId, activity) {
-  try {
-    const snap = await getDoc(doc(db, 'users', ownerUid))
-    if (!snap.exists()) return false
-    const data = snap.data()
-    const trips = (data.trips || []).map(t => {
-      if (t.id !== tripId) return t
-      return { ...t, days: (t.days || []).map(d => d.id === dayId ? { ...d, activities: [...(d.activities || []), activity] } : d) }
-    })
-    await setDoc(doc(db, 'users', ownerUid), { ...data, trips, updatedAt: Date.now() })
-    return true
-  } catch (e) { console.error('adminAddActivity failed:', e); return false }
-}
-
-// Admin: modifier une activité
-export async function adminUpdateActivity(ownerUid, tripId, dayId, actId, changes) {
-  try {
-    const snap = await getDoc(doc(db, 'users', ownerUid))
-    if (!snap.exists()) return false
-    const data = snap.data()
-    const trips = (data.trips || []).map(t => {
-      if (t.id !== tripId) return t
-      return { ...t, days: (t.days || []).map(d => d.id === dayId ? { ...d, activities: (d.activities || []).map(a => a.id === actId ? { ...a, ...changes } : a) } : d) }
-    })
-    await setDoc(doc(db, 'users', ownerUid), { ...data, trips, updatedAt: Date.now() })
-    return true
-  } catch (e) { console.error('adminUpdateActivity failed:', e); return false }
-}
-
-// Admin: supprimer une activité
-export async function adminDeleteActivity(ownerUid, tripId, dayId, actId) {
-  try {
-    const snap = await getDoc(doc(db, 'users', ownerUid))
-    if (!snap.exists()) return false
-    const data = snap.data()
-    const trips = (data.trips || []).map(t => {
-      if (t.id !== tripId) return t
-      return { ...t, days: (t.days || []).map(d => d.id === dayId ? { ...d, activities: (d.activities || []).filter(a => a.id !== actId) } : d) }
-    })
-    await setDoc(doc(db, 'users', ownerUid), { ...data, trips, updatedAt: Date.now() })
-    return true
-  } catch (e) { console.error('adminDeleteActivity failed:', e); return false }
-}
-
-// Admin: valider un jour
-export async function adminValidateDay(ownerUid, tripId, dayId) {
-  try {
-    const snap = await getDoc(doc(db, 'users', ownerUid))
-    if (!snap.exists()) return false
-    const data = snap.data()
-    const trips = (data.trips || []).map(t => {
-      if (t.id !== tripId) return t
-      return { ...t, days: (t.days || []).map(d => d.id === dayId ? { ...d, validated: !d.validated } : d) }
-    })
-    await setDoc(doc(db, 'users', ownerUid), { ...data, trips, updatedAt: Date.now() })
-    return true
-  } catch (e) { console.error('adminValidateDay failed:', e); return false }
-}
-
-// Générer un code de partage pour un séjour
+// Par lien, code ou QR code
 export async function generateShareCode(uid, tripId, tripName = '', options = {}) {
-  const code = 'SHR-' + Array.from({length:6}, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[Math.floor(Math.random()*36)]).join('')
-  await setDoc(doc(db, 'guestAccess', code), {
-    ownerUid: uid,
-    tripId: tripId,
-    tripName: tripName,
-    createdAt: Date.now(),
-    type: 'share-link',
-    maxUses: options.maxUses || null,     // null = illimité
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // 32 signes, sans O/0 ni I/1
+  const code = 'SHR-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), n => letters[n % 32]).join('')
+  await setDoc(doc(db, 'invites', code), {
+    ownerUid: uid, tripId, tripName, createdAt: Date.now(), usedCount: 0,
+    maxUses: options.maxUses || null,                                     // null = illimité
     expiresAt: options.expiresIn ? Date.now() + options.expiresIn : null, // null = jamais
-    usedCount: 0,
-    usedBy: [],
   })
   return code
 }
 
-// Valider un code de partage et récupérer les infos du séjour
 export async function validateShareCode(code) {
   try {
-    const snap = await getDoc(doc(db, 'guestAccess', code))
-    if (!snap.exists()) return { error: 'Lien invalide' }
+    const snap = await getDoc(doc(db, 'invites', code))
+    if (!snap.exists()) return { error: "Ce code n'existe pas ou a été supprimé. Demande un nouveau lien à ton ami." }
     const data = snap.data()
-    if (data.type !== 'share-link') return { error: 'Lien invalide' }
-    // Vérifier expiration
-    if (data.expiresAt && Date.now() > data.expiresAt) return { error: 'Ce lien a expiré' }
-    // Vérifier nombre d'utilisations
-    if (data.maxUses && (data.usedCount || 0) >= data.maxUses) return { error: 'Ce lien a atteint le nombre maximum d\'utilisations' }
-    return { ...data, valid: true }
-  } catch { return { error: 'Erreur de vérification' } }
+    if (data.expiresAt && Date.now() > data.expiresAt) return { error: 'Cette invitation a expiré. Demande un nouveau lien à ton ami.' }
+    if (data.maxUses && data.usedCount >= data.maxUses) return { error: 'Cette invitation a déjà servi le nombre de fois prévu.' }
+    return { ...data, code, valid: true }
+  } catch { return { error: 'Vérification impossible. Réessaie dans un instant.' } }
 }
 
-// Ajouter un voyageur au séjour d'un autre utilisateur via share link
-export async function joinTripViaShare(ownerUid, tripId, voyageurName, voyageurEmail, shareCode = '', joinerUid = '') {
+export async function joinWithShareCode(invite, me) {
+  const batch = writeBatch(db)
+  batch.update(tripRef(invite.tripId), { memberUids: arrayUnion(me.uid), joinCode: invite.code, updatedAt: Date.now() })
+  batch.update(doc(db, 'invites', invite.code), { usedCount: increment(1) })
+  await batch.commit()
+  await addMyself(invite.tripId, me)
+}
+
+export async function getShareLinks(uid, tripId) {
+  const snap = await getDocs(query(collection(db, 'invites'), where('ownerUid', '==', uid)))
+  return snap.docs.map(d => ({ code: d.id, ...d.data() })).filter(d => d.tripId === tripId).sort((a, b) => b.createdAt - a.createdAt)
+}
+export const deleteShareLink = code => deleteDoc(doc(db, 'invites', code))
+
+// ─── ADMINISTRATION ────────────────────────────────────────────────────────
+
+export async function getAllUsersWithTrips() {
   try {
-    const snap = await getDoc(doc(db, 'users', ownerUid))
-    if (!snap.exists()) return false
-    const data = snap.data()
-    const trips = data.trips || []
-    const tripIdx = trips.findIndex(t => t.id === tripId)
-    if (tripIdx === -1) return false
-    
-    const trip = trips[tripIdx]
-    const vid = 'v_' + Date.now()
-    const voyageur = { id: vid, name: voyageurName, email: voyageurEmail }
-    if (joinerUid) voyageur.uid = joinerUid
-    const voyageurs = [...(trip.voyageurs || []), voyageur]
-    trips[tripIdx] = { ...trip, voyageurs }
-    
-    await setDoc(doc(db, 'users', ownerUid), { ...data, trips, updatedAt: Date.now() })
-    
-    // Incrémenter le compteur d'utilisations du lien
-    try {
-      const codeSnap = await getDoc(doc(db, 'guestAccess', shareCode))
-      if (codeSnap.exists()) {
-        const codeData = codeSnap.data()
-        await setDoc(doc(db, 'guestAccess', shareCode), {
-          ...codeData,
-          usedCount: (codeData.usedCount || 0) + 1,
-          usedBy: [...(codeData.usedBy || []), { name: voyageurName, email: voyageurEmail, uid: joinerUid || '', joinedAt: Date.now() }]
-        })
+    const [users, trips] = await Promise.all([getDocs(collection(db, 'users')), getDocs(collection(db, 'trips'))])
+    const all = trips.docs.map(d => ({ ...d.data(), id: d.id }))
+    return users.docs.map(d => {
+      const u = d.data()
+      return {
+        uid: d.id, email: u.email || null, name: u.name || null, joinedAt: u.createdAt || null, updatedAt: u.updatedAt || 0,
+        trips: all.filter(t => t.ownerUid === d.id), waitingMigration: !!u.trips?.length && !u.migratedAt,
       }
-    } catch {}
-    
+    }).sort((a, b) => b.updatedAt - a.updatedAt)
+  } catch (e) { console.warn('Administration :', e.code); return [] }
+}
+
+export async function adminLoadUserData(uid) {
+  const snap = await getDocs(query(collection(db, 'trips'), where('ownerUid', '==', uid)))
+  return { trips: snap.docs.map(d => ({ ...d.data(), id: d.id })) }
+}
+export const adminDeleteTrip = (uid, tripId) => deleteTripCloud(tripId, uid)
+
+export async function adminDeleteUser(uid) {
+  const { trips } = await adminLoadUserData(uid)
+  for (const t of trips) await deleteTripCloud(t.id, uid)
+  await deleteDoc(userRef(uid))
+}
+
+export async function adminUpdateTrip(ownerUid, tripId, changes) {
+  try { await updateDoc(tripRef(tripId), { ...tripContent(changes), updatedAt: Date.now() }); return true } catch (e) { console.error(e); return false }
+}
+async function adminEditDays(tripId, edit) {
+  try {
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(tripRef(tripId))
+      tx.update(tripRef(tripId), { days: (snap.data().days || []).map(edit), updatedAt: Date.now() })
+    })
     return true
-  } catch (e) { console.error('joinTripViaShare failed:', e); return false }
+  } catch (e) { console.error(e); return false }
 }
-
-
-// Récupérer les liens de partage d'un séjour
-export async function getShareLinksForTrip(tripId) {
-  try {
-    const snap = await getDocs(collection(db, 'guestAccess'))
-    return snap.docs
-      .map(d => ({ code: d.id, ...d.data() }))
-      .filter(d => d.type === 'share-link' && d.tripId === tripId)
-      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-  } catch (e) { console.error('getShareLinksForTrip failed:', e); return [] }
-}
-
-// Supprimer un lien de partage
-export async function deleteShareLink(code) {
-  try {
-    await deleteDoc(doc(db, 'guestAccess', code))
-    return true
-  } catch (e) { console.error('deleteShareLink failed:', e); return false }
-}
-
-// Auto-lier un compte Google à un voyageur existant (par email)
-export async function autoLinkVoyageur(uid, email) {
-  if (!uid || !email) return
-  try {
-    // Chercher dans tous les utilisateurs
-    const usersSnap = await getDocs(collection(db, 'users'))
-    for (const userDoc of usersSnap.docs) {
-      const data = userDoc.data()
-      const trips = data.trips || []
-      let changed = false
-      const updatedTrips = trips.map(t => {
-        const voyageurs = (t.voyageurs || []).map(v => {
-          if (v.email?.toLowerCase() === email.toLowerCase() && !v.uid) {
-            changed = true
-            return { ...v, uid }
-          }
-          return v
-        })
-        return { ...t, voyageurs }
-      })
-      if (changed) {
-        await setDoc(doc(db, 'users', userDoc.id), { ...data, trips: updatedTrips, updatedAt: Date.now() })
-      }
-    }
-  } catch (e) { console.warn('autoLinkVoyageur:', e.message) }
-}
+export const adminAddActivity = (_, tripId, dayId, act) =>
+  adminEditDays(tripId, d => (d.id === dayId ? { ...d, activities: [...(d.activities || []), act] } : d))
+export const adminUpdateActivity = (_, tripId, dayId, actId, changes) =>
+  adminEditDays(tripId, d => (d.id === dayId ? { ...d, activities: (d.activities || []).map(a => (a.id === actId ? { ...a, ...changes } : a)) } : d))
+export const adminDeleteActivity = (_, tripId, dayId, actId) =>
+  adminEditDays(tripId, d => (d.id === dayId ? { ...d, activities: (d.activities || []).filter(a => a.id !== actId) } : d))
+export const adminValidateDay = (_, tripId, dayId) =>
+  adminEditDays(tripId, d => (d.id === dayId ? { ...d, validated: !d.validated } : d))

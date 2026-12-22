@@ -65,8 +65,13 @@ export function displayToISO(display) {
   return `${parts.slice(4)}-${parts.slice(2, 4)}-${parts.slice(0, 2)}`
 }
 
+// Date locale AAAA-MM-JJ (toISOString donnerait la veille en France juste après minuit)
+export function dateToStr(d) {
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+}
+
 export function getTodayStr() {
-  return new Date().toISOString().split('T')[0]
+  return dateToStr(new Date())
 }
 
 export function calcTripDays(startDate, endDate) {

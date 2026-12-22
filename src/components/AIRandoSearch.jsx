@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { auth } from '../firebase'
 
 const GEMINI_URL = '/.netlify/functions/gemini'
 
@@ -16,7 +17,7 @@ function formatDate(dateStr) {
 async function callGemini(prompt) {
   const r = await fetch(GEMINI_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
     body: JSON.stringify({ prompt })
   })
   const json = await r.json()
@@ -65,6 +66,7 @@ function parseJSON(text) {
 
 function getErrorMsg(e) {
   const msg = e.message || ''
+  if (msg.includes('LIMITE_JOUR')) return 'Tu as utilisé toutes tes demandes à l\'IA pour aujourd\'hui (30). Reviens demain !'
   if (msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('high demand'))
     return '🔄 Gemini est surchargé — réessaie dans 1-2 minutes'
   if (msg.includes('502') || msg.includes('fetch failed'))
@@ -86,7 +88,7 @@ function ActivityCard({ act, days, targetDayId, selectedDayId, onSelectDay, onAd
         <span style={{ fontSize: '1.4rem' }}>{act.emoji}</span>
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 600, fontSize: '.9rem' }}>{act.title}</div>
-          <div style={{ fontSize: '.75rem', color: 'var(--text-muted)', marginTop: 2 }}>{act.subtitle}</div>
+          <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginTop: 2 }}>{act.subtitle}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
           <span className={`badge badge-${act.difficulty || 'moyen'}`}>{diffLabel}</span>
@@ -104,10 +106,10 @@ function ActivityCard({ act, days, targetDayId, selectedDayId, onSelectDay, onAd
       {open && (
         <div style={{ borderTop: '1px solid var(--border)', paddingTop: '.6rem', marginTop: '.4rem' }}>
           {act.desc && <div style={{ fontSize: '.8rem', color: 'var(--text)', marginBottom: '.4rem', lineHeight: 1.6 }}>{act.desc}</div>}
-          {act.tip && <div style={{ fontSize: '.75rem', color: '#0a5040', background: 'var(--green-light)', padding: '4px 8px', borderRadius: 6, marginBottom: '.5rem' }}>💡 {act.tip}</div>}
-          {act.source && <div style={{ fontSize: '.68rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontStyle: 'italic' }}>📖 Source : {act.source}</div>}
+          {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--text)', background: 'var(--green-light)', padding: '4px 8px', borderRadius: 6, marginBottom: '.5rem' }}>💡 {act.tip}</div>}
+          {act.source && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontStyle: 'italic' }}>📖 Source : {act.source}</div>}
           {act.gear?.length > 0 && (
-            <div style={{ fontSize: '.78rem', marginBottom: '.4rem' }}>
+            <div style={{ fontSize: '.8rem', marginBottom: '.4rem' }}>
               <strong>🎒 Matériel :</strong> {act.gear.join(', ')}
             </div>
           )}
@@ -152,8 +154,8 @@ function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, s
         <span style={{ fontWeight: 600, fontSize: '.82rem' }}>
           {dayObj ? formatDate(dayObj.date) : dayPlan.dayLabel}
         </span>
-        {isAccepted && <span style={{ fontSize: '.75rem', color: 'var(--green)', fontWeight: 600 }}>✓ Ajouté</span>}
-        {isRefused && <span style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>✗ Refusé</span>}
+        {isAccepted && <span style={{ fontSize: '.8rem', color: 'var(--green)', fontWeight: 600 }}>✓ Ajouté</span>}
+        {isRefused && <span style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>✗ Refusé</span>}
       </div>
 
       {/* Activité */}
@@ -162,7 +164,7 @@ function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, s
           <span style={{ fontSize: '1.3rem' }}>{act.emoji}</span>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600, fontSize: '.88rem' }}>{act.title}</div>
-            <div style={{ fontSize: '.74rem', color: 'var(--text-muted)', marginTop: 1 }}>{act.subtitle}</div>
+            <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginTop: 1 }}>{act.subtitle}</div>
           </div>
           <span className={`badge badge-${act.difficulty || 'moyen'}`}>
             {{ facile: 'Facile', moyen: 'Intermédiaire', sportif: 'Sportif', repos: 'Repos' }[act.difficulty] || 'Intermédiaire'}
@@ -176,9 +178,9 @@ function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, s
           {act.price && <span className="stat">💰 {act.price}</span>}
         </div>
 
-        {act.desc && <div style={{ fontSize: '.78rem', color: 'var(--text)', lineHeight: 1.6, marginBottom: '.45rem' }}>{act.desc}</div>}
-        {act.tip && <div style={{ fontSize: '.74rem', color: '#0a5040', background: 'var(--green-light)', padding: '4px 8px', borderRadius: 6, marginBottom: '.5rem' }}>💡 {act.tip}</div>}
-        {act.source && <div style={{ fontSize: '.66rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontStyle: 'italic' }}>📖 Source : {act.source}</div>}
+        {act.desc && <div style={{ fontSize: '.8rem', color: 'var(--text)', lineHeight: 1.6, marginBottom: '.45rem' }}>{act.desc}</div>}
+        {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--text)', background: 'var(--green-light)', padding: '4px 8px', borderRadius: 6, marginBottom: '.5rem' }}>💡 {act.tip}</div>}
+        {act.source && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontStyle: 'italic' }}>📖 Source : {act.source}</div>}
 
         {/* Boutons */}
         {!isAccepted && !isRefused && (
@@ -200,13 +202,13 @@ function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, s
         )}
 
         {isAccepted && (
-          <button className="btn" style={{ fontSize: '.75rem', color: 'var(--text-muted)', marginTop: '.2rem' }}
+          <button className="btn" style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginTop: '.2rem' }}
             onClick={() => onRefuse()}>
             Annuler
           </button>
         )}
         {isRefused && (
-          <button className="btn" style={{ fontSize: '.75rem', marginTop: '.2rem' }}
+          <button className="btn" style={{ fontSize: '.8rem', marginTop: '.2rem' }}
             onClick={() => onAccept(act)}>
             ↩ Rétablir
           </button>
@@ -218,7 +220,7 @@ function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, s
 
 // ── Composant principal ───────────────────────────────────────────────────────
 
-export default function AIRandoSearch({ trip, destination, days, targetDayId, onSelectActivity, onClose }) {
+export default function AIRandoSearch({ trip, destination, days, targetDayId, onSelectActivity, onClose, inline = false }) {
   const [mode, setMode] = useState('search') // 'search' | 'planning'
 
   // Mode recherche libre
@@ -390,15 +392,11 @@ Réponds UNIQUEMENT avec un objet JSON:
   const acceptedCount = Object.values(planStatus).filter(s => s === 'accepted').length
 
   return (
-    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={{ maxWidth: 600 }}>
-        <h2>🤖 Activités IA</h2>
+    <div className={inline ? undefined : 'modal-overlay'} onClick={e => !inline && e.target === e.currentTarget && onClose()}>
+      <div className={inline ? 'q9-ia-page' : 'modal'} style={{ maxWidth: inline ? undefined : 600 }}>
+        <h2 className="q9-titre">Que faire à {destination || 'destination'} ?</h2>
 
-        {/* Message quota */}
-        <div style={{ background: '#fff8e6', border: '1px solid #f0c040', borderRadius: 10, padding: '.5rem .85rem', marginBottom: '.75rem', fontSize: '.75rem', color: '#7a5c00', display: 'flex', alignItems: 'center', gap: '.4rem' }}>
-          <span>⚠️</span>
-          <span>Quota limité · Utilisez les requêtes avec parcimonie — trop de demandes bloquent l'accès jusqu'au lendemain matin (9h).</span>
-        </div>
+        <p className="q9-ia-aide">L'IA connaît ta destination et ce qui est déjà prévu. Tu as 30 demandes par jour.</p>
 
         {/* Sélecteur de mode */}
         <div style={{ display: 'flex', gap: '.4rem', marginBottom: '1rem', background: 'var(--gray-light)', borderRadius: 10, padding: '3px' }}>
@@ -430,20 +428,20 @@ Réponds UNIQUEMENT avec un objet JSON:
         {mode === 'search' && (
           <>
             <p style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-              Décris ce que tu cherches — Gemini te propose des activités adaptées à <strong>{destination || 'ta destination'}</strong>.
+              Décris ce que tu cherches, ou pars d'une idée ci-dessous.
             </p>
             <div style={{ display: 'flex', gap: '.5rem', marginBottom: '1rem' }}>
               <input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && search()}
                 placeholder="ex: rando facile avec enfants, spa, restaurant sympa, via ferrata..."
-                style={{ flex: 1, border: '1px solid var(--border)', borderRadius: 7, padding: '8px 12px', fontSize: '.85rem', fontFamily: 'inherit', background: 'var(--bg)', outline: 'none' }}
+                style={{ flex: 1, minWidth: 0, border: '1px solid var(--border)', borderRadius: 7, padding: '8px 12px', fontSize: '.85rem', fontFamily: 'inherit', background: 'var(--bg)', outline: 'none' }}
               />
               <button className="btn btn-primary" onClick={search} disabled={loading} style={{ whiteSpace: 'nowrap' }}>
                 {loading ? '⏳' : '🔍 Chercher'}
               </button>
             </div>
             <div style={{ display: 'flex', gap: '.35rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-              {['Idées pour demain', 'Activité si il pleut', 'Sortie famille', 'Sport extrême', 'Bonne table', 'Détente et spa', 'Vue panoramique', 'Expérience locale'].map(s => (
-                <button key={s} className="btn" style={{ fontSize: '.72rem' }} onClick={() => setQuery(s)}>{s}</button>
+              {['Idées pour demain', 'Activité s\'il pleut', 'Sortie famille', 'Sport extrême', 'Bonne table', 'Détente et spa', 'Vue panoramique', 'Expérience locale'].map(s => (
+                <button key={s} className="btn" style={{ fontSize: '.8rem' }} onClick={() => setQuery(s)}>{s}</button>
               ))}
             </div>
             {error && <div style={{ background: 'var(--red-light)', color: 'var(--red)', padding: '.65rem .9rem', borderRadius: 8, fontSize: '.82rem', marginBottom: '1rem' }}>{error}</div>}
@@ -455,7 +453,7 @@ Réponds UNIQUEMENT avec un objet JSON:
             )}
             {results && (
               <div>
-                <div style={{ fontSize: '.75rem', color: 'var(--text-muted)', marginBottom: '.65rem', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '.06em' }}>
+                <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.65rem', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '.06em' }}>
                   {results.length} activité{results.length > 1 ? 's' : ''} trouvée{results.length > 1 ? 's' : ''}
                 </div>
                 {results.map((act, i) => (
@@ -499,24 +497,24 @@ Réponds UNIQUEMENT avec un objet JSON:
               <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
                 <div style={{ fontSize: '2rem', marginBottom: '.5rem' }}>🤖</div>
                 <div style={{ fontSize: '.85rem' }}>Gemini prépare ton programme…</div>
-                <div style={{ fontSize: '.75rem', marginTop: '.35rem', opacity: .7 }}>Ça peut prendre 10-20 secondes</div>
+                <div style={{ fontSize: '.8rem', marginTop: '.35rem', opacity: .7 }}>Ça peut prendre 10-20 secondes</div>
               </div>
             )}
 
             {planError && (
               <div style={{ background: 'var(--red-light)', color: 'var(--red)', padding: '.65rem .9rem', borderRadius: 8, fontSize: '.82rem', marginBottom: '1rem' }}>
                 {planError}
-                <button className="btn" style={{ marginTop: '.5rem', fontSize: '.78rem' }} onClick={generatePlanning}>🔄 Réessayer</button>
+                <button className="btn" style={{ marginTop: '.5rem', fontSize: '.8rem' }} onClick={generatePlanning}>🔄 Réessayer</button>
               </div>
             )}
 
             {planDays && (
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.75rem' }}>
-                  <div style={{ fontSize: '.75rem', color: 'var(--text-muted)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '.06em' }}>
+                  <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '.06em' }}>
                     {acceptedCount} / {planDays.length} activité{planDays.length > 1 ? 's' : ''} ajoutée{acceptedCount > 1 ? 's' : ''}
                   </div>
-                  <button className="btn" style={{ fontSize: '.72rem' }} onClick={generatePlanning}>🔄 Regénérer</button>
+                  <button className="btn" style={{ fontSize: '.8rem' }} onClick={generatePlanning}>🔄 Regénérer</button>
                 </div>
                 <div style={{ maxHeight: '55vh', overflowY: 'auto', paddingRight: '.25rem' }}>
                   {planDays.map(({ dayId, dayLabel, activity }) => (
@@ -538,9 +536,9 @@ Réponds UNIQUEMENT avec un objet JSON:
           </>
         )}
 
-        <div className="modal-actions">
+        {!inline && <div className="modal-actions">
           <button className="btn" onClick={onClose}>Fermer</button>
-        </div>
+        </div>}
       </div>
     </div>
   )

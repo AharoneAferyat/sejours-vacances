@@ -25,18 +25,18 @@ export default function DangerAlert({ weather, destination }) {
     }}>
       <span style={{ fontSize: '1rem', flexShrink: 0 }}>⚠️</span>
       <div style={{ flex: 1 }}>
-        <div style={{ fontSize: '.78rem', fontWeight: 600, color: '#7a5d0a', marginBottom: '.2rem' }}>
+        <div style={{ fontSize: '.8rem', fontWeight: 600, color: '#7a5d0a', marginBottom: '.2rem' }}>
           Conditions météo à surveiller — {destination}
         </div>
         {weatherAlerts.map((a, i) => (
-          <div key={i} style={{ fontSize: '.75rem', color: '#8f6e20', lineHeight: 1.5 }}>{a}</div>
+          <div key={i} style={{ fontSize: '.8rem', color: '#8f6e20', lineHeight: 1.5 }}>{a}</div>
         ))}
-        <div style={{ fontSize: '.65rem', color: '#a08530', marginTop: '.3rem', fontStyle: 'italic' }}>
+        <div style={{ fontSize: '.8rem', color: '#a08530', marginTop: '.3rem', fontStyle: 'italic' }}>
           Source : prévisions Open-Meteo · Consultez <a href="https://vigilance.meteofrance.fr" target="_blank" rel="noreferrer" style={{ color: '#7a5d0a', fontWeight: 600 }}>Météo France Vigilance</a> pour les alertes officielles.
         </div>
       </div>
       <button onClick={() => setDismissed(true)} style={{
-        background: 'none', border: 'none', cursor: 'pointer', fontSize: '.75rem',
+        background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem',
         color: '#a08530', flexShrink: 0, padding: '2px'
       }}>✕</button>
     </div>

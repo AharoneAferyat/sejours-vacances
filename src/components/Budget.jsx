@@ -9,7 +9,7 @@ function useIsMobile() {
 /* ─── DESIGN TOKENS ────────────────────────────────────────────── */
 const R = 16, SP = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 }
 const SHADOW = '0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04)'
-const CAT_COLORS = { transport:'#378ADD', repas:'#1D9E75', activites:'#BA7517', hebergement:'#7F77DD', courses:'#D85A30', autre:'#888780' }
+const CAT_COLORS = { transport:'#2f7fc4', repas:'#d13f1f', activites:'#e09f22', hebergement:'#1d1838', courses:'#ea6a45', autre:'#77728e' }
 const CAT_LABELS = { transport:'Transport', repas:'Repas', activites:'Activités', hebergement:'Hébergement', courses:'Courses', autre:'Autre' }
 const CAT_ICONS = { transport:'🚗', repas:'🍽️', activites:'🎯', hebergement:'🏨', courses:'🛒', autre:'📦' }
 
@@ -56,10 +56,10 @@ function Card({ children, style, onClick }) {
   return <div onClick={onClick} style={{ background:'var(--card)', border:'1px solid var(--border)', borderRadius:R, padding:`${SP.lg}px`, boxShadow:SHADOW, ...style }}>{children}</div>
 }
 function Badge({ label, color, bg }) {
-  return <span style={{ fontSize:'.7rem', fontWeight:600, padding:'3px 10px', borderRadius:20, background:bg||'var(--gray-light)', color:color||'var(--text-muted)', whiteSpace:'nowrap' }}>{label}</span>
+  return <span style={{ fontSize: '.8rem', fontWeight:600, padding:'3px 10px', borderRadius:20, background:bg||'var(--gray-light)', color:color||'var(--text-muted)', whiteSpace:'nowrap' }}>{label}</span>
 }
 function SectionLabel({ children }) {
-  return <div style={{ fontSize:'.68rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'.08em', color:'var(--text-muted)', marginBottom:SP.sm }}>{children}</div>
+  return <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom:SP.sm }}>{children}</div>
 }
 function Avatar({ name, size=28, color='var(--green)' }) {
   return <div style={{ width:size, height:size, borderRadius:'50%', background:color+'22', color, display:'flex', alignItems:'center', justifyContent:'center', fontSize:size*.38, fontWeight:700, flexShrink:0 }}>{name?.charAt(0)||'?'}</div>
@@ -67,9 +67,9 @@ function Avatar({ name, size=28, color='var(--green)' }) {
 function MetricCard({ label, value, sub, accent }) {
   return (
     <div style={{ background:'var(--card)', border:'1px solid var(--border)', borderRadius:R, padding:`${SP.md}px ${SP.lg}px`, textAlign:'center' }}>
-      <div style={{ fontSize:'.68rem', color:'var(--text-muted)', marginBottom:SP.xs }}>{label}</div>
+      <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginBottom:SP.xs }}>{label}</div>
       <div style={{ fontSize:'1.35rem', fontWeight:700, color: accent || 'var(--text)' }}>{value}</div>
-      {sub && <div style={{ fontSize:'.7rem', color:'var(--text-muted)', marginTop:2 }}>{sub}</div>}
+      {sub && <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginTop:2 }}>{sub}</div>}
     </div>
   )
 }
@@ -92,7 +92,7 @@ function DonutChart({ data, total, size=140, isMobile=false }) {
       </svg>
       <div style={{ position:'absolute', inset:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center' }}>
         <div style={{ fontSize:'1.1rem', fontWeight:700 }}>{fmt(total)}</div>
-        <div style={{ fontSize:'.62rem', color:'var(--text-muted)' }}>Total</div>
+        <div style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>Total</div>
       </div>
     </div>
   )
@@ -157,7 +157,7 @@ function AddExpenseForm({ voyageurs, days, onAdd, onClose, currentVoyageurId, in
                 borderRadius:R, background:form.type===val?'var(--green-light)':'transparent', cursor:'pointer', fontFamily:'inherit', textAlign:'left'
               }}>
                 <div style={{ fontSize:'.82rem', fontWeight:600, color:form.type===val?'var(--green)':'var(--text)' }}>{lbl}</div>
-                <div style={{ fontSize:'.68rem', color:'var(--text-muted)', marginTop:2 }}>{desc}</div>
+                <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginTop:2 }}>{desc}</div>
               </button>
             ))}
           </div>
@@ -171,7 +171,7 @@ function AddExpenseForm({ voyageurs, days, onAdd, onClose, currentVoyageurId, in
               <button onClick={()=>set('participants', form.participants.length===voyageurs.length?[]:voyageurs.map(v=>v.id))} style={{
                 padding:'5px 12px', borderRadius:20, border:`1.5px solid ${form.participants.length===voyageurs.length?'var(--green)':'var(--border)'}`,
                 background:form.participants.length===voyageurs.length?'var(--green)':'transparent', color:form.participants.length===voyageurs.length?'#fff':'var(--text-muted)',
-                cursor:'pointer', fontFamily:'inherit', fontSize:'.78rem', fontWeight:600
+                cursor:'pointer', fontFamily:'inherit', fontSize: '.8rem', fontWeight:600
               }}>👥 Tous</button>
               {voyageurs.map(v=>(
                 <button key={v.id} onClick={()=>toggleP(v.id)} style={{
@@ -181,7 +181,7 @@ function AddExpenseForm({ voyageurs, days, onAdd, onClose, currentVoyageurId, in
                 }}>{v.name}</button>
               ))}
             </div>
-            {form.participants.length>0 && form.amount && <div style={{ fontSize:'.72rem', color:'var(--text-muted)', marginTop:SP.xs }}>= {fmt(parseFloat(form.amount)/form.participants.length)} / personne</div>}
+            {form.participants.length>0 && form.amount && <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginTop:SP.xs }}>= {fmt(parseFloat(form.amount)/form.participants.length)} / personne</div>}
           </div>
         </>)}
         <div className="modal-actions">
@@ -206,13 +206,13 @@ function ExpenseCard({ exp, voyageurs, days, onDelete, onEdit }) {
         <div style={{ width:40, height:40, borderRadius:12, background:catColor+'18', color:catColor, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1.1rem', flexShrink:0 }}>{catIcon}</div>
         <div style={{ flex:1, minWidth:0 }}>
           <div style={{ fontSize:'.88rem', fontWeight:600, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{exp.label}</div>
-          <div style={{ fontSize:'.72rem', color:'var(--text-muted)', marginTop:2, display:'flex', gap:SP.sm, flexWrap:'wrap', alignItems:'center' }}>
+          <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginTop:2, display:'flex', gap:SP.sm, flexWrap:'wrap', alignItems:'center' }}>
             {exp.type === 'common' ? <span>Dépense commune · {payer?.name||'?'}</span> : <span>Dépense perso</span>}
           </div>
         </div>
         <div style={{ textAlign:'right', flexShrink:0 }}>
           <div style={{ fontSize:'1rem', fontWeight:700 }}>{fmt(exp.amount)}</div>
-          <div style={{ fontSize:'.68rem', color:'var(--text-muted)', marginTop:2 }}>{timeAgo(exp.createdAt)}</div>
+          <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginTop:2 }}>{timeAgo(exp.createdAt)}</div>
         </div>
         <div style={{ position:'relative', flexShrink:0 }}>
           <button onClick={()=>setMenuOpen(!menuOpen)} style={{ background:'none', border:'none', cursor:'pointer', fontSize:'1rem', padding:'4px 6px', color:'var(--text-muted)' }}>⋯</button>
@@ -246,11 +246,11 @@ function VueEnsemble({ isMobile, budget, totalCommon, totalPerso, totalAll, pct,
       <Card style={{ marginBottom:SP.lg }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:SP.sm, flexWrap:'wrap', gap:SP.sm }}>
           <div>
-            <div style={{ fontSize:'.65rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'.08em', color:'var(--text-muted)' }}>Budget mensuel</div>
+            <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)' }}>Budget du séjour</div>
             <div style={{ fontSize:'2rem', fontWeight:700, lineHeight:1.2 }}>{budget > 0 ? fmt(budget) : '—'}</div>
           </div>
           {budget > 0 && (
-            <div style={{ padding:'6px 14px', borderRadius:20, background: pct >= 100 ? 'var(--red-light)' : pct >= 80 ? 'var(--amber-light)' : 'var(--green-light)', color: pct >= 100 ? 'var(--red)' : pct >= 80 ? 'var(--amber)' : 'var(--green)', fontSize:'.78rem', fontWeight:600 }}>
+            <div style={{ padding:'6px 14px', borderRadius:20, background: pct >= 100 ? 'var(--red-light)' : pct >= 80 ? 'var(--amber-light)' : 'var(--green-light)', color: pct >= 100 ? 'var(--red)' : pct >= 80 ? 'var(--amber)' : 'var(--green)', fontSize: '.8rem', fontWeight:600 }}>
               {pct >= 100 ? `⚠️ Dépassé de ${fmt(totalAll - budget)}` : pct >= 80 ? '⚠️ Attention' : '✅ En bonne voie'}
             </div>
           )}
@@ -259,7 +259,7 @@ function VueEnsemble({ isMobile, budget, totalCommon, totalPerso, totalAll, pct,
           <div style={{ height:10, background:'rgba(0,0,0,.06)', borderRadius:20, overflow:'hidden', marginBottom:SP.sm }}>
             <div style={{ height:'100%', width:Math.min(pct,100)+'%', background:barColor, borderRadius:20, transition:'width .5s' }} />
           </div>
-          <div style={{ display:'flex', justifyContent:'space-between', fontSize:'.75rem', color:'var(--text-muted)' }}>
+          <div style={{ display:'flex', justifyContent:'space-between', fontSize: '.8rem', color:'var(--text-muted)' }}>
             <span>{fmt(totalAll)} dépensé</span>
             <span style={{ fontWeight:600, color: pct>=100?'var(--red)':'var(--text)' }}>{pct >= 100 ? `-${fmt(totalAll - budget)} dépassé` : `${fmt(budget - totalAll)} restant`}</span>
           </div>
@@ -292,7 +292,7 @@ function VueEnsemble({ isMobile, budget, totalCommon, totalPerso, totalAll, pct,
                     <span>{CAT_LABELS[cat]||cat}</span>
                   </div>
                   <div style={{ display:'flex', gap:SP.sm, alignItems:'center' }}>
-                    <span style={{ fontSize:'.72rem', color:'var(--text-muted)' }}>{totalCommon>0?Math.round(amt/totalCommon*100):0}%</span>
+                    <span style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>{totalCommon>0?Math.round(amt/totalCommon*100):0}%</span>
                     <span style={{ fontWeight:600, fontSize:'.82rem' }}>{fmt(amt)}</span>
                   </div>
                 </div>
@@ -309,11 +309,11 @@ function VueEnsemble({ isMobile, budget, totalCommon, totalPerso, totalAll, pct,
             const maxDay = Math.max(...days.map(dd => commonExpenses.filter(e=>e.dayId===dd.id).reduce((s,e)=>s+(parseFloat(e.amount)||0),0)), 1)
             return (
               <div key={d.id} style={{ display:'flex', alignItems:'center', gap:SP.sm, marginBottom:SP.xs, fontSize:'.8rem' }}>
-                <span style={{ width:35, color:'var(--text-muted)', flexShrink:0, fontSize:'.72rem' }}>{d.label?.split('.')[0]}.</span>
+                <span style={{ width:35, color:'var(--text-muted)', flexShrink:0, fontSize: '.8rem' }}>{d.label?.split('.')[0]}.</span>
                 <div style={{ flex:1, height:8, background:'rgba(0,0,0,.04)', borderRadius:20, overflow:'hidden' }}>
                   <div style={{ height:'100%', width: maxDay>0?(dayTotal/maxDay*100)+'%':'0%', background:'var(--green)', borderRadius:20, transition:'width .3s' }} />
                 </div>
-                <span style={{ width:45, textAlign:'right', fontWeight:dayTotal>0?600:400, flexShrink:0, fontSize:'.78rem', color:dayTotal>0?'var(--text)':'var(--text-light)' }}>{dayTotal>0?fmt(dayTotal):'—'}</span>
+                <span style={{ width:45, textAlign:'right', fontWeight:dayTotal>0?600:400, flexShrink:0, fontSize: '.8rem', color:dayTotal>0?'var(--text)':'var(--text-light)' }}>{dayTotal>0?fmt(dayTotal):'—'}</span>
               </div>
             )
           })}
@@ -334,13 +334,13 @@ function VueEnsemble({ isMobile, budget, totalCommon, totalPerso, totalAll, pct,
                 <div style={{ width:32, height:32, borderRadius:10, background:(CAT_COLORS[exp.category]||'#888')+'18', color:CAT_COLORS[exp.category]||'#888', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'.9rem', flexShrink:0 }}>{CAT_ICONS[exp.category]||'📦'}</div>
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontSize:'.82rem', fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{exp.label}</div>
-                  <div style={{ fontSize:'.68rem', color:'var(--text-muted)' }}>{exp.type==='common'?`Dépense commune · ${payer?.name||'?'}`:'Dépense perso'}</div>
+                  <div style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>{exp.type==='common'?`Dépense commune · ${payer?.name||'?'}`:'Dépense perso'}</div>
                 </div>
                 <div style={{ fontWeight:600, fontSize:'.88rem', flexShrink:0 }}>{fmt(exp.amount)}</div>
               </div>
             )
           })}
-          {recentExpenses.length > 0 && <button onClick={onGoToDepenses} style={{ display:'block', width:'100%', border:'none', background:'none', color:'var(--green)', fontSize:'.78rem', fontWeight:600, padding:`${SP.sm}px 0`, cursor:'pointer', fontFamily:'inherit', textAlign:'center', marginTop:SP.sm }}>Voir tout →</button>}
+          {recentExpenses.length > 0 && <button onClick={onGoToDepenses} style={{ display:'block', width:'100%', border:'none', background:'none', color:'var(--green)', fontSize: '.8rem', fontWeight:600, padding:`${SP.sm}px 0`, cursor:'pointer', fontFamily:'inherit', textAlign:'center', marginTop:SP.sm }}>Voir tout →</button>}
         </Card>
 
         {/* Balance per person */}
@@ -351,7 +351,7 @@ function VueEnsemble({ isMobile, budget, totalCommon, totalPerso, totalAll, pct,
               <Avatar name={v.name} />
               <div style={{ flex:1 }}>
                 <div style={{ fontSize:'.84rem', fontWeight:500 }}>{v.name}</div>
-                <div style={{ fontSize:'.68rem', color:'var(--text-muted)' }}>A payé {fmt(paid[v.id]||0)} · Doit payer {fmt(Math.round((paid[v.id]||0)-(balances[v.id]||0)))}</div>
+                <div style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>A payé {fmt(paid[v.id]||0)} · Doit payer {fmt(Math.round((paid[v.id]||0)-(balances[v.id]||0)))}</div>
               </div>
               <span style={{ fontWeight:600, fontSize:'.88rem', color: (balances[v.id]||0)>0.5?'var(--green)':(balances[v.id]||0)<-0.5?'var(--red)':'var(--text-muted)' }}>
                 {(balances[v.id]||0)>0.5?'+':''}{fmt(balances[v.id]||0)}
@@ -412,7 +412,7 @@ function Depenses({ commonExpenses, myPersonalExpenses, voyageurs, days, onDelet
       </div>
 
       {/* Results count */}
-      <div style={{ fontSize:'.75rem', color:'var(--text-muted)', marginBottom:SP.md }}>{all.length} dépense{all.length>1?'s':''}</div>
+      <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginBottom:SP.md }}>{all.length} dépense{all.length>1?'s':''}</div>
 
       {/* List */}
       {all.length === 0 ? (
@@ -443,7 +443,7 @@ function Remboursements({ debts, voyageurs, balances, paid, commonExpenses, acti
     <div>
       {/* My status card */}
       <Card style={{ marginBottom:SP.lg, textAlign:'center', padding:SP.xl+'px' }}>
-        <div style={{ fontSize:'.72rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'.08em', color:'var(--text-muted)', marginBottom:SP.sm }}>
+        <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom:SP.sm }}>
           {iReceive ? 'Tu dois recevoir' : iPay ? 'Tu dois payer' : 'Ton solde'}
         </div>
         <div style={{ fontSize:'2.2rem', fontWeight:700, color: iReceive ? 'var(--green)' : iPay ? 'var(--red)' : 'var(--text)', marginBottom:SP.xs }}>
@@ -462,13 +462,13 @@ function Remboursements({ debts, voyageurs, balances, paid, commonExpenses, acti
                 <Avatar name={debt.from.name} size={36} color="var(--red)" />
                 <div style={{ flex:1 }}>
                   <div style={{ fontSize:'.88rem', fontWeight:600 }}>{debt.from.name}</div>
-                  <div style={{ fontSize:'.75rem', color:'var(--text-muted)' }}>doit rembourser</div>
+                  <div style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>doit rembourser</div>
                 </div>
                 <div style={{ fontSize:'.9rem', color:'var(--text-muted)', padding:'0 8px' }}>→</div>
                 <Avatar name={debt.to.name} size={36} color="var(--green)" />
                 <div style={{ flex:1 }}>
                   <div style={{ fontSize:'.88rem', fontWeight:600 }}>{debt.to.name}</div>
-                  <div style={{ fontSize:'.75rem', color:'var(--text-muted)' }}>doit recevoir</div>
+                  <div style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>doit recevoir</div>
                 </div>
                 <div style={{ textAlign:'right', flexShrink:0 }}>
                   <div style={{ fontSize:'1.15rem', fontWeight:700, color:'var(--red)' }}>{fmt(debt.amount)}</div>
@@ -490,7 +490,7 @@ function Remboursements({ debts, voyageurs, balances, paid, commonExpenses, acti
         <Card style={{ textAlign:'center', padding:SP.xl+'px', marginBottom:SP.lg }}>
           <div style={{ fontSize:'1.5rem', marginBottom:SP.sm }}>🎉</div>
           <div style={{ fontSize:'.92rem', fontWeight:600, color:'var(--green)' }}>Tout le monde est quitte !</div>
-          <div style={{ fontSize:'.78rem', color:'var(--text-muted)', marginTop:SP.xs }}>Aucun remboursement en attente</div>
+          <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginTop:SP.xs }}>Aucun remboursement en attente</div>
         </Card>
       )}
 
@@ -528,7 +528,7 @@ function Remboursements({ debts, voyageurs, balances, paid, commonExpenses, acti
       {/* How it works */}
       <Card style={{ marginTop:SP.lg, background:'var(--blue-light)', border:'1px solid rgba(55,138,221,.2)' }}>
         <div style={{ fontSize:'.82rem', fontWeight:600, color:'var(--blue)', marginBottom:SP.xs }}>💡 Comment ça fonctionne ?</div>
-        <div style={{ fontSize:'.75rem', color:'var(--blue)', opacity:.8, lineHeight:1.5 }}>
+        <div style={{ fontSize: '.8rem', color:'var(--blue)', opacity:.8, lineHeight:1.5 }}>
           Les remboursements sont calculés automatiquement en fonction des dépenses communes et personnelles. Vous serez notifié lorsque quelqu'un vous rembourse.
         </div>
       </Card>
@@ -577,17 +577,17 @@ function Statistiques({ isMobile, totalCommon, totalPerso, totalAll, voyageurs, 
               const persoH = total > 0 ? (d.perso / total * h) : 0
               return (
                 <div key={i} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:2 }}>
-                  <div style={{ fontSize:'.6rem', color:'var(--text-muted)', fontWeight:600 }}>{total>0?fmt(total):''}</div>
+                  <div style={{ fontSize: '.8rem', color:'var(--text-muted)', fontWeight:600 }}>{total>0?fmt(total):''}</div>
                   <div style={{ width:'100%', display:'flex', flexDirection:'column-reverse', gap:1 }}>
                     {commonH > 0 && <div style={{ height:commonH+'%', minHeight:commonH>0?3:0, background:'var(--blue)', borderRadius:'4px 4px 0 0' }} />}
                     {persoH > 0 && <div style={{ height:persoH+'%', minHeight:persoH>0?3:0, background:'var(--green)', borderRadius: commonH>0?'0':'4px 4px 0 0' }} />}
                   </div>
-                  <div style={{ fontSize:'.58rem', color:'var(--text-muted)' }}>{d.label}</div>
+                  <div style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>{d.label}</div>
                 </div>
               )
             })}
           </div>
-          <div style={{ display:'flex', justifyContent:'center', gap:SP.lg, marginTop:SP.md, fontSize:'.7rem' }}>
+          <div style={{ display:'flex', justifyContent:'center', gap:SP.lg, marginTop:SP.md, fontSize: '.8rem' }}>
             <span style={{ display:'flex', alignItems:'center', gap:4 }}><span style={{ width:8, height:8, borderRadius:2, background:'var(--blue)' }}/> Commun</span>
             <span style={{ display:'flex', alignItems:'center', gap:4 }}><span style={{ width:8, height:8, borderRadius:2, background:'var(--green)' }}/> Perso</span>
           </div>
@@ -600,9 +600,9 @@ function Statistiques({ isMobile, totalCommon, totalPerso, totalAll, voyageurs, 
             <DonutChart data={Object.entries(byCat).map(([cat,amt])=>({ value:amt, color:CAT_COLORS[cat]||'#888' }))} total={totalCommon} size={isMobile ? 100 : 120} />
             <div style={{ flex:1 }}>
               {Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>(
-                <div key={cat} style={{ display:'flex', justifyContent:'space-between', padding:'3px 0', fontSize:'.78rem' }}>
+                <div key={cat} style={{ display:'flex', justifyContent:'space-between', padding:'3px 0', fontSize: '.8rem' }}>
                   <div style={{ display:'flex', alignItems:'center', gap:SP.xs }}><div style={{ width:6, height:6, borderRadius:'50%', background:CAT_COLORS[cat]||'#888' }}/>{CAT_LABELS[cat]||cat}</div>
-                  <span style={{ fontWeight:600 }}>{fmt(amt)} <span style={{ fontWeight:400, color:'var(--text-muted)', fontSize:'.7rem' }}>({totalCommon>0?Math.round(amt/totalCommon*100):0}%)</span></span>
+                  <span style={{ fontWeight:600 }}>{fmt(amt)} <span style={{ fontWeight:400, color:'var(--text-muted)', fontSize: '.8rem' }}>({totalCommon>0?Math.round(amt/totalCommon*100):0}%)</span></span>
                 </div>
               ))}
             </div>
@@ -646,11 +646,11 @@ function Statistiques({ isMobile, totalCommon, totalPerso, totalAll, voyageurs, 
               <div style={{ display:'flex', justifyContent:'space-between', marginTop:SP.sm }}>
                 <div>
                   <div style={{ fontSize:'1rem', fontWeight:700, color:'var(--blue)' }}>{fmt(totalCommon)}</div>
-                  <div style={{ fontSize:'.68rem', color:'var(--text-muted)' }}>Commun ({totalAll>0?Math.round(totalCommon/totalAll*100):0}%)</div>
+                  <div style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>Commun ({totalAll>0?Math.round(totalCommon/totalAll*100):0}%)</div>
                 </div>
                 <div style={{ textAlign:'right' }}>
                   <div style={{ fontSize:'1rem', fontWeight:700, color:'var(--green)' }}>{fmt(totalPerso)}</div>
-                  <div style={{ fontSize:'.68rem', color:'var(--text-muted)' }}>Perso ({totalAll>0?Math.round(totalPerso/totalAll*100):0}%)</div>
+                  <div style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>Perso ({totalAll>0?Math.round(totalPerso/totalAll*100):0}%)</div>
                 </div>
               </div>
             </div>
@@ -680,7 +680,7 @@ export default function Budget({ trip, voyageurs, isGuest, activeVoyageurId, onU
   const totalPerso = myPersonalExpenses.reduce((s,e)=>s+(parseFloat(e.amount)||0), 0)
   const totalAll = totalCommon + totalPerso
   const pct = budget > 0 ? Math.round(totalAll / budget * 100) : 0
-  const barColor = pct >= 100 ? '#E24B4A' : pct >= 80 ? '#EF9F27' : '#1D9E75'
+  const barColor = pct >= 100 ? '#E24B4A' : pct >= 80 ? '#EF9F27' : '#1c5f98'
 
   const { paid, owes, balances, debts } = calcBalances(commonExpenses, voyageurs)
   const byCat = {}
@@ -720,7 +720,7 @@ export default function Budget({ trip, voyageurs, isGuest, activeVoyageurId, onU
       {/* Budget input (admin only) */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:SP.lg, flexWrap:'wrap', gap:SP.sm }}>
         <div style={{ display:'flex', alignItems:'baseline', gap:SP.sm }}>
-          <span style={{ fontSize:'.75rem', color:'var(--text-muted)' }}>💰 Budget :</span>
+          <span style={{ fontSize: '.8rem', color:'var(--text-muted)' }}>💰 Budget :</span>
           {!isGuest ? (
             <input type="number" defaultValue={budget||''} onBlur={e => onUpdate({ budget: parseFloat(e.target.value)||0 })}
               placeholder="Non défini" style={{ width:90, border:'none', borderBottom:'2px solid var(--border)', padding:'2px 0', fontSize:'1.1rem', fontWeight:700, fontFamily:'inherit', background:'transparent', outline:'none', color:'var(--text)' }} />

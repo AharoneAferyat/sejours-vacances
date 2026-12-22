@@ -1,7 +1,7 @@
 {
   "name": "quai-9",
   "private": true,
-  "version": "2.0.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,9 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.15",
     "firebase": "^12.15.0",
-    "firebase-admin": "^14.1.0",
-    "lucide-react": "^0.383.0",
+    "jose": "^6.3.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },
@@ -22,6 +22,6 @@
     "vite": "^5.0.0"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.12.0"
   }
 }

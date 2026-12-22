@@ -1,18 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useStore } from './hooks/useStore'
-import { getTodayStr, genId, formatDate, displayToISO } from './utils'
-import { validateInviteCode, consumeInviteCode, validateShareCode, adminLoadUserData, adminUpdateTrip, adminAddActivity, adminUpdateActivity, adminDeleteActivity, adminValidateDay } from './firebase'
+import { getTodayStr, dateToStr, genId, formatDate, displayToISO } from './utils'
+import { validateShareCode, adminLoadUserData, adminUpdateTrip, adminAddActivity, adminUpdateActivity, adminDeleteActivity, adminValidateDay } from './firebase'
 import Header from './components/Header'
 import EmptyState from './components/EmptyState'
+import Account from './components/Account'
+import Invitations, { ConfirmEmail } from './components/Invitations'
 import Dashboard from './components/Dashboard'
 import JoinTripModal from './components/JoinTripModal'
 import MainHeader from './components/MainHeader'
 import BottomNav from './components/BottomNav'
 import WeatherStrip from './components/WeatherStrip'
-import { useWeather } from './hooks/useWeather'
-import TodayZone from './components/TodayZone'
+import { useWeather, geocodeAddress } from './hooks/useWeather'
 import DayCard from './components/DayCard'
-import CheckList from './components/CheckList'
 import Valise from './components/Valise'
 import SacADos from './components/SacADos'
 import TripForm from './components/TripForm'
@@ -40,6 +40,8 @@ export default function App() {
     const params = new URLSearchParams(window.location.search)
     return params.get('share') || null
   })
+  const [inviteName, setInviteName] = useState('') // nom du séjour du lien d'invitation
+  const [modele, setModele] = useState(null)
   const [showTripForm, setShowTripForm] = useState(false)
   const [editingTrip, setEditingTrip] = useState(null)
   const [showVoyageurs, setShowVoyageurs] = useState(false)
@@ -176,6 +178,26 @@ export default function App() {
   const destPhoto = activeDest?.headerPhoto || trip?.headerPhoto || null
   const destName = activeDest?.name || trip?.destination || ''
   const destAccommodation = activeDest?.accommodation || trip?.accommodation || ''
+
+  // Déconnexion ou autre compte : on repart du tableau de bord
+  useEffect(() => { setTab('dashboard') }, [store.uid])
+
+  // Le lieu est trouvé tout seul à partir du nom de la destination : c'est ce qui permet la météo
+  const lieu = trip && !isAdminManaging && !(destLat && destLon) ? (destName || destAccommodation).trim() : ''
+  const lieuxCherches = useRef(new Set())
+  useEffect(() => {
+    const cle = `${trip?.id}|${activeDest?.id}|${lieu}`
+    if (!lieu || lieuxCherches.current.has(cle)) return
+    lieuxCherches.current.add(cle)
+    geocodeAddress(lieu).then(res => {
+      if (!res) return
+      const pos = { lat: res.lat, lon: res.lon }
+      store.updateTrip(trip.id, t => (isMultiDest
+        ? { destinations: (t.destinations || []).map(d => (d.id === activeDest.id ? { ...d, ...pos } : d)) }
+        : pos))
+    })
+  }, [trip?.id, activeDest?.id, lieu])
+
   const vid = isAdminManaging ? (adminVid || trip?.voyageurs?.[0]?.id || null) : store.activeVoyageurId
 
   // Admin: valise/sac data from managed trip
@@ -219,82 +241,54 @@ export default function App() {
   // ALL hooks must be called before any conditional returns (React rules of hooks)
   const { tomorrow: tomorrowWeather } = useWeather(trip?.lat, trip?.lon)
 
-  // Code reçu d'un ami (SHR-…) ou code d'accès (INV-…). Renvoie un message en cas d'erreur.
-  const joinWithCode = async (code) => {
-    if (code.startsWith('INV-')) {
-      const invite = await validateInviteCode(code)
-      if (invite.error) return invite.error
-      const user = await store.signIn()
-      if (!user) return "La connexion Google n'a pas abouti. Réessaie."
-      await consumeInviteCode(code, user.uid, user.email)
-      return null
-    }
+  // Arrivée par un lien d'invitation, sans être connecté : on affiche le nom du séjour
+  useEffect(() => {
+    if (shareCode && !store.uid && !store.authLoading) validateShareCode(shareCode).then(r => setInviteName(r.valid ? r.tripName : ''))
+  }, [shareCode, store.uid, store.authLoading])
+
+  // Code reçu d'un ami. Renvoie un message en cas d'erreur.
+  const joinWithCode = async code => {
     const share = await validateShareCode(code)
-    if (!share?.valid) return share?.error || 'Code invalide ou expiré'
+    if (!share.valid) return share.error
     window.history.replaceState({}, '', `?share=${encodeURIComponent(code)}`)
-    setShareCode(code) // affiche l'écran d'invitation, puis « Rejoindre » après la connexion
+    setInviteName(share.tripName)
+    setShareCode(code) // affiche la création de compte, puis « Monter à bord »
     return null
   }
-  const landing = <Landing onSignIn={store.signIn} onCode={joinWithCode} />
+  const closeInvite = () => { setShareCode(null); window.history.replaceState({}, '', '/') }
+  const landing = <Landing onCode={joinWithCode} invited={!!shareCode} inviteName={inviteName} onCancelInvite={closeInvite} />
+  const openTrip = id => { store.setActiveTrip(id); setTab('dashboard') }
 
   if (store.authLoading) {
     // Première visite : on montre tout de suite la page d'accueil, sans écran d'attente
     if (!shareCode && !wasConnected()) return landing
     return (
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', flexDirection:'column', gap:'1rem', background:'#0f3460' }}>
-        <div style={{ fontSize:'2rem' }}>☁️</div>
-        <Logo size={40} />
-        <div style={{ fontSize:'.85rem', color:'rgba(255,255,255,.6)' }}>Connexion en cours…</div>
-      </div>
+      <div className="q9-attente"><Logo size={48} /><p>Connexion en cours…</p></div>
     )
   }
-
-  // Lien d'invitation partagé — APRÈS login Google
-  if (shareCode && store.uid) {
-    return (
-      <JoinTripModal
-        shareCode={shareCode}
-        joinerUid={store.uid}
-        joinerName={store.userDisplayName || ''}
-        joinerEmail={store.userEmail || ''}
-        onJoined={() => { setShareCode(null); window.history.replaceState({}, '', '/'); window.location.reload() }}
-        onClose={() => { setShareCode(null); window.history.replaceState({}, '', '/') }}
-      />
-    )
-  }
-
-  // Lien d'invitation — pas encore connecté, forcer login
-  if (shareCode && !store.uid) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem', background: 'var(--bg)', fontFamily: "'Inter', sans-serif" }}>
-        <div style={{ background: 'var(--card)', borderRadius: 16, padding: '2rem', maxWidth: 400, width: '100%', textAlign: 'center', boxShadow: '0 4px 24px rgba(0,0,0,.08)' }}>
-          <div style={{ marginBottom: '1rem' }}><Logo size={40} color="var(--text)" /></div>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.2rem', marginBottom: '.5rem' }}>Invitation à rejoindre un séjour</h2>
-          <p style={{ fontSize: '.85rem', color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Connecte-toi avec Google pour rejoindre le séjour et accéder à toutes les fonctionnalités.</p>
-          <button onClick={store.signIn} className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '12px', borderRadius: 12, fontSize: '.9rem' }}>
-            🔐 Se connecter avec Google
-          </button>
-          <button onClick={() => { setShareCode(null); window.history.replaceState({}, '', '/') }} style={{ marginTop: '.75rem', background: 'none', border: 'none', cursor: 'pointer', fontSize: '.78rem', color: 'var(--text-muted)', fontFamily: 'inherit' }}>
-            Annuler
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  // TODO: vérification d'accès invité à réactiver quand le système sera stable
 
   if (!store.uid) return landing
 
   if (!store.dataLoaded) {
     return (
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', flexDirection:'column', gap:'1rem', background:'var(--bg)' }}>
-        <div style={{ fontSize:'2rem' }}>☁️</div>
-        <Logo size={40} color="var(--text)" />
-        <div style={{ fontSize:'.85rem', color:'var(--text-muted)' }}>Chargement de tes données…</div>
+      <div className="q9-attente"><Logo size={48} />
+        {store.loadError
+          ? <><p>Tes séjours n'ont pas pu être chargés. Vérifie ta connexion internet.</p><button className="q9-btn q9-jaune" onClick={() => window.location.reload()}>Réessayer</button><button className="q9-lien" onClick={store.signOut}>Se déconnecter</button></>
+          : <p>Chargement de tes séjours…</p>}
       </div>
     )
   }
+
+  // Lien ou code d'invitation, une fois connecté
+  if (shareCode) {
+    return (
+      <JoinTripModal shareCode={shareCode} trips={store.trips} onClose={closeInvite}
+        me={{ uid: store.uid, email: store.userEmail, name: store.userDisplayName?.split(' ')[0] || store.userEmail.split('@')[0] }}
+        onJoined={id => { closeInvite(); openTrip(id) }} />
+    )
+  }
+  const me = { ...store.user, name: store.userDisplayName?.split(' ')[0] || store.userEmail.split('@')[0] }
+
   // Voyageurs filtered for active destination
   const getDestVoyageurs = (voyageurs, destId) => {
     if (!destId || !voyageurs) return voyageurs || []
@@ -303,10 +297,7 @@ export default function App() {
   const destVoyageurs = getDestVoyageurs(trip?.voyageurs, activeDest?.id)
 
   const tripVoyageurs = isAdminManaging ? (trip?.voyageurs || []) : store.tripVoyageurs
-  // Guests only see their own voyageur in valise/sac tabs
-  const visibleVoyageurs = store.isGuest
-    ? tripVoyageurs.filter(v => v.id === vid)
-    : tripVoyageurs
+  const visibleVoyageurs = tripVoyageurs
 
   const totalDays = destDays.length || 0
   const validatedDays = destDays.filter(d => d.validated).length || 0
@@ -373,8 +364,9 @@ export default function App() {
         onOpenVoyageurs={() => setShowVoyageurs(true)} onOpenFAQ={() => setTab('faq')}
         syncing={store.syncing}
         onOpenGlobalBudget={() => setTab('globalbudget')}
-        userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.isGuest ? `👤 ${store.guestSession?.voyageurName}` : (store.userDisplayName || store.userEmail))}
+        userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.userDisplayName || store.userEmail)}
         onSignOut={store.signOut}
+        invitations={store.invitations.length}
         isAdmin={store.isAdmin}
         onOpenAdmin={store.isAdmin ? () => setShowAdmin(true) : null}
         tab={tab}
@@ -390,36 +382,21 @@ export default function App() {
           onOpenVoyageurs={() => setShowVoyageurs(true)} onOpenFAQ={() => setTab('faq')}
           onOpenGlobalBudget={() => setTab('globalbudget')}
           onOpenAI={() => setTab('ai')}
+          invitations={store.invitations.length}
           isAdmin={store.isAdmin}
           onOpenAdmin={store.isAdmin ? () => setShowAdmin(true) : null}
           onSignOut={store.signOut}
-          userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.isGuest ? `👤 ${store.guestSession?.voyageurName}` : (store.userDisplayName || store.userEmail))}
+          userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.userDisplayName || store.userEmail)}
           trip={trip}
         />
 
         {/* ── HEADER PLEINE LARGEUR (titre + horloge + photo) — DESKTOP UNIQUEMENT ── */}
-        <MainHeader trips={trips} activeTrip={normalizedTrip} onSelectTrip={id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); setTab('dashboard') } }} onEditTrip={t => setEditingTrip(t)} onDeleteTrip={id => store.deleteTrip(id)} onNewTrip={() => setShowTripForm(true)} onOpenVoyageurs={() => setShowVoyageurs(true)} onOpenFAQ={() => setTab('faq')} onOpenGlobalBudget={() => setTab('globalbudget')} isAdmin={store.isAdmin} onOpenAdmin={store.isAdmin ? () => setShowAdmin(true) : null} onSignOut={store.signOut} userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.isGuest ? `👤 ${store.guestSession?.voyageurName}` : (store.userDisplayName || store.userEmail))} syncing={store.syncing} tab={tab} />
+        <MainHeader uid={isAdminManaging ? adminMode.uid : store.uid} trips={trips} activeTrip={normalizedTrip} onSelectTrip={id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); setTab('dashboard') } }} onEditTrip={t => setEditingTrip(t)} onDeleteTrip={id => store.deleteTrip(id)} onNewTrip={() => setShowTripForm(true)} onOpenVoyageurs={() => setShowVoyageurs(true)} onOpenFAQ={() => setTab('faq')} onOpenGlobalBudget={() => setTab('globalbudget')} isAdmin={store.isAdmin} onOpenAdmin={store.isAdmin ? () => setShowAdmin(true) : null} onSignOut={store.signOut} userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.userDisplayName || store.userEmail)} syncing={store.syncing} tab={tab} />
 
         {/* ── BANDEAU SÉJOUR + DESTINATIONS + MÉTÉO ── */}
-        {trip && tab !== 'admin' && (
+        {trip && !['admin', 'compte', 'globalbudget', 'faq'].includes(tab) && (
           <div className="app-header-zone">
             <DangerAlert weather={tomorrowWeather} destination={destName || trip.name} />
-            <div style={{ background: tripColor, color: '#fff', padding: '.6rem 1.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.1rem', fontWeight: 700 }}>
-                  {trip.name}
-                  {trip.subtitle && <span style={{ fontFamily: 'Inter', fontSize: '.85rem', fontWeight: 400, opacity: .85, marginLeft: '.5rem' }}>— {trip.subtitle}</span>}
-                </div>
-                {destAccommodation && <div style={{ fontSize: '.73rem', opacity: .8 }}>{destAccommodation}</div>}
-              </div>
-              <button onClick={() => setShowAddDest(true)} style={{
-                background: 'rgba(255,255,255,.15)', border: '1px solid rgba(255,255,255,.25)',
-                borderRadius: 8, padding: '5px 12px', color: '#fff', cursor: 'pointer',
-                fontFamily: 'inherit', fontSize: '.72rem', fontWeight: 500, whiteSpace: 'nowrap',
-                display: 'flex', alignItems: 'center', gap: '.3rem', flexShrink: 0
-              }}>＋ Étape</button>
-            </div>
-
             {/* Destination tabs (multi-destination only) */}
             {isMultiDest && (
               <div style={{ display: 'flex', gap: '.35rem', padding: '.5rem 1rem', overflowX: 'auto', scrollbarWidth: 'none', background: 'var(--card)' }}>
@@ -430,11 +407,11 @@ export default function App() {
                     border: `2px solid ${idx === activeDestIdx ? (dest.color || '#0F6E56') : 'var(--border)'}`,
                     background: idx === activeDestIdx ? (dest.color || '#0F6E56') : 'transparent',
                     color: idx === activeDestIdx ? '#fff' : 'var(--text)',
-                    cursor: 'pointer', fontFamily: 'inherit', fontSize: '.78rem', fontWeight: idx === activeDestIdx ? 600 : 400,
+                    cursor: 'pointer', fontFamily: 'inherit', fontSize: '.8rem', fontWeight: idx === activeDestIdx ? 600 : 400,
                     whiteSpace: 'nowrap', flexShrink: 0, transition: 'all .15s'
                   }}>
-                    <span style={{ fontSize: '.72rem' }}>{dest.name}</span>
-                    <span style={{ fontSize: '.62rem', opacity: .7 }}>
+                    <span style={{ fontSize: '.8rem' }}>{dest.name}</span>
+                    <span style={{ fontSize: '.8rem', opacity: .7 }}>
                       {dest.startDate && new Date(dest.startDate+'T00:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short' })}
                       {dest.endDate && (' → ' + new Date(dest.endDate+'T00:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short' }))}
                     </span>
@@ -442,18 +419,26 @@ export default function App() {
                 ))}
                 <button onClick={() => setShowAddDest(true)} style={{
                   padding: '.4rem .7rem', borderRadius: 10, border: '2px dashed var(--border)',
-                  background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: '.78rem',
+                  background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: '.8rem',
                   color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: 0
                 }}>＋ Étape</button>
               </div>
             )}
 
             <WeatherStrip lat={destLat} lon={destLon} locationName={destName || trip.name} />
+            {!isMultiDest && ['dashboard', 'planning'].includes(tab) && <div className="q9-etape"><button className="btn" onClick={() => setShowAddDest(true)}>＋ Ajouter une étape</button></div>}
           </div>
         )}
 
         {/* ── CONTENU selon onglet ── */}
         <div className="app-content">
+          {store.saveError && <p className="q9-alerte" role="alert">Tes derniers changements ne sont pas encore enregistrés. On réessaie automatiquement, garde cette page ouverte.</p>}
+          {tab === 'dashboard' && !isAdminManaging && <>
+            <Invitations user={me} invitations={store.invitations} onAccepted={openTrip} />
+            <ConfirmEmail user={me} />
+          </>}
+          {tab === 'compte' && <div className="content-pane"><Account user={me} invitations={store.invitations} trips={store.trips} onAccepted={openTrip} onSignOut={store.signOut} /></div>}
+
           {/* BUDGET GLOBAL — inline */}
           {tab === 'globalbudget' && (
             <div className="content-pane">
@@ -465,10 +450,10 @@ export default function App() {
           {isAdminManaging && (
             <div style={{ background: 'linear-gradient(135deg, #2a1a3e, #1e2540)', color: '#fff', borderRadius: 12, padding: '.65rem 1rem', marginBottom: '.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.4rem' }}>
               <div>
-                <div style={{ fontSize: '.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.1em', opacity: .7 }}>⚙️ Mode admin</div>
-                <div style={{ fontSize: '.9rem', fontWeight: 600 }}>{adminMode.trip.name} <span style={{ fontWeight: 400, opacity: .7, fontSize: '.78rem' }}>— {adminMode.email}</span></div>
+                <div style={{ fontSize: '.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.1em', opacity: .7 }}>⚙️ Mode admin</div>
+                <div style={{ fontSize: '.9rem', fontWeight: 600 }}>{adminMode.trip.name} <span style={{ fontWeight: 400, opacity: .7, fontSize: '.8rem' }}>— {adminMode.email}</span></div>
               </div>
-              <button onClick={() => { setAdminMode(null); setTab('admin') }} style={{ background: 'rgba(255,255,255,.15)', border: '1px solid rgba(255,255,255,.25)', borderRadius: 8, padding: '6px 14px', color: '#fff', cursor: 'pointer', fontSize: '.78rem', fontFamily: 'inherit' }}>
+              <button onClick={() => { setAdminMode(null); setTab('admin') }} style={{ background: 'rgba(255,255,255,.15)', border: '1px solid rgba(255,255,255,.25)', borderRadius: 8, padding: '6px 14px', color: '#fff', cursor: 'pointer', fontSize: '.8rem', fontFamily: 'inherit' }}>
                 ← Quitter
               </button>
             </div>
@@ -494,12 +479,14 @@ export default function App() {
           )}
 
           {/* TABLEAU DE BORD / ACCUEIL */}
-          {tab === 'dashboard' && (
+          {tab === 'dashboard' && trips.length === 0 && <EmptyState userName={me.name} onCreateTrip={m => { setModele(m); setShowTripForm(true) }} />}
+          {tab === 'dashboard' && trips.length > 0 && (
             <Dashboard
+              onInvite={store.inviteToTrip}
               trips={trips}
               onSelectTrip={id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); setTab('planning') } }}
               onCreateTrip={() => setShowTripForm(true)}
-              userName={store.isGuest ? store.guestSession?.voyageurName : (store.userDisplayName?.split(' ')[0] || store.userEmail?.split('@')[0])}
+              userName={me.name}
               activeTrip={normalizedTrip}
               tomorrowWeather={tomorrowWeather}
               onUpdateDay={(dayId, changes) => { if (!trip) return; if (isAdminManaging) adminUpdateTripLocal({ days: (isMultiDest ? trip.destinations[activeDestIdx]?.days : trip.days).map(d => d.id === dayId ? { ...d, ...changes } : d) }); else if (isMultiDest) { const nd = destDays.map(d => d.id === dayId ? { ...d, ...changes } : d); saveDestDays(nd) } else store.updateDay(trip.id, dayId, changes) }}
@@ -554,14 +541,14 @@ export default function App() {
         {/* INFOS */}
         {tab === 'infos' && (
           <div className="content-pane">
-            <InfosTab trip={{...trip, destination: destName, accommodation: destAccommodation, lat: destLat, lon: destLon, days: destDays, ownerUid: isAdminManaging ? adminMode.uid : store.uid}} onUpdateTrip={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
+            <InfosTab uid={store.uid} onInvite={store.inviteToTrip} trip={{...trip, destination: destName, accommodation: destAccommodation, lat: destLat, lon: destLon, days: destDays}} onUpdateTrip={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
           </div>
         )}
 
         {/* BUDGET */}
         {tab === 'budget' && trip && (
           <div className="content-pane">
-            <Budget trip={normalizedTrip} voyageurs={destVoyageurs} isGuest={store.isGuest} activeVoyageurId={vid} onUpdate={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
+            <Budget trip={normalizedTrip} voyageurs={destVoyageurs} isGuest={false} activeVoyageurId={vid} onUpdate={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
           </div>
         )}
 
@@ -659,10 +646,10 @@ export default function App() {
           initial={editingTrip}
           onSave={tripData => {
             if (editingTrip) store.updateTrip(editingTrip.id, tripData)
-            else store.addTrip(tripData)
-            setShowTripForm(false); setEditingTrip(null)
+            else { store.addTrip(tripData, modele); setTab('dashboard') }
+            setModele(null); setShowTripForm(false); setEditingTrip(null)
           }}
-          onClose={() => { setShowTripForm(false); setEditingTrip(null) }}
+          onClose={() => { setModele(null); setShowTripForm(false); setEditingTrip(null) }}
         />
       )}
 
@@ -689,7 +676,7 @@ export default function App() {
                 const days = []
                 const s = new Date(startDate + 'T00:00:00'), en = new Date(endDate + 'T00:00:00')
                 for (let d = new Date(s); d <= en; d.setDate(d.getDate() + 1)) {
-                  const iso = d.toISOString().slice(0, 10)
+                  const iso = dateToStr(d)
                   days.push({ id: 'day_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), date: iso, label: d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), activities: [], validated: false })
                 }
 
@@ -738,20 +725,27 @@ export default function App() {
         <VoyageursModal
           trip={normalizedTrip}
           voyageurs={tripVoyageurs}
+          canInvite={isAdminManaging || trip.ownerUid === store.uid}
           destinations={destinations}
           onAdd={(name, email, destinationIds) => {
             const newV = { id: 'v_'+Date.now(), name, email }
             if (destinationIds) newV.destinationIds = destinationIds
             if (isAdminManaging) { adminUpdateTripLocal({ voyageurs: [...(trip.voyageurs||[]), newV] }) }
-            else store.updateTrip(trip.id, { voyageurs: [...(trip.voyageurs||[]), newV] })
+            else {
+              store.updateTrip(trip.id, { voyageurs: [...(trip.voyageurs||[]), newV] })
+              if (email && trip.ownerUid === store.uid) store.inviteToTrip(trip.id, email)
+            }
           }}
           onRemove={vId => {
             if (isAdminManaging) { adminUpdateTripLocal({ voyageurs: (trip.voyageurs||[]).filter(v => v.id !== vId) }) }
-            else store.updateTrip(trip.id, { voyageurs: (trip.voyageurs||[]).filter(v => v.id !== vId) })
+            else store.removeVoyageur(trip.id, vId)
           }}
           onUpdateEmail={(vId, email) => {
             if (isAdminManaging) { adminUpdateTripLocal({ voyageurs: (trip.voyageurs||[]).map(v => v.id === vId ? { ...v, email } : v) }) }
-            else store.updateTrip(trip.id, { voyageurs: (trip.voyageurs||[]).map(v => v.id === vId ? { ...v, email } : v) })
+            else {
+              store.updateTrip(trip.id, { voyageurs: (trip.voyageurs||[]).map(v => v.id === vId ? { ...v, email } : v) })
+              if (trip.ownerUid === store.uid) store.inviteToTrip(trip.id, email)
+            }
           }}
           onUpdateVoyageur={(vId, changes) => {
             if (isAdminManaging) { adminUpdateTripLocal({ voyageurs: (trip.voyageurs||[]).map(v => v.id === vId ? { ...v, ...changes } : v) }) }

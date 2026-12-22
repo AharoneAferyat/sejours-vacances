@@ -1,8 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
-import Logo from './Logo'
+import { useState, useEffect } from 'react'
 import { useVisitPhotos, visitPhoto } from '../utils/photos'
 
-const TRIP_COLORS = ['#0F6E56','#185FA5','#A32D2D','#BA7517','#7C3AED','#0891B2','#BE185D','#065F46']
 
 // Photos spécifiques par destination (vraie photo de l'endroit)
 const DEST_PHOTOS = {
@@ -105,12 +103,9 @@ function getBg() {
   return su?'linear-gradient(160deg,#0a0a20,#1a1245,#2d0d30)':wi?'linear-gradient(160deg,#0d0d25,#1a1040,#2a0a3a)':'linear-gradient(160deg,#0d0d22,#18103c,#260c2e)'
 }
 
-export default function MainHeader({ trips, activeTrip, onSelectTrip, onNewTrip, onEditTrip, onDeleteTrip, onOpenVoyageurs, onOpenFAQ, onOpenGlobalBudget, isAdmin, onOpenAdmin, onSignOut, userEmail, syncing, tab }) {
+export default function MainHeader({ uid, trips, activeTrip, onSelectTrip, onNewTrip, onEditTrip, onDeleteTrip, onOpenVoyageurs, onOpenFAQ, onOpenGlobalBudget, isAdmin, onOpenAdmin, onSignOut, userEmail, syncing, tab }) {
   const [time, setTime] = useState({ local: '', dateFR: '', utc: '', dateEN: '' })
   const [bg, setBg] = useState(getBg())
-  const [openMenu, setOpenMenu] = useState(null)
-  const refTrips = useRef(null)
-  const refAccount = useRef(null)
 
   useEffect(() => {
     const tick = () => {
@@ -143,62 +138,43 @@ export default function MainHeader({ trips, activeTrip, onSelectTrip, onNewTrip,
     : !activeTrip ? null
     : visitPhoto(dest)?.url || activeTrip.headerPhoto || getPhoto(activeTrip.name || '', dest)
 
-  useEffect(() => {
-    const fn = e => {
-      if (!refTrips.current?.contains(e.target) && !refAccount.current?.contains(e.target))
-        setOpenMenu(null)
-    }
-    document.addEventListener('mousedown', fn)
-    return () => document.removeEventListener('mousedown', fn)
-  }, [])
-
-  const tog = m => setOpenMenu(p => p === m ? null : m)
-  const user = userEmail?.includes('@') ? userEmail.split('@')[0] : userEmail?.slice(0, 12)
-
-  const glassBtn = { background:'rgba(255,255,255,.13)', backdropFilter:'blur(12px)', border:'1px solid rgba(255,255,255,.22)', borderRadius:11, padding:'7px 14px', color:'#fff', cursor:'pointer', fontFamily:'inherit', fontWeight:500, fontSize:'.82rem', display:'flex', alignItems:'center', gap:'.4rem', whiteSpace:'nowrap' }
-  const dd = { position:'absolute', top:'calc(100% + 8px)', zIndex:600, background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.07)', boxShadow:'0 8px 32px rgba(0,0,0,.14)', minWidth:220, overflow:'hidden' }
-  const mi = { width:'100%', padding:'.62rem 1rem', background:'none', border:'none', cursor:'pointer', fontFamily:'inherit', fontSize:'.83rem', fontWeight:500, color:'var(--text)', display:'flex', alignItems:'center', gap:'.55rem', textAlign:'left' }
+  const court = d => new Date(d + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
   return (
-    <div className="main-header-desktop" style={{ position:'relative', overflow:'hidden', background:bg, transition:'background 2s ease', color:'#fff' }}>
-      {/* Photo de fond */}
-      {photo && <div style={{ position:'absolute', inset:0, backgroundImage:`url(${photo})`, backgroundSize:'cover', backgroundPosition:'center', opacity:.32, transition:'opacity 1.5s' }} />}
-      {/* Gradient overlay */}
-      <div style={{ position:'absolute', inset:0, background:'linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,.5) 100%)', pointerEvents:'none' }} />
-
-      {/* Titre + horloge centrés */}
-      <div style={{ position:'relative', zIndex:1, textAlign:'center', padding:'clamp(.75rem,2vw,1rem) 1.5rem clamp(.6rem,1.5vw,.8rem)', borderBottom:'1px solid rgba(255,255,255,.08)', display:'flex', flexDirection:'column', alignItems:'center', gap:'.35rem' }}>
-        <Logo size={30} />
-        <div style={{ display:'inline-flex', flexDirection:'column', alignItems:'center', background:'rgba(255,255,255,.08)', backdropFilter:'blur(16px)', border:'1px solid rgba(255,255,255,.12)', borderRadius:14, padding:'clamp(.3rem,1vw,.45rem) clamp(.8rem,3vw,1.4rem)', gap:'.04rem' }}>
-          <span style={{ fontFamily:'monospace', fontSize:'clamp(.65rem,2vw,.78rem)', opacity:.82, fontWeight:500 }}>{time.dateFR}</span>
-          <div style={{ display:'flex', alignItems:'baseline', gap:'.3rem' }}>
-            <span style={{ fontFamily:'monospace', fontSize:'clamp(1.1rem,5vw,1.6rem)', fontWeight:300, letterSpacing:'.04em' }}>{time.local}</span>
-            {syncing && <span style={{ opacity:.35, fontSize:'.7rem' }}>☁️</span>}
-          </div>
-          <span style={{ fontFamily:'monospace', opacity:.38, fontSize:'clamp(.55rem,1.5vw,.65rem)', fontWeight:500 }}>UTC {time.utc} · {time.dateEN}</span>
+    <div className="q9-tete" style={{ background: bg, transition: 'background 2s ease' }}>
+      {photo && <div className="q9-tete-photo" style={{ backgroundImage: `url(${photo})` }} />}
+      <div className="q9-tete-haut">
+        <div>
+          <div className="q9-tete-nom">{tab === 'admin' ? 'Administration' : activeTrip?.destination || activeTrip?.name || 'Quai 9'}</div>
+          {tab !== 'admin' && (activeTrip?.subtitle || activeTrip?.accommodation) && <div className="q9-tete-sous">{[activeTrip.subtitle, activeTrip.accommodation].filter(Boolean).join(' · ')}</div>}
+        </div>
+        <div className="q9-horloge">
+          {time.dateFR}{syncing && ' ☁️'}
+          <b>{time.local}</b>
+          <small>UTC {time.utc}</small>
         </div>
       </div>
 
-      {/* Onglets séjours redesignés — masqués en admin */}
-      {tab !== 'admin' && <div style={{ position:'relative', zIndex:1, display:'flex', gap:'.35rem', padding:'.45rem clamp(.75rem,3vw,1.5rem)', overflowX:'auto', scrollbarWidth:'none', WebkitOverflowScrolling:'touch', alignItems:'center' }}>
-        {trips.map((t, i) => {
-          const color = t.color || TRIP_COLORS[i % TRIP_COLORS.length]
-          const active = t.id === activeTrip?.id
-          return (
-            <div key={t.id} className="trip-tab-pill" style={{ display:'flex', alignItems:'center', gap:0, background:active?color:'rgba(255,255,255,.12)', border:`1.5px solid ${active?color:'rgba(255,255,255,.2)'}`, borderRadius:10, overflow:'hidden', flexShrink:0, transition:'all .2s' }}>
-              <button onClick={() => onSelectTrip(t.id)} style={{ background:'none', border:'none', cursor:'pointer', padding:'6px 12px', color:'#fff', fontFamily:'inherit', fontSize:'.8rem', fontWeight:active?600:400, display:'flex', flexDirection:'column', alignItems:'flex-start', gap:1 }}>
-                <span>{t.name}</span>
-                {t.startDate && <span style={{ fontSize:'.6rem', opacity:.7 }}>{new Date(t.startDate+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'short'})} → {new Date(t.endDate+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'short'})}</span>}
-              </button>
-              <div style={{ display:'flex', flexDirection:'column', gap:1, paddingRight:6, opacity:.6 }}>
-                <button onClick={() => onEditTrip(t)} title="Modifier" style={{ background:'none', border:'none', cursor:'pointer', fontSize:'.65rem', color:'#fff', padding:'1px 2px', lineHeight:1 }}>✏️</button>
-                <button onClick={() => confirm(`Supprimer "${t.name}" ?${trips.length === 1 ? '\nC\'est ton seul séjour, tu seras redirigé vers la page d\'accueil.' : ''}`) && onDeleteTrip(t.id)} title="Supprimer" style={{ background:'none', border:'none', cursor:'pointer', fontSize:'.65rem', color:'#fff', padding:'1px 2px', lineHeight:1 }}>🗑</button>
+      {/* Les séjours : un wagon chacun — masqués en admin */}
+      {tab !== 'admin' && (
+        <div className="q9-voie">
+          <div className="q9-train-sejours">
+            {trips.map(t => (
+              <div key={t.id} className={`q9-wagon${t.id === activeTrip?.id ? ' on' : ''}`} style={t.id === activeTrip?.id && t.color ? { borderBottomColor: t.color } : undefined}>
+                <button onClick={() => onSelectTrip(t.id)} aria-current={t.id === activeTrip?.id || undefined}>
+                  <b>{t.name}</b>
+                  {t.startDate && <span>{court(t.startDate)} au {court(t.endDate)}</span>}
+                </button>
+                <div className="outils">
+                  <button onClick={() => onEditTrip(t)} title="Modifier" aria-label={`Modifier ${t.name}`}>✏️</button>
+                  <button onClick={() => confirm(t.ownerUid === uid ? `Supprimer « ${t.name} » pour tout le monde ? On ne peut pas revenir en arrière.` : `Quitter « ${t.name} » ? Le séjour reste chez les autres voyageurs.`) && onDeleteTrip(t.id)} title={t.ownerUid === uid ? 'Supprimer' : 'Quitter'} aria-label={`${t.ownerUid === uid ? 'Supprimer' : 'Quitter'} ${t.name}`}>{t.ownerUid === uid ? '🗑' : '🚪'}</button>
+                </div>
               </div>
-            </div>
-          )
-        })}
-        <button onClick={onNewTrip} style={{ background:'rgba(255,255,255,.1)', border:'1px dashed rgba(255,255,255,.3)', borderRadius:10, padding:'6px 12px', color:'rgba(255,255,255,.7)', cursor:'pointer', fontFamily:'inherit', fontSize:'.78rem', fontWeight:500, whiteSpace:'nowrap', transition:'all .15s' }}>＋ Nouveau</button>
-      </div>}
+            ))}
+            <button className="q9-nouveau" onClick={onNewTrip}>＋ Nouveau</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

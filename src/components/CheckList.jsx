@@ -21,7 +21,7 @@ function CheckItem({ item, onToggle, onRemove, onUpdateQty, emptyEmoji }) {
             autoFocus
             onBlur={e => { onUpdateQty(parseInt(e.target.value) || 1); setEditingQty(false) }}
             onKeyDown={e => { if (e.key === 'Enter') { onUpdateQty(parseInt(e.target.value) || 1); setEditingQty(false) } if (e.key === 'Escape') setEditingQty(false) }}
-            style={{ width: 44, border: '1px solid var(--green)', borderRadius: 6, padding: '2px 5px', fontSize: '.78rem', textAlign: 'center', fontFamily: 'inherit', outline: 'none' }}
+            style={{ width: 44, border: '1px solid var(--green)', borderRadius: 6, padding: '2px 5px', fontSize: '.8rem', textAlign: 'center', fontFamily: 'inherit', outline: 'none' }}
           />
         ) : (
           <button
@@ -31,7 +31,7 @@ function CheckItem({ item, onToggle, onRemove, onUpdateQty, emptyEmoji }) {
               background: qty > 1 ? 'var(--green)' : 'var(--gray-light)',
               color: qty > 1 ? '#fff' : 'var(--text-muted)',
               border: 'none', borderRadius: 20, padding: '2px 8px',
-              fontSize: '.72rem', fontWeight: 600, cursor: 'pointer',
+              fontSize: '.8rem', fontWeight: 600, cursor: 'pointer',
               fontFamily: 'inherit', minWidth: 28, textAlign: 'center',
               flexShrink: 0
             }}

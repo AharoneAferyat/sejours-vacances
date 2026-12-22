@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { getTodayStr } from '../utils'
 
 // Sunrise-sunset API - free, no key
 export function useSunriseSunset(lat, lon) {
@@ -6,7 +7,7 @@ export function useSunriseSunset(lat, lon) {
 
   useEffect(() => {
     if (!lat || !lon) return
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayStr()
     fetch(`https://api.sunrise-sunset.org/json?lat=${lat}&lng=${lon}&date=${today}&formatted=0`)
       .then(r => r.json())
       .then(data => {

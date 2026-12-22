@@ -7,7 +7,7 @@ Application web de planification de séjours & randonnées entre amis — React 
 ## Stack
 - **React 18 + Vite 5** — déployé sur Netlify via GitHub
 - **Firebase Firestore** — sync temps réel entre appareils
-- **Firebase Auth Google** — connexion Google obligatoire (toutes les entrées)
+- **Firebase Auth** — compte par e-mail et mot de passe, ou avec Google
 - **Gemini API** — IA activités via Netlify Function proxy (fallback chain multi-modèles)
 - **Open-Meteo** — météo automatique par GPS (prévisions horaires, min/max, humidité, lever/coucher)
 - **Unsplash** — photos des destinations via Netlify Function (`/api/unsplash`), réponses gardées 24 h par Netlify
@@ -20,49 +20,39 @@ Application web de planification de séjours & randonnées entre amis — React 
 
 ## Firebase
 - Project ID : `sejours-vacances`
-- Auth : Google Sign-In activé
+- Auth : Google et « Adresse e-mail/Mot de passe » activés
 - L'identifiant du projet garde l'ancien nom : ne pas le changer, les données y sont rattachées
-- Domaine autorisé : `sejours-vacances.netlify.app` (ajouter la nouvelle adresse dans Authentication → Settings → Authorized domains AVANT de renommer le site Netlify)
+- Domaines autorisés (Authentication → Paramètres → Domaines autorisés) : `sejours-vacances.netlify.app` et `quai9.netlify.app`
 
 ## Variables d'environnement Netlify
 - `GEMINI_API_KEY` — clé principale Gemini
 - `GEMINI_API_KEY_2` — clé secondaire Gemini
 - `UNSPLASH_ACCESS_KEY` — clé Unsplash (photos des destinations)
-- `NODE_VERSION` — 18
+- `NODE_VERSION` : à supprimer si elle vaut 18. Node 22 est réglé dans `netlify.toml`
 
 ## Admin
-- **Un seul admin** : UID `lecSvR1xE5Ni17pngVfODqJ0XBs1` (aaferyat@gmail.com)
+- **Un seul admin** : UID `lecSvR1xE5Ni17pngVfODqJ0XBs1`
 - Accès admin via "⚙️ Administration" dans le menu (desktop sidebar ou mobile "Plus")
 
 ## Règles Firestore
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function isAdmin() {
-      return request.auth != null && request.auth.uid == 'lecSvR1xE5Ni17pngVfODqJ0XBs1';
-    }
-    match /users/{uid} {
-      allow get: if true;
-      allow list: if isAdmin();
-      allow write: if request.auth != null && (request.auth.uid == uid || isAdmin());
-    }
-    match /guestAccess/{docId} {
-      allow read: if true;
-      allow write: if request.auth != null;
-    }
-    match /inviteCodes/{code} {
-      allow read: if true;
-      allow write: if request.auth != null;
-    }
-    match /allowedUsers/{uid} {
-      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
-      allow list: if isAdmin();
-      allow write: if request.auth != null;
-    }
-  }
-}
-```
+Elles sont dans `firestore.rules`. Après chaque modification du fichier : Firebase → Firestore Database → Règles, tout remplacer, Publier.
+
+## Où sont rangées les données
+- `users/{uid}` : réglages personnels, lisibles par la personne seulement (contient encore l'ancienne copie des séjours d'avant la v3)
+- `trips/{id}` : un document par séjour (`ownerUid`, `memberUids`, `invitedEmails`), lisible par ses membres et les personnes invitées
+- `trips/{id}/photos/{id}` : photos souvenirs, à part car un document est limité à 1 Mo
+- `invites/{code}` : liens et QR codes d'invitation
+- `guestAccess`, `inviteCodes`, `allowedUsers` : anciennes collections, plus utilisées et fermées
+- Reprise des anciens séjours : automatique à la première connexion de chacun (`migrateOldTrips` dans `src/firebase.js`)
+- Modifications simultanées : fusionnées (`src/utils/merge.js`)
+
+## Droits
+- Organisateur : tout, y compris inviter, retirer quelqu'un et supprimer le séjour
+- Invité : modifie planning, budget et listes ; peut quitter le séjour
+
+## Limites
+- IA : compte obligatoire, 30 demandes par personne et par jour (`DAILY_LIMIT` dans `netlify/functions/gemini.mjs`), comptées dans Netlify Blobs
+- Photos : 40 demandes par minute et par adresse IP
 
 ## Architecture UI
 
@@ -87,16 +77,20 @@ service cloud.firestore {
 - Visible par tout visiteur non connecté (`src/components/Landing.jsx`, styles dans `src/landing.css`)
 - Ciel et collines selon l'heure et la saison, billet avec une autre destination et une autre photo à chaque visite
 - Grande section sur l'IA, puis planning, budget, valise et sac, étapes
-- Bouton « J'ai un code » : codes de séjour (SHR-…) et codes d'accès (INV-…)
+- Bouton « J'ai un code » : codes de séjour (SHR-…)
 
 ### Photos différentes à chaque visite
 - `src/utils/photos.js` garde jusqu'à 20 photos par destination dans le navigateur (renouvelées chaque semaine) et en choisit une autre à chaque ouverture
 - Même photo dans le bandeau et sur le tableau de bord pendant la visite ; en multi-destination, chaque étape a la sienne
 - Si Unsplash ne répond pas : dernière photo enregistrée du séjour, puis photo de secours
 
-### Authentification
-- **Google obligatoire** — seule porte d'entrée, que ce soit par connexion directe, lien d'invitation, code, ou QR code
-- Auto-link rétroactif : quand un utilisateur se connecte avec Google, son UID est automatiquement rattaché à ses profils voyageur existants (par correspondance email)
+### Compte
+- Inscription libre par e-mail ou Google, sans invitation (`src/components/AuthForm.jsx`)
+- Mot de passe oublié, confirmation de l'e-mail, page « Mon compte », suppression du compte en autonomie
+- Les invitations reçues n'apparaissent qu'après confirmation de l'e-mail
+
+### Modèles de séjour
+- Randonnée, ski, city trip, bord de mer : valise et sac préremplis (`src/data/modeles.js`)
 
 ### Multi-destination (Étapes)
 - Un séjour peut avoir **plusieurs destinations** (ex: Val d'Isère → Grenoble → Annecy)
@@ -108,10 +102,9 @@ service cloud.firestore {
 - Rétrocompatible avec les séjours simple destination
 
 ### Invitation
-- Lien de partage avec code unique + QR code SVG pur
-- Code d'invitation depuis la page d'accueil (→ vérification → Google login)
-- Inviter depuis le tableau de bord ou la page Infos
-- Liens avec max utilisations, expiration, compteur
+- Par e-mail : l'invitation apparaît dans le compte de la personne (Quai 9 n'envoie pas d'e-mail)
+- Par lien, code SHR-… ou QR code, avec expiration et nombre de places
+- Depuis le tableau de bord, la page Infos ou la fenêtre Voyageurs
 
 ### Planning & Activités
 - Planning par jour avec validation
@@ -132,6 +125,7 @@ service cloud.firestore {
 - Lien bidirectionnel activité ↔ dépense
 
 ### Météo
+- Le lieu est trouvé tout seul à partir du nom de la destination
 - 2 cards : résumé (icône + temp + ressenti + 4 métriques : min/max, vent, humidité, lever/coucher) + prévisions horaires scrollables
 - Alertes météo honnêtes (source Open-Meteo, lien vers Météo France Vigilance)
 - S'adapte à l'étape active en multi-destination
@@ -184,13 +178,6 @@ service cloud.firestore {
 2. Commit & Push
 3. Netlify rebuilde automatiquement (~1-2 min)
 
-## Seed (données initiales)
-Après connexion Google, dans la console F12 :
-```js
-await seedDatabase()
-```
-À lancer **une seule fois**.
-
 ---
 
 ## Historique des modifications
@@ -242,15 +229,22 @@ await seedDatabase()
 - **Corrigé** : les textes et liens des activités ne peuvent plus exécuter de code dans la page
 - **Corrigé** : après un code saisi sur l'accueil, l'écran pour rejoindre le séjour ne s'affichait pas
 
+### Session 7 — Décembre 2026 (v3)
+- **Intérieur accordé à la page d'accueil** : billet, wagons pour les séjours, viaduc, mêmes couleurs et titres (`src/theme.css`)
+- **Vrai formulaire de compte**, inscription libre, invitations dans le compte
+- **Séjours partagés pour de vrai** : un document par séjour, modifications en direct
+- **Sécurité** : règles Firestore refaites, IA réservée aux comptes avec limite par jour
+- **Modèles de séjour**, recherche automatique du lieu, page IA, site installable
+- **Corrigé** : les étapes ajoutées commençaient un jour trop tôt
+- **Retiré** : codes d'accès INV-…, `seed.js`, `InviteModal.jsx`
+
 ---
 
 ## Backlog
 
 ### Avant de faire connaître le site
-- [ ] Un document par séjour, partagé entre ses voyageurs (avec les règles Firestore actuelles, un invité ne peut pas écrire dans le séjour de l'organisateur ni le voir dans son compte)
-- [ ] Fermer la lecture publique de `users` dans les règles Firestore
-- [ ] Limiter l'usage de l'IA et d'Unsplash par personne
-- [ ] Mentions légales, confidentialité, suppression de compte
+- [ ] Mentions légales et page confidentialité
+- [ ] Search Console et plan du site
 
 ### À tester sur le terrain
 - [ ] Multi-destination : flow complet création → gestion → switch étapes
@@ -260,7 +254,8 @@ await seedDatabase()
 - [ ] QR codes : scan et parcours complet d'invitation
 
 ### Améliorations futures
-- [ ] PWA / mode hors-ligne
+- [ ] Rappels la veille (notifications)
+- [ ] Mode hors-ligne (le site s'installe déjà sur l'écran d'accueil)
 - [ ] Export PDF (budget, séjour complet)
 - [ ] Notes/commentaires entre voyageurs par activité
 - [ ] Poids estimé du sac à dos

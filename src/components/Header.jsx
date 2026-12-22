@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import Logo from './Logo'
+import Icon from './Icon'
 
 const TRIP_COLORS = ['#0F6E56','#185FA5','#A32D2D','#BA7517','#7C3AED','#0891B2','#BE185D','#065F46']
 
@@ -17,7 +18,7 @@ function getBg() {
 export default function AppHeader({
   trips, activeTrip, onSelectTrip, onNewTrip, onEditTrip, onDeleteTrip,
   voyageurs, onOpenVoyageurs, onOpenFAQ, syncing, onSignOut, userEmail,
-  onOpenGlobalBudget, isAdmin, onOpenAdmin,
+  onOpenGlobalBudget, invitations, isAdmin, onOpenAdmin,
   // onglet actif passé depuis App.jsx
   tab, setTab
 }) {
@@ -61,13 +62,13 @@ export default function AppHeader({
   const user=userEmail?.includes('@')?userEmail.split('@')[0]:userEmail?.slice(0,12)
 
   const NAV_ITEMS = [
-    {id:'dashboard',icon:'🏠', label:'Tableau de bord'},
-    {id:'planning', icon:'📋', label:'Planning'},
-    {id:'infos',    icon:'ℹ️',  label:'Infos'},
-    {id:'budget',   icon:'💰', label:'Budget'},
-    {id:'valise',   icon:'🧳', label:'Valise'},
-    {id:'sac',      icon:'🎒', label:'Sac à dos'},
-    {id:'ai',       icon:'🤖', label:'IA Activités'},
+    {id:'dashboard', label:'Tableau de bord'},
+    {id:'planning', label:'Planning'},
+    {id:'infos', label:'Infos'},
+    {id:'budget', label:'Budget'},
+    {id:'valise', label:'Valise'},
+    {id:'sac', label:'Sac à dos'},
+    {id:'ai', label:'IA Activités'},
   ]
 
   const dd={
@@ -76,7 +77,7 @@ export default function AppHeader({
     boxShadow:'0 8px 32px rgba(0,0,0,.14)',minWidth:210,overflow:'hidden',
   }
   const mi={width:'100%',padding:'.6rem .95rem',background:'none',border:'none',cursor:'pointer',fontFamily:'inherit',fontSize:'.83rem',fontWeight:500,color:'var(--text)',display:'flex',alignItems:'center',gap:'.55rem',textAlign:'left'}
-  const glassBtn={background:'rgba(255,255,255,.13)',backdropFilter:'blur(12px)',border:'1px solid rgba(255,255,255,.22)',borderRadius:11,padding:'6px 12px',color:'#fff',cursor:'pointer',fontFamily:'inherit',fontWeight:500,fontSize:'.78rem',display:'flex',alignItems:'center',gap:'.35rem',whiteSpace:'nowrap'}
+  const glassBtn={background:'rgba(255,255,255,.13)',backdropFilter:'blur(12px)',border:'1px solid rgba(255,255,255,.22)',borderRadius:11,padding:'6px 12px',color:'#fff',cursor:'pointer',fontFamily:'inherit',fontWeight:500,fontSize: '.8rem',display:'flex',alignItems:'center',gap:'.35rem',whiteSpace:'nowrap'}
 
   // ── SIDEBAR DESKTOP ───────────────────────────────────────────────────────
   const Sidebar = () => (
@@ -84,21 +85,17 @@ export default function AppHeader({
       {/* Logo */}
       <div style={{padding:'1.25rem 1rem .9rem',borderBottom:'1px solid rgba(255,255,255,.08)'}}>
         <div style={{display:'flex',alignItems:'center',gap:'.55rem',marginBottom:'.9rem'}}>
-          <Logo size={26} />
+          <Logo size={34} />
         </div>
 
       </div>
 
       {/* Onglets navigation */}
       <div style={{flex:1,padding:'.65rem .9rem',overflowY:'auto'}}>
-        <div style={{fontSize:'.58rem',fontWeight:600,textTransform:'uppercase',letterSpacing:'.09em',color:'rgba(255,255,255,.38)',marginBottom:'.35rem'}}>Navigation</div>
         {NAV_ITEMS.map(item=>(
-          <button key={item.id} onClick={()=>setTab(item.id)}
-            style={{width:'100%',display:'flex',alignItems:'center',gap:'.5rem',padding:'.5rem .55rem',borderRadius:9,background:tab===item.id?'rgba(255,255,255,.18)':'transparent',border:'none',cursor:'pointer',fontFamily:'inherit',fontSize:'.81rem',fontWeight:tab===item.id?600:400,color:tab===item.id?'#fff':'rgba(255,255,255,.72)',textAlign:'left',marginBottom:'.05rem',transition:'all .15s'}}
-            data-tab={item.id}
-            onMouseEnter={e=>{if(tab!==item.id)e.currentTarget.style.background='rgba(255,255,255,.1)'}}
-            onMouseLeave={e=>{if(tab!==item.id)e.currentTarget.style.background='transparent'}}>
-            <span style={{width:20,textAlign:'center'}}>{item.icon}</span>{item.label}
+          <button key={item.id} onClick={()=>setTab(item.id)} data-tab={item.id}
+            className={`q9-nav${tab===item.id?' on':''}`} aria-current={tab===item.id?'page':undefined}>
+            <Icon name={item.id} />{item.label}
           </button>
         ))}
       </div>
@@ -106,26 +103,24 @@ export default function AppHeader({
       {/* Bas : nav secondaire + user */}
       <div style={{padding:'.65rem .9rem',borderTop:'1px solid rgba(255,255,255,.08)'}}>
         {[
-          {icon:'👥',label:'Voyageurs',fn:onOpenVoyageurs},
-          onOpenGlobalBudget&&{icon:'💰',label:'Budget global',fn:onOpenGlobalBudget},
+          {icon:'voyageurs',label:'Voyageurs',fn:onOpenVoyageurs},
+          onOpenGlobalBudget&&{id:'globalbudget',icon:'globalbudget',label:'Budget global',fn:onOpenGlobalBudget},
 
-          onOpenFAQ&&{icon:'❓',label:'Aide & FAQ',fn:()=>setTab('faq')},
-          isAdmin&&onOpenAdmin&&{icon:'⚙️',label:'Administration',fn:()=>setTab('admin'),color:'rgba(255,200,80,.85)'},
-          {icon:'→',label:'Déconnexion',fn:()=>{setMobileMenu(null);onSignOut()},color:'rgba(255,110,90,.85)'},
+          onOpenFAQ&&{id:'faq',icon:'faq',label:'Aide & FAQ',fn:()=>setTab('faq')},
+          isAdmin&&onOpenAdmin&&{id:'admin',icon:'admin',label:'Administration',fn:()=>setTab('admin')},
+          {id:'compte',icon:'compte',label:invitations?`Mon compte (${invitations})`:'Mon compte',fn:()=>setTab('compte')},
+          {icon:'sortie',label:'Déconnexion',fn:()=>{setMobileMenu(null);onSignOut()}},
         ].filter(Boolean).map((item,i)=>(
-          <button key={i} onClick={item.fn}
-            style={{width:'100%',display:'flex',alignItems:'center',gap:'.45rem',padding:'.46rem .5rem',borderRadius:9,background:'none',border:'none',cursor:'pointer',fontFamily:'inherit',fontSize:'.79rem',fontWeight:500,color:item.color||'rgba(255,255,255,.68)',textAlign:'left',marginBottom:'.04rem',transition:'background .15s'}}
-            onMouseEnter={e=>e.currentTarget.style.background='rgba(255,255,255,.1)'}
-            onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
-            <span style={{width:18,textAlign:'center',fontSize:'.9rem'}}>{item.icon}</span>{item.label}
+          <button key={i} onClick={item.fn} className={`q9-nav${item.id&&tab===item.id?' on':''}`}>
+            <Icon name={item.icon} />{item.label}
           </button>
         ))}
         {/* User */}
         <div style={{display:'flex',alignItems:'center',gap:'.45rem',padding:'.55rem .5rem',borderRadius:9,background:'rgba(255,255,255,.07)',border:'1px solid rgba(255,255,255,.1)',marginTop:'.35rem'}}>
-          <div style={{width:26,height:26,borderRadius:'50%',background:'rgba(255,255,255,.2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'.72rem',fontWeight:700,color:'#fff',flexShrink:0}}>{user?.charAt(0).toUpperCase()}</div>
+          <div style={{width:26,height:26,borderRadius:'50%',background:'rgba(255,255,255,.2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize: '.8rem',fontWeight:700,color:'#fff',flexShrink:0}}>{user?.charAt(0).toUpperCase()}</div>
           <div style={{minWidth:0}}>
-            <div style={{fontSize:'.74rem',fontWeight:600,color:'#fff',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{user}</div>
-            <div style={{fontSize:'.58rem',opacity:.38,color:'#fff'}}>Connecté{syncing?' ☁️':''}</div>
+            <div style={{fontSize: '.8rem',fontWeight:600,color:'#fff',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{user}</div>
+            <div style={{fontSize: '.8rem',opacity:.75,color:'#fff'}}>Connecté{syncing?' ☁️':''}</div>
           </div>
         </div>
       </div>

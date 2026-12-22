@@ -3,7 +3,7 @@
 .q9-logo b { display: inline-flex; align-items: center; justify-content: center; width: 1.15em; height: 1.25em; border-radius: .2em; background: #ffc552; color: #1d1838; font-weight: 800; }
 
 /* ─── PAGE D'ACCUEIL PUBLIQUE ─────────────────────────────────────────────── */
-.q9 { --encre: #1d1838; --gris: #5d5875; --rouge: #d13f1f; --jaune: #ffc552; --bleu: #bfe0f3; --titre: 'Big Shoulders Display', Impact, sans-serif; font: 400 17px/1.5 Figtree, system-ui, sans-serif; color: var(--encre); background: #fff; overflow-x: clip; }
+.q9 { font: 400 17px/1.5 Figtree, system-ui, sans-serif; color: var(--encre); background: #fff; overflow-x: clip; }
 .q9 *, .q9-dialog * { min-width: 0; }
 .q9 ul { list-style: none; }
 .q9 small { display: block; font-size: 15px; color: var(--gris); }
@@ -20,7 +20,7 @@
 .q9-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 36px 72px; }
 .q9-inverse { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 
-.q9-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border: 2px solid #fff; border-radius: 12px; background: #fff; color: #1d1838; font-size: 17px; font-weight: 700; }
+.q9-btn { font-family: inherit; display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border: 2px solid #fff; border-radius: 12px; background: #fff; color: #1d1838; font-size: 17px; font-weight: 700; }
 .q9-vide { background: transparent; color: #fff; }
 .q9-jaune { background: #ffc552; border-color: #ffc552; }
 .q9-btn:hover { filter: brightness(.94); }
@@ -113,3 +113,25 @@
 }
 @media (max-width: 380px) { .q9-chat li { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .q9-train { animation: none; } }
+
+/* ─── CRÉER UN COMPTE / SE CONNECTER ──────────────────────────────────────── */
+.q9-dialog { position: fixed; padding-top: 22px; }
+.q9-fermer { position: absolute; top: 8px; right: 10px; width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 28px; line-height: 1; z-index: 1; }
+.q9-dialog .q9-btn { width: 100%; }
+.q9-dialog input.q9-code { text-transform: uppercase; }
+.q9-dialog input { text-transform: none; font-weight: 500; }
+.q9-auth { display: grid; gap: 12px; }
+.q9-auth form { gap: 12px; }
+.q9-auth label { display: grid; gap: 4px; font-weight: 600; }
+.q9-auth label small { font-weight: 400; color: var(--gris); }
+.q9-auth .q9-lien { justify-self: center; }
+.q9-onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-right: 40px; padding: 4px; border-radius: 12px; background: var(--bleu); }
+.q9-onglets button { min-height: 44px; border: 0; border-radius: 9px; background: none; color: var(--encre); font-size: 16px; font-weight: 600; }
+.q9-onglets [aria-selected=true] { background: #fff; font-weight: 700; }
+.q9-google { gap: 10px; border-color: var(--encre); }
+.q9-ou { text-align: center; color: var(--gris); }
+.q9-mdp { position: relative; display: block; }
+.q9-mdp input { padding-right: 84px; }
+.q9-mdp button { position: absolute; right: 4px; top: 4px; bottom: 4px; padding: 0 12px; border: 0; border-radius: 9px; background: #fff; color: var(--encre); font-size: 15px; font-weight: 600; text-decoration: underline; }
+.q9-ok { color: #14507f; font-size: 16px; }
+.q9-intro strong { display: block; margin-right: 40px; font: 800 32px/1.05 var(--titre); }

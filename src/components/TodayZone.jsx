@@ -17,7 +17,7 @@ function AlertsBlock({ day, weather }) {
             borderLeft: `3px solid rgba(255,255,255,.6)`,
             borderRadius: '0 8px 8px 0',
             padding: '.45rem .75rem',
-            fontSize: '.76rem',
+            fontSize: '.8rem',
             display: 'flex', alignItems: 'center', gap: '.45rem'
           }}>
             <span style={{ fontSize: '1rem', flexShrink: 0 }}>{a.icon}</span>
@@ -36,10 +36,10 @@ function StatsBar({ trip, color }) {
   if (stats.totalKm === 0 && stats.totalDplus === 0) return null
   return (
     <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', marginBottom: '.75rem' }}>
-      {stats.totalKm > 0 && <span style={{ background: 'rgba(255,255,255,.18)', padding: '3px 10px', borderRadius: 20, fontSize: '.73rem', whiteSpace: 'nowrap' }}>📍 {stats.totalKm} km au total</span>}
-      {stats.totalDplus > 0 && <span style={{ background: 'rgba(255,255,255,.18)', padding: '3px 10px', borderRadius: 20, fontSize: '.73rem', whiteSpace: 'nowrap' }}>⬆️ {stats.totalDplus} m D+</span>}
-      {stats.totalMin > 0 && <span style={{ background: 'rgba(255,255,255,.18)', padding: '3px 10px', borderRadius: 20, fontSize: '.73rem', whiteSpace: 'nowrap' }}>⏱ {formatDuration(stats.totalMin)} d'activités</span>}
-      <span style={{ background: 'rgba(255,255,255,.18)', padding: '3px 10px', borderRadius: 20, fontSize: '.73rem', whiteSpace: 'nowrap' }}>🗓 {trip.days.length} jours</span>
+      {stats.totalKm > 0 && <span style={{ background: 'rgba(255,255,255,.18)', padding: '3px 10px', borderRadius: 20, fontSize: '.8rem', whiteSpace: 'nowrap' }}>📍 {stats.totalKm} km au total</span>}
+      {stats.totalDplus > 0 && <span style={{ background: 'rgba(255,255,255,.18)', padding: '3px 10px', borderRadius: 20, fontSize: '.8rem', whiteSpace: 'nowrap' }}>⬆️ {stats.totalDplus} m D+</span>}
+      {stats.totalMin > 0 && <span style={{ background: 'rgba(255,255,255,.18)', padding: '3px 10px', borderRadius: 20, fontSize: '.8rem', whiteSpace: 'nowrap' }}>⏱ {formatDuration(stats.totalMin)} d'activités</span>}
+      <span style={{ background: 'rgba(255,255,255,.18)', padding: '3px 10px', borderRadius: 20, fontSize: '.8rem', whiteSpace: 'nowrap' }}>🗓 {trip.days.length} jours</span>
     </div>
   )
 }
@@ -52,16 +52,16 @@ function ProgrammeList({ trip }) {
       {trip.days.map(d => {
         const dayStats = calcDayStats(d.activities)
         return (
-          <div key={d.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '.5rem', padding: '.35rem 0', borderBottom: '1px solid rgba(255,255,255,.08)', fontSize: '.78rem' }}>
+          <div key={d.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '.5rem', padding: '.35rem 0', borderBottom: '1px solid rgba(255,255,255,.08)', fontSize: '.8rem' }}>
             <span style={{ fontSize: '1rem', flexShrink: 0 }}>{d.activities[0]?.emoji || '📅'}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 500 }}>{d.label}</div>
-              <div style={{ opacity: .7, fontSize: '.71rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ opacity: .7, fontSize: '.8rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {d.activities.map(a => a.title).join(' · ') || '—'}
               </div>
             </div>
-            {dayStats.totalKm > 0 && <span style={{ opacity: .6, fontSize: '.7rem', flexShrink: 0 }}>{dayStats.totalKm}km</span>}
-            {dayStats.totalDplus > 0 && <span style={{ opacity: .6, fontSize: '.7rem', flexShrink: 0 }}>↑{dayStats.totalDplus}m</span>}
+            {dayStats.totalKm > 0 && <span style={{ opacity: .6, fontSize: '.8rem', flexShrink: 0 }}>{dayStats.totalKm}km</span>}
+            {dayStats.totalDplus > 0 && <span style={{ opacity: .6, fontSize: '.8rem', flexShrink: 0 }}>↑{dayStats.totalDplus}m</span>}
           </div>
         )
       })}
@@ -126,10 +126,10 @@ function DayDetail({ day, label, color, isToday }) {
       {/* Matériel */}
       {day.activities.some(a => a.gear?.length > 0) && (
         <div style={{ background: 'rgba(255,255,255,.12)', borderRadius: 9, padding: '.6rem .85rem', marginBottom: '.6rem' }}>
-          <div style={{ fontSize: '.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', opacity: .7, marginBottom: '.35rem' }}>🎒 {isToday ? 'Matériel' : 'Prépare demain'}</div>
+          <div style={{ fontSize: '.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', opacity: .7, marginBottom: '.35rem' }}>🎒 {isToday ? 'Matériel' : 'Prépare demain'}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.25rem' }}>
             {[...new Set(day.activities.flatMap(a => a.gear || []))].slice(0, 8).map((g, i) => (
-              <span key={i} style={{ background: 'rgba(255,255,255,.15)', borderRadius: 20, padding: '2px 8px', fontSize: '.7rem' }}>{g}</span>
+              <span key={i} style={{ background: 'rgba(255,255,255,.15)', borderRadius: 20, padding: '2px 8px', fontSize: '.8rem' }}>{g}</span>
             ))}
           </div>
         </div>
@@ -140,7 +140,7 @@ function DayDetail({ day, label, color, isToday }) {
         <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap' }}>
           {day.activities.flatMap(a => a.links || []).map((l, i) => (
             <a key={i} href={safeUrl(l.url)} target="_blank" rel="noreferrer"
-              style={{ background: 'rgba(255,255,255,.18)', color: '#fff', fontSize: '.72rem', padding: '4px 10px', borderRadius: 7, textDecoration: 'none', fontWeight: 500 }}>
+              style={{ background: 'rgba(255,255,255,.18)', color: '#fff', fontSize: '.8rem', padding: '4px 10px', borderRadius: 7, textDecoration: 'none', fontWeight: 500 }}>
               {l.label} ↗
             </a>
           ))}
@@ -189,9 +189,9 @@ function PostTripHighlights({ trip, onUpdateDay }) {
       {/* Réalisé */}
       {done.length > 0 && (
         <div style={{ marginBottom: '.65rem' }}>
-          <div style={{ fontSize: '.68rem', fontWeight: 600, textTransform: 'uppercase', opacity: .65, marginBottom: '.35rem' }}>✅ Réalisé</div>
+          <div style={{ fontSize: '.8rem', fontWeight: 600, textTransform: 'uppercase', opacity: .65, marginBottom: '.35rem' }}>✅ Réalisé</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.3rem' }}>
-            {done.map(a => <span key={a.id} style={{ background: 'rgba(255,255,255,.18)', padding: '3px 9px', borderRadius: 20, fontSize: '.74rem' }}>{a.emoji} {a.title}</span>)}
+            {done.map(a => <span key={a.id} style={{ background: 'rgba(255,255,255,.18)', padding: '3px 9px', borderRadius: 20, fontSize: '.8rem' }}>{a.emoji} {a.title}</span>)}
           </div>
         </div>
       )}
@@ -199,19 +199,19 @@ function PostTripHighlights({ trip, onUpdateDay }) {
       {/* Pas fait */}
       {notDone.length > 0 && (
         <div style={{ marginBottom: '.75rem' }}>
-          <div style={{ fontSize: '.68rem', fontWeight: 600, textTransform: 'uppercase', opacity: .65, marginBottom: '.35rem' }}>⏭ Pas fait</div>
+          <div style={{ fontSize: '.8rem', fontWeight: 600, textTransform: 'uppercase', opacity: .65, marginBottom: '.35rem' }}>⏭ Pas fait</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.3rem' }}>
-            {notDone.map(a => <span key={a.id} style={{ background: 'rgba(255,255,255,.08)', padding: '3px 9px', borderRadius: 20, fontSize: '.74rem', opacity: .6, textDecoration: 'line-through' }}>{a.emoji} {a.title}</span>)}
+            {notDone.map(a => <span key={a.id} style={{ background: 'rgba(255,255,255,.08)', padding: '3px 9px', borderRadius: 20, fontSize: '.8rem', opacity: .6, textDecoration: 'line-through' }}>{a.emoji} {a.title}</span>)}
           </div>
         </div>
       )}
 
       {/* Photos par jour */}
       <div>
-        <div style={{ fontSize: '.68rem', fontWeight: 600, textTransform: 'uppercase', opacity: .65, marginBottom: '.5rem' }}>📸 Photos du séjour</div>
+        <div style={{ fontSize: '.8rem', fontWeight: 600, textTransform: 'uppercase', opacity: .65, marginBottom: '.5rem' }}>📸 Photos du séjour</div>
         {trip.days.map(day => (
           <div key={day.id} style={{ marginBottom: '.65rem' }}>
-            <div style={{ fontSize: '.73rem', opacity: .7, marginBottom: '.3rem' }}>{day.label}</div>
+            <div style={{ fontSize: '.8rem', opacity: .7, marginBottom: '.3rem' }}>{day.label}</div>
             <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap', alignItems: 'center' }}>
               {(day.photos || []).map((src, i) => (
                 <img key={i} src={src} alt="" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8, border: '2px solid rgba(255,255,255,.2)' }} />
@@ -257,8 +257,8 @@ export default function TodayZone({ trip, tomorrowWeather, onUpdateDay }) {
     return (
       <div className="today-card" style={{ background: color }}>
         <div className="today-label">🗓 Avant le séjour — {trip.name}</div>
-        <div style={{ fontFamily: 'monospace', fontSize: '1.3rem', fontWeight: 600, marginBottom: '.15rem' }}>{countdown}</div>
-        <div style={{ fontSize: '.73rem', opacity: .75, marginBottom: '.85rem' }}>
+        <div style={{ fontFamily: 'var(--titre)', fontSize: '1.3rem', fontWeight: 600, marginBottom: '.15rem' }}>{countdown}</div>
+        <div style={{ fontSize: '.8rem', opacity: .75, marginBottom: '.85rem' }}>
           avant le départ · {new Date(trip.startDate+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
         </div>
         <StatsBar trip={trip} />
