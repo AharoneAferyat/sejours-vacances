@@ -1,5 +1,6 @@
 import { calcBalances } from './budget'
 import { tripDates, isThere, daysOf as allDays } from './presence'
+import { lesRdv, rdvDu, texteRdv } from './rendezvous'
 import { getTodayStr } from './index'
 
 const long = date => new Date(date + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -8,13 +9,16 @@ const daysOf = trip => allDays(trip).filter(d => d.date).sort((a, b) => a.date.l
 const range = trip => (trip.startDate && trip.endDate ? `du ${long(trip.startDate)} au ${long(trip.endDate)}` : '')
 const plain = text => (text || '').replace(/\*\*(.*?)\*\*/g, '$1').trim()
 
+const partRdv = trip => (l => (l.length ? [{ emoji: '🕑', titre: 'Rendez-vous', points: l.map(r => ({ texte: r.texte })) }] : []))(lesRdv(trip))
+
 // Un message = un titre, une introduction et des parties. Chaque plateforme le met en forme à sa façon.
 const dayPart = (day, trip) => {
   const acts = (day.activities || []).filter(a => !a.skipped)
   const absent = (trip.voyageurs || []).filter(v => !isThere(v, day.date, trip)).map(v => v.name)
+  const rdv = rdvDu(trip, day.date)
   return {
-    emoji: '📅', titre: cap(long(day.date)), vide: !acts.length,
-    points: acts.length ? acts.map(a => ({ texte: [a.startTime, a.title].filter(Boolean).join(' '), detail: a.subtitle })) : [{ texte: 'Rien de prévu pour le moment' }],
+    emoji: '📅', titre: cap(long(day.date)), vide: !acts.length && !rdv,
+    points: rdv ? [{ texte: `Rendez-vous : ${texteRdv(rdv)}` }, ...acts.map(a => ({ texte: [a.startTime, a.title].filter(Boolean).join(' '), detail: a.subtitle }))] : acts.length ? acts.map(a => ({ texte: [a.startTime, a.title].filter(Boolean).join(' '), detail: a.subtitle })) : [{ texte: 'Rien de prévu pour le moment' }],
     note: absent.length ? `Sans ${absent.join(', ')}` : '',
   }
 }
@@ -30,11 +34,12 @@ function nextDay(trip) {
 export const MESSAGES = [
   { id: 'invitation', nom: 'Invitation', contenu: trip => ({
     emoji: '🚆', titre: `On part : ${trip.name}`, intro: cap(range(trip)), objet: `Rejoins-nous : ${trip.name}`,
-    fin: 'Rejoins le séjour sur Quai 9 pour voir le programme, le budget et les infos.', court: 'Rejoins-nous sur Quai 9', parties: [],
+    fin: 'Rejoins le séjour sur Quai 9 pour voir le programme, le budget et les infos.', court: 'Rejoins-nous sur Quai 9', parties: partRdv(trip),
   }) },
   { id: 'infos', nom: 'Infos pratiques', contenu: trip => {
     const lieux = trip.destinations?.length ? trip.destinations : [trip]
     return { emoji: '📍', titre: trip.name, intro: cap(range(trip)), objet: `Infos pratiques : ${trip.name}`, parties: [
+      ...partRdv(trip),
       ...lieux.filter(l => l.accommodation).map(l => ({ emoji: '🏠', titre: lieux.length > 1 ? `Logement à ${l.name}` : 'Logement', texte: [l.accommodation, l.accommodationPhone].filter(Boolean).join('\n') })),
       ...(trip.infoBlocks || []).filter(b => b.title).map(b => ({ emoji: b.icon, titre: b.title, texte: plain(b.content) })),
     ] }
@@ -104,6 +109,7 @@ export function calendarFile(trip) {
     const at = t => `${d(day.date)}T${t.replace(':', '')}00`
     events.push(...event(a.id, [`DTSTART:${at(a.startTime)}`, a.endTime > a.startTime && `DTEND:${at(a.endTime)}`, `SUMMARY:${esc(a.title)}`, a.subtitle && `DESCRIPTION:${esc(a.subtitle)}`].filter(Boolean)))
   }
+  for (const { date } of lesRdv(trip)) { const r = rdvDu(trip, date); if (r.heure) events.push(...event(`rdv-${date}-${trip.id}`, [`DTSTART:${d(date)}T${r.heure.replace(':', '')}00`, `SUMMARY:${esc(`Rendez-vous : ${trip.name}`)}`, r.lieu && `LOCATION:${esc(r.lieu)}`].filter(Boolean))) }
   // La norme limite une ligne à 75 octets : la suite commence par une espace
   const fold = line => { const out = []; let cur = ''; for (const c of line) { if (new TextEncoder().encode(cur + c).length > 73) { out.push(cur); cur = '' } cur += c } return [...out, cur].join('\r\n ') }
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Quai 9//FR', ...events, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n'

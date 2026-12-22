@@ -4,6 +4,7 @@ import Logo from './Logo'
 import Icon from './Icon'
 import Fenetre from './Fenetre'
 import ShareModal from './ShareModal'
+import Rendezvous from './Rendezvous'
 import { Paysage } from './Paysage'
 import Voie, { TrainDuPont } from './Voie'
 import BilletJours from './BilletJours'
@@ -25,7 +26,7 @@ const PAGES = {
 const s = n => (n > 1 ? 's' : '')
 
 // Le grand titre et la phrase du haut, pour chaque écran
-function titres(tab, { trip, days, valise, depense, nom, valiseDe }) {
+function titres(tab, { trip, days, valise, depense, nom, valiseDe, mesDates }) {
   if (PAGES[tab]) return PAGES[tab]
   if (!trip) return [nom ? `Bienvenue à bord, ${nom}` : 'Bienvenue à bord', 'Choisis une destination et des dates, ou donne un lien à l\'IA. Le décor, la photo et la météo suivent.']
   const lieu = trip.destination || trip.name
@@ -53,7 +54,7 @@ function titres(tab, { trip, days, valise, depense, nom, valiseDe }) {
   // Écran « Séjour »
   const today = getTodayStr()
   if (!trip.startDate) return [lieu, 'Choisis des dates pour lancer le compte à rebours.']
-  const avant = ecart(today, trip.startDate), apres = ecart(trip.endDate || trip.startDate, today)
+  const avant = ecart(today, mesDates?.[0] || trip.startDate), apres = ecart(mesDates?.at(-1) || trip.endDate || trip.startDate, today)
   const n = trip.voyageurs?.length || 1
   const vides = (trip.days || []).filter(d => d.date >= today && !d.activities?.some(a => !a.skipped)).length
   const reste = [vides > 0 && `${enLettres(vides)} jour${s(vides)} à remplir`, manque > 0 && 'ta valise à finir'].filter(Boolean).join(' et ')
@@ -63,8 +64,9 @@ function titres(tab, { trip, days, valise, depense, nom, valiseDe }) {
   return [`${lieu}, ${avant === 1 ? 'c\'est demain' : `dans ${avant} jours`}`, `${n > 1 ? `Vous partez à ${enLettres(n)}. ` : ''}${phrase}`]
 }
 
-function Billet({ trip, onPoinconner }) {
-  const nuits = trip.startDate && trip.endDate ? ecart(trip.startDate, trip.endDate) : 0
+function Billet({ trip, arrivee, onChange, mesDates, onPoinconner }) {
+  const du = mesDates?.[0] || trip.startDate, au = mesDates?.at(-1) || trip.endDate
+  const nuits = du && au ? ecart(du, au) : 0
   const gens = trip.voyageurs || []
   const termine = trip.days?.length > 0 && trip.days.every(d => estPoinconne(d, getTodayStr()))
   return (
@@ -72,10 +74,11 @@ function Billet({ trip, onPoinconner }) {
       <div className="q9-bande"><span>Billet de séjour</span><span>Quai 9</span></div>
       <div className="q9-photo"><img src={tripPhoto(trip)} alt="" /><strong>{trip.name}</strong>{termine && <em className="q9-tampon">Voyage terminé</em>}</div>
       <dl>
-        {trip.startDate && <div><dt>Départ</dt><dd>{jourCourt(trip.startDate)}</dd></div>}
-        {trip.endDate && <div><dt>Retour</dt><dd>{jourCourt(trip.endDate)}</dd></div>}
+        {du && <div><dt>Départ</dt><dd>{jourCourt(du)}</dd></div>}
+        {au && <div><dt>Retour</dt><dd>{jourCourt(au)}</dd></div>}
         {nuits > 0 && <div><dt>Durée</dt><dd>{nuits} nuit{s(nuits)}</dd></div>}
       </dl>
+      <Rendezvous trip={trip} date={arrivee} onChange={onChange} />
       <div className="q9-talon">
         <dl><div><dt>À bord</dt><dd>{gens.slice(0, 5).map(v => v.name).join(', ')}{gens.length > 5 ? ` et ${gens.length - 5} de plus` : ''}</dd></div></dl>
         <svg aria-hidden="true" width="104" height="44" viewBox="0 0 104 44"><path d="M2 0V44M8 0V44M17 0V44M22 0V44M33 0V44M39 0V44M44 0V44M55 0V44M64 0V44M69 0V44M80 0V44M86 0V44M95 0V44M101 0V44" stroke="#1d1838" strokeWidth="3" /></svg>
@@ -150,7 +153,7 @@ function Barre({ trips, trip, couleur, initiale, invitations, syncing, onAccueil
   )
 }
 
-export default function TripHeader({ tab, setTab, train, trip, trips, days, valise, valiseDe, depense, uid, userName, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
+export default function TripHeader({ mesDates, arrivee, onChange, tab, setTab, train, trip, trips, days, valise, valiseDe, depense, uid, userName, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
   onSelectTrip, onNewTrip, onEditTrip, onDeleteTrip, onUpdateTrip, onOpenVoyageurs, onSignOut, onAjouter, onPoinconner, meteo }) {
   const [ouvert, setOuvert] = useState(null) // null | 'sejours' | 'compte' | 'partage'
   const [c, setC] = useState(couleurs)
@@ -160,7 +163,7 @@ export default function TripHeader({ tab, setTab, train, trip, trips, days, vali
   useEffect(() => { const id = setInterval(() => setC(couleurs()), 60000); return () => clearInterval(id) }, [])
 
   const page = !!PAGES[tab]
-  const [titre, phrase] = titres(tab, { trip, days, valise, depense, nom: userName, valiseDe })
+  const [titre, phrase] = titres(tab, { trip, days, valise, depense, nom: userName, valiseDe, mesDates })
   const grand = tab === 'dashboard' && trip && !trip.options?.length
   const fermer = () => setOuvert(null)
   const va = t => { setTab(t); fermer() }
@@ -206,7 +209,7 @@ export default function TripHeader({ tab, setTab, train, trip, trips, days, vali
                 </div>
               )}
             </div>
-            {grand && <Billet trip={trip} onPoinconner={onPoinconner} />}
+            {grand && <Billet trip={trip} arrivee={arrivee} onChange={onChange} mesDates={mesDates} onPoinconner={onPoinconner} />}
           </div>
         </div>
       </header>

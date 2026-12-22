@@ -1,6 +1,8 @@
 import { ChampDate } from './Champs'
 import { useState } from 'react'
-import { construitSejour, lirePistes, liensDans } from '../utils/importSejour'
+import Departs from './Departs'
+import { construitSejour, departsPossibles, lirePistes, liensDans, nomsJours } from '../utils/importSejour'
+import { getTodayStr } from '../utils'
 import { fallbackPhoto } from '../utils/tripPhoto'
 import { useVisitPhotos, visitPhoto } from '../utils/photos'
 import { isOrganizer } from '../utils/presence'
@@ -11,11 +13,14 @@ import Fenetre from './Fenetre'
 export const voteurs = (trip, id) => Object.entries(trip.votes || {}).filter(([, l]) => l?.includes(id)).map(([u]) => u)
 
 function Choisir({ piste, onClose, onValide }) {
-  const [debut, setDebut] = useState(piste.sejour.debut || '')
+  const [debut, setDebut] = useState('')
+  const [repere, setRepere] = useState(getTodayStr())
+  const possibles = departsPossibles(piste.sejour.departs?.length || piste.sejour.debut ? '' : repere, piste.sejour)
   return (
     <Fenetre titre={`On part à ${piste.sejour.ville || piste.sejour.nom}`} onClose={onClose}>
       <p style={{ marginBottom: '1rem' }}>Le programme, la valise et les infos se remplissent. Les autres pistes disparaissent.</p>
-      <div className="form-group"><label htmlFor="q9-choix-date">Date d'arrivée{piste.sejour.jourArrivee && ` (un ${piste.sejour.jourArrivee})`}</label><ChampDate id="q9-choix-date" etiquette="Date d'arrivée" value={debut} onChange={e => setDebut(e.target.value)} /></div>
+      <Departs sejour={piste.sejour} possibles={possibles} value={debut} onChange={setDebut} />
+      <div className="form-group"><label htmlFor="q9-choix-date">{possibles.dates.length ? 'Ou une autre date' : 'Début du programme'}</label><ChampDate id="q9-choix-date" etiquette="Début du programme" value={debut} onChange={e => { setDebut(e.target.value); setRepere(e.target.value) }} /></div>
       <button className="q9-btn q9-jaune" style={{ width: '100%' }} disabled={!debut} onClick={() => onValide(debut)}>C'est décidé</button>
     </Fenetre>
   )
@@ -62,7 +67,7 @@ export default function Pistes({ trip, uid, monId, onChange }) {
                 <img src={visitPhoto(lieu)?.url || fallbackPhoto(s.nom, s.ville)} alt="" />
                 <div>
                   <h3>{s.nom}</h3>
-                  <p>{[s.sousTitre, `${s.nbJours} jour${s.nbJours > 1 ? 's' : ''}`, s.jourArrivee && `arrivée le ${s.jourArrivee}`].filter(Boolean).join(', ')}</p>
+                  <p>{[s.sousTitre, `${s.nbJours} jour${s.nbJours > 1 ? 's' : ''}`, nomsJours(s) && `départ ${nomsJours(s)}`].filter(Boolean).join(', ')}</p>
                   {s.jours.length > 0 && <p className="q9-resume">{cap(s.jours.flatMap(j => j.activites.map(a => a.titre)).slice(0, 4).join(', '))}</p>}
                   <p className="q9-votes" aria-live="polite"><b>{v.length} vote{v.length > 1 ? 's' : ''}</b>{v.length > 0 && ` : ${v.map(nom).join(', ')}`}</p>
                   <div className="q9-actions">

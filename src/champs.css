@@ -154,3 +154,12 @@ input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
 .q9-carte-choix { flex: 1; min-height: 48px; padding: 10px 14px; border: 2px solid var(--encre); border-radius: 12px; background: #fff; color: var(--encre); font-family: inherit; text-align: left; cursor: pointer; }
 .q9-carte-choix b { display: block; font-size: 16px; } .form-group .q9-carte-choix small { display: block; margin: 2px 0 0; color: inherit; font-size: 14px; } .q9-carte-choix[aria-pressed=true] { background: var(--encre); color: #fff; }
 .q9-tirets { width: 100%; min-height: 48px; margin-bottom: 14px; border: 2px dashed var(--encre); border-radius: 12px; background: none; color: var(--encre); font: 600 16px Figtree, sans-serif; cursor: pointer; } .q9-tirets:hover { background: #fff6e0; }
+.q9-autour { margin-bottom: 6px; } .q9-import .q9-autour .q9-coche { padding: 9px 0; }
+.q9-libre { margin: 6px 0 0 !important; color: var(--gris); }
+.q9-alerte .q9-lien { display: block; min-height: 44px; padding: 0; border: 0; background: none; color: var(--encre); font: 600 16px Figtree, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.q9 .modal input.q9-pastille, .modal .form-group input.q9-pastille { flex: none; width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+.q9-departs small { flex: 0 0 100%; margin: -2px 0 4px; } .q9-import .q9-departs { padding: 0; }
+.q9-rendezvous { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; margin: 0 0 1rem; } .q9-rendezvous p { margin: 0; overflow-wrap: anywhere; } .q9-rendezvous small, .q9-rendezvous b { display: block; }
+.perce > .q9-rendezvous { margin: -1px 0 0; padding: 0 22px 14px; background: #fff; } .perce > .q9-rendezvous small { color: var(--gris); font-size: 14px; }
+.q9-rdv fieldset { margin: 0 0 14px; padding: 0; border: 0; } .q9-rdv legend { font: 700 24px/1.2 var(--titre); }
+.q9-rdv > p { margin-bottom: 16px; } .q9-rdv legend { margin-bottom: 2px; } .q9-rdv fieldset > small { display: block; margin-bottom: 8px; color: var(--gris); } .q9-rendezvous .q9-lien { padding: 0; }

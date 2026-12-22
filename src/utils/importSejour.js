@@ -1,6 +1,7 @@
 import { demandeIA } from './demandeIA'
 import { formatDate, genId, getDaysBetween } from '.'
-import { ecart } from './texte'
+import { ecart, jourSemaine } from './texte'
+import { getTodayStr } from './index'
 import { panneIA } from './erreursIA'
 
 // Sépare les adresses collées, même quand deux liens se touchent
@@ -89,22 +90,63 @@ const nouvelleActivite = a => ({ id: genId('act'), ...champs(a), features: [], l
 const nouvelleInfo = b => ({ id: genId('info'), icon: b.icone, title: b.titre, content: b.contenu })
 const objets = l => l.map(o => ({ id: genId('it'), text: o.texte, category: o.categorie, qty: 1, done: false }))
 
+// Les départs à proposer autour de `date` : ceux écrits sur la page, sinon les prochains bons jours de la semaine
+const joursDe = r => r.joursArrivee || [r.jourArrivee].filter(Boolean)
+export const bonJour = (date, r) => !joursDe(r).length || joursDe(r).includes(jourSemaine(date).toLowerCase())
+export const nomsJours = r => joursDe(r).map(j => `le ${j}`).join(' ou ')
+export function departsPossibles(date, r) {
+  const auj = getTodayStr(), ecrits = [...new Set([...(r.departs || []), r.debut])].filter(d => d && d >= auj).sort()
+  const proches = (l, n) => [...l].sort((a, b) => Math.abs(ecart(date, a)) - Math.abs(ecart(date, b))).slice(0, n).sort()
+  if (ecrits.length) return { ecrits: true, dates: date ? proches(ecrits, 4) : ecrits.slice(0, 4) }
+  if (!date || !joursDe(r).length) return { dates: [] }
+  const autour = Array.from({ length: 21 }, (_, i) => ajouteJours(date, i - 7)).filter(d => d >= auj && bonJour(d, r))
+  return { dates: [...autour.filter(d => d < date).slice(-1), ...autour.filter(d => d >= date).slice(0, 3)] }
+}
+
+// Un programme commence rarement le jour où l'on arrive. `date` : celle donnée par la personne.
+// On prend le départ qui suit, les jours d'avant restent libres, et on demande de confirmer si la date n'est pas la sienne.
+export const joursAvant = (date, debut) => (date && ecart(date, debut) > 0 && ecart(date, debut) <= 21 ? { date, lieu: '' } : null)
+export function caleProgramme(date, r) {
+  const { dates } = departsPossibles(date, r)
+  const debut = (date && dates.find(d => d >= date)) || (date ? dates.at(-1) : dates[0]) || date || ''
+  return { debut, avant: debut ? joursAvant(date, debut) : null, sur: !dates.length || dates.includes(date) }
+}
+
+// Des étapes dans l'ordre, et les dates de tout le séjour
+export const rangeEtapes = l => {
+  const destinations = [...l].sort((a, b) => (a.startDate || '9999').localeCompare(b.startDate || '9999'))
+  return { destinations, ...bornes({ destinations }) }
+}
+
+// `avant`, `apres` : { date, lieu } si la personne arrive plus tôt ou repart plus tard. Avec un lieu, c'est une étape à part.
+// Dans `s.jours`, le jour 1 est le début du programme : la veille est le jour 0.
 // Le séjour lu par l'IA, au format de Quai 9.
-export function construitSejour(s, { nom, debut, lien }) {
-  const jours = Array.from({ length: s.nbJours }, (_, i) => {
-    const date = ajouteJours(debut, i)
+export function construitSejour(s, { nom, debut, lien, avant, apres }) {
+  const fin = ajouteJours(debut, s.nbJours - 1), n0 = avant ? ecart(avant.date, debut) : 0, n1 = apres ? ecart(fin, apres.date) : 0
+  const tous = Array.from({ length: n0 + s.nbJours + n1 }, (_, k) => {
+    const i = k - n0, date = ajouteJours(debut, i)
     const activites = s.jours.flatMap(j => (j.jour === i + 1 ? j.activites : []))
     return {
-      id: genId('day'), date, label: formatDate(date), type: i === 0 || i === s.nbJours - 1 ? 'voyage' : 'rando', validated: false,
+      id: genId('day'), date, label: formatDate(date), type: k === 0 || k === n0 + s.nbJours + n1 - 1 ? 'voyage' : 'rando', validated: false,
       activities: activites.map(nouvelleActivite),
     }
   })
   const infos = s.infos.map(nouvelleInfo)
   if (lien) infos.push({ id: genId('info'), icon: '🗺', title: 'Page du séjour', content: lien })
+  const lieuA = n0 > 0 && avant.lieu.trim(), lieuB = n1 > 0 && apres.lieu.trim()
+  const jours = tous.slice(lieuA ? n0 : 0, lieuB ? n0 + s.nbJours : undefined)
+  const etape = (name, days, color, plus) => ({ id: genId('dest'), name, startDate: days[0].date, endDate: days.at(-1).date, color, lat: null, lon: null, headerPhoto: null, accommodation: '', accommodationPhone: '', days, ...plus })
+  const etapes = lieuA || lieuB ? {
+    destinations: [
+      lieuA && etape(lieuA, tous.slice(0, n0), '#BA7517'),
+      etape(s.ville || s.nom, jours, '#185FA5', { accommodation: s.adresse, accommodationPhone: s.telephone }),
+      lieuB && etape(lieuB, tous.slice(n0 + s.nbJours), '#7C3AED'),
+    ].filter(Boolean),
+  } : {}
   return {
     trip: {
       id: genId('trip'), name: nom.trim() || s.nom, subtitle: s.sousTitre, destination: s.ville || s.nom, accommodation: s.adresse, accommodationPhone: s.telephone,
-      startDate: debut, endDate: ajouteJours(debut, s.nbJours - 1), color: '#185FA5', lat: null, lon: null, days: jours, infoBlocks: infos,
+      startDate: tous[0].date, endDate: tous.at(-1).date, color: '#185FA5', lat: null, lon: null, days: jours, infoBlocks: infos, ...etapes,
     },
     bagages: { valise: objets(s.valise), sac: objets(s.sac) },
   }

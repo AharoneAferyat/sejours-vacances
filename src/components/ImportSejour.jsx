@@ -1,11 +1,12 @@
 import { avertir } from '../utils/dire'
 import { useEffect, useState } from 'react'
-import { ChampDate, Choix } from './Champs'
+import { ChampDate, Choix, Coche } from './Champs'
+import Departs from './Departs'
 import { Train } from './Paysage'
 import Moment, { Jetons } from './Relecture'
 import { separe } from '../utils/separe'
-import { activitesDe, ajouteAuSejour, ajouteJours, construitSejour, joursHors, lirePistes, lireSejour, liensDans, MAX_FICHIERS, prepareFichier, sejourAComparer } from '../utils/importSejour'
-import { cap, jourSemaine, jourCourt, periode } from '../utils/texte'
+import { activitesDe, ajouteAuSejour, ajouteJours, bonJour, caleProgramme, construitSejour, departsPossibles, joursAvant, joursHors, lirePistes, lireSejour, liensDans, MAX_FICHIERS, nomsJours, prepareFichier, sejourAComparer } from '../utils/importSejour'
+import { cap, ecart, jourSemaine, jourCourt, periode } from '../utils/texte'
 
 const euros = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })
 
@@ -36,6 +37,11 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
   const [texte, setTexte] = useState('')
   const [fichiers, setFichiers] = useState([])
   const [debut, setDebut] = useState('')
+  const [avant, setAvant] = useState(null) // { date, lieu } si on arrive avant le programme
+  const [apres, setApres] = useState(null)
+  const [mienne, setMienne] = useState('') // la date donnée au départ, la mienne
+  const [repere, setRepere] = useState('') // les départs proposés sont autour de cette date
+  const [sur, setSur] = useState(true) // le départ est confirmé
   const [etat, setEtat] = useState('saisie') // saisie | lecture | relecture
   const [erreur, setErreur] = useState('')
   const [lu, setLu] = useState(null)
@@ -64,7 +70,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
       // Tous les moments dans une seule liste, avec leur jour, pour pouvoir les corriger
       const activites = (trip ? r.activites : r.jours.flatMap(j => j.activites.map(a => ({ ...a, jour: j.jour })))).map(marque)
       setLu({ ...r, activites }); setRetire(new Set(trip ? activites.filter(a => joursHors(trip, a.date) > 7).map(a => a.cle) : []))
-      if (!trip) { setNom(r.nom); setDebut(d => d || r.debut || '') }
+      if (!trip) { setNom(r.nom); const c = caleProgramme(debut, r); setMienne(debut); setRepere(debut); setSur(c.sur); setDebut(c.debut); setAvant(c.avant); setApres(null) }
       setEtat('relecture')
     } catch (e) { setErreur(e.message); setEtat('saisie') }
   }
@@ -80,8 +86,11 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
   const enregistrer = () => {
     const activites = gardees.filter(a => a.titre.trim())
     if (trip) return onSave(t => ajouteAuSejour(t, { ...lu, activites }, { garde: new Set(activites), budget, vid }))
-    if (!debut) return setErreur("Choisis la date d'arrivée.")
-    const { trip: nouveau, bagages } = construitSejour({ ...lu, jours: tousJours.map(([jour]) => ({ jour, activites: parHeure(activites.filter(a => a.jour === jour)) })) }, { nom, debut, lien: liens[0] })
+    if (!debut) return setErreur('Choisis la date de ton départ.')
+    if (!sur) { document.getElementById('q9-depart')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return setErreur('Confirme ton départ : touche la bonne date.') }
+    if (avant && !nAvant) return setErreur(avant.date ? 'Tu arrives avant le programme : choisis une date plus tôt.' : 'Choisis le jour où tu arrives.')
+    if (apres && !nApres) return setErreur(apres.date ? 'Tu restes après le programme : choisis une date plus tard.' : 'Choisis le jour où tu repars.')
+    const { trip: nouveau, bagages } = construitSejour({ ...lu, jours: tousJours.map(([jour]) => ({ jour, activites: parHeure(activites.filter(a => a.jour === jour)) })) }, { nom, debut, lien: liens[0], avant, apres })
     onSave(nouveau, bagages, liens.slice(1).join(' '))
   }
 
@@ -91,19 +100,26 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
   const ajouteMoment = jour => setLu(l => ({ ...l, activites: [...l.activites, marque({ titre: '', emoji: '📌', type: 'autre', debut: '', fin: '', dureeMin: 0, distanceKm: 0, dplus: 0, difficulte: 'facile', prix: 0, resume: '', description: '', conseil: '', materiel: [], neuf: true, ...jour })] }))
   // Une heure corrigée peut changer l'ordre ; sans heure, le moment garde sa place
   const parHeure = l => l.every(a => a.debut) ? [...l].sort((x, y) => x.debut.localeCompare(y.debut)) : l
+  const fin = lu && !trip && debut ? ajouteJours(debut, lu.nbJours - 1) : ''
+  const loin = n => (n > 0 && n <= 60 ? n : 0)
+  const nAvant = debut && avant?.date ? loin(ecart(avant.date, debut)) : 0, nApres = fin && apres?.date ? loin(ecart(fin, apres.date)) : 0
+  const choisit = d => { setDebut(d); setSur(true); setErreur(''); setAvant(a => (a?.date && a.date < d ? a : joursAvant(mienne, d))) }
+  const possibles = etat === 'relecture' && !trip ? departsPossibles(repere, lu) : { dates: [] }
   const choixDate = !trip && (
     <div className="form-group">
-      <label htmlFor="q9-arrivee">Date d'arrivée{etat === 'saisie' && ' (si tu la connais)'}</label>
-      <ChampDate id="q9-arrivee" etiquette="Date d'arrivée" value={debut} du={lu && debut} au={lu && debut && ajouteJours(debut, lu.nbJours - 1)} onChange={e => { setDebut(e.target.value); setErreur('') }} />
+      <Departs sejour={lu} possibles={possibles} value={sur ? debut : ''} onChange={choisit} />
+      <label htmlFor="q9-arrivee">{etat === 'saisie' ? "Date d'arrivée (si tu la connais)" : possibles.dates.length ? 'Ou une autre date' : 'Début du programme'}</label>
+      <ChampDate id="q9-arrivee" etiquette={etat === 'saisie' ? "Date d'arrivée" : 'Début du programme'} value={debut} du={etat === 'relecture' && debut} au={etat === 'relecture' && fin} onChange={e => { if (etat === 'saisie') { setDebut(e.target.value); setErreur('') } else { choisit(e.target.value); setRepere(e.target.value) } }} />
+      {etat === 'saisie' && <small>Tu pars plus tôt que le programme ? Mets ta date à toi, je m'adapte.</small>}
     </div>
   )
   const affaires = lu ? lu.valise.length + lu.sac.length : 0
   const connues = trip ? activitesDe(trip) : []
   const gardees = lu ? lu.activites.filter(a => !retire.has(a.cle)) : []
-  const tousJours = lu && !trip ? Array.from({ length: lu.nbJours }, (_, i) => [i + 1, debut ? cap(jourSemaine(ajouteJours(debut, i))) + (lu.nbJours > 7 ? ` ${+ajouteJours(debut, i).slice(8)}` : '') : `Jour ${i + 1}`]) : []
+  const tousJours = lu && !trip ? Array.from({ length: nAvant + lu.nbJours + nApres }, (_, k) => k - nAvant).map(i => [i + 1, debut ? cap(jourSemaine(ajouteJours(debut, i))) + (nAvant + lu.nbJours + nApres > 7 ? ` ${+ajouteJours(debut, i).slice(8)}` : '') : `Jour ${i + 1}`]) : []
   const groupes = !lu ? [] : trip
     ? [...new Set(lu.activites.map(a => a.date))].sort().map(d => ({ cle: d, ou: { date: d }, titre: cap(jourCourt(d)), activites: lu.activites.filter(a => a.date === d), hors: joursHors(trip, d) }))
-    : tousJours.map(([n, titre]) => ({ cle: n, ou: { jour: n }, titre, activites: lu.activites.filter(a => a.jour === n) }))
+    : tousJours.map(([n, titre]) => ({ cle: n, ou: { jour: n }, titre: [titre, (n < 1 ? avant?.lieu : n > lu.nbJours && apres?.lieu)].filter(Boolean).join(', '), libre: n < 1 || n > lu.nbJours, activites: lu.activites.filter(a => a.jour === n) }))
   const prix = trip ? gardees.reduce((n, a) => n + a.prix, 0) : 0
   const vide = trip && lu && !affaires && !lu.infos.length && !lu.adresse && !gardees.length
 
@@ -152,8 +168,9 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
               </div>
             )}
             {choixDate}
-            {!trip && debut && <p className="q9-dates">{periode(debut, ajouteJours(debut, lu.nbJours - 1))}</p>}
-            {!trip && debut && lu.jourArrivee && jourSemaine(debut).toLowerCase() !== lu.jourArrivee && <p className="q9-alerte">D'après la page, l'arrivée se fait le {lu.jourArrivee}. Vérifie ta date.</p>}
+            {!trip && debut && <p className="q9-dates">{nAvant || nApres ? `Programme : ${periode(debut, fin).toLowerCase()}. Tout ton séjour : ${periode(nAvant ? avant.date : debut, nApres ? apres.date : fin).toLowerCase()}.` : periode(debut, fin)}</p>}
+            {!trip && debut && !bonJour(debut, lu) && <p className="q9-alerte">D'après la page, l'arrivée se fait {nomsJours(lu)}. Vérifie ta date.</p>}
+            {!trip && debut && autour()}
             {groupes.map(j => (
               <fieldset key={j.cle}>
                 <legend>{j.titre}</legend>
@@ -166,6 +183,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
                       onSupprime={() => remplace(a, [])} />
                   ))}
                 </ul>
+                {j.libre && !j.activites.length && <p className="q9-libre">Jour libre, rien n'est prévu.</p>}
                 <button type="button" className="q9-lien" onClick={() => ajouteMoment(j.ou)}>Ajouter un moment</button>
               </fieldset>
             ))}
@@ -190,13 +208,35 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
         {erreur && <p className="q9-alerte" role="alert">{erreur}</p>}
         {etat !== 'lecture' && (
           <div className="modal-actions">
-            <button className="btn" onClick={() => (etat === 'relecture' ? (setErreur(''), setEtat('saisie')) : onClose())}>{etat === 'relecture' ? 'Retour' : 'Annuler'}</button>
+            <button className="btn" onClick={() => (etat === 'relecture' ? (setErreur(''), !trip && (setDebut(mienne), setAvant(null)), setEtat('saisie')) : onClose())}>{etat === 'relecture' ? 'Retour' : 'Annuler'}</button>
             <button className="btn btn-primary" disabled={etat === 'relecture' && vide} onClick={etat === 'relecture' ? enregistrer : lire}>{etat === 'relecture' ? (trip ? 'Ajouter au séjour' : 'Créer le séjour') : trip ? 'Lire et ranger' : 'Préparer mon séjour'}</button>
           </div>
         )}
       </div>
     </div>
   )
+
+  // Avant et après le programme : des jours à soi, parfois dans une autre ville
+  function autour() {
+    const bloc = (id, titre, quand, v, set, ouvre) => (
+      <div className="q9-autour">
+        <Coche on={v} onChange={on => { set(on ? { date: '', lieu: '' } : null); setErreur('') }}><b>{titre}</b></Coche>
+        {v && (
+          <div className="form-row">
+            <div className="form-group"><label htmlFor={id}>{quand}</label><ChampDate id={id} etiquette={quand} value={v.date} ouvre={ouvre} onChange={e => { set({ ...v, date: e.target.value }); setErreur('') }} /></div>
+            <div className="form-group"><label htmlFor={id + '-lieu'}>Dans quelle ville ?</label><input id={id + '-lieu'} value={v.lieu} maxLength={60} onChange={e => set({ ...v, lieu: e.target.value })} placeholder="La même" /></div>
+          </div>
+        )}
+      </div>
+    )
+    return (
+      <>
+        {bloc('q9-avant', "J'arrive avant le programme", "J'arrive le", avant, setAvant, debut)}
+        {bloc('q9-apres', 'Je reste après le programme', 'Je repars le', apres, setApres, fin)}
+        {(nAvant > 0 || nApres > 0) && <p className="q9-note">Des amis viennent seulement pour le programme ? En les invitant, choisis leurs jours{(avant?.lieu.trim() || apres?.lieu.trim()) ? ` ou l'étape « ${lu.ville || lu.nom} »` : ''}.</p>}
+      </>
+    )
+  }
 
   function champLien() {
     return (

@@ -5,11 +5,14 @@ import { genId, getDaysBetween, formatDate } from '../utils'
 import { DECORS, decorDe } from '../utils/decor'
 import { couleurs } from '../utils/ciel'
 import { Paysage } from './Paysage'
+import { rangeEtapes } from '../utils/importSejour'
 import { geocodeAddress } from '../hooks/useWeather'
 
 const COLORS = ['#0F6E56','#185FA5','#A32D2D','#BA7517','#7C3AED','#0891B2','#BE185D','#065F46','#92400E','#1E3A5F']
 
-export default function TripForm({ initial, onSave, onClose, onImport }) {
+export default function TripForm({ initial: brut, onSave, onClose, onImport }) {
+  // Séjour à étapes : le haut du formulaire est la première étape
+  const [initial] = useState(() => { const d = brut?.destinations?.[0]; return d ? { ...brut, destination: d.name, startDate: d.startDate, endDate: d.endDate, color: d.color, lat: d.lat, lon: d.lon, headerPhoto: d.headerPhoto, accommodation: d.accommodation, accommodationPhone: d.accommodationPhone, days: d.days || [] } : brut })
   const [form, setForm] = useState(() => initial ? {
     name: initial.name, subtitle: initial.subtitle || '',
     destination: initial.destination || '',
@@ -62,6 +65,8 @@ export default function TripForm({ initial, onSave, onClose, onImport }) {
     if (!form.startDate || !form.endDate) return avertir("Choisis les dates d'arrivée et de départ")
     if (form.endDate < form.startDate) return avertir("Le départ est avant l'arrivée")
 
+    if (extraDests.some(d => !d.name.trim() || !d.startDate || !d.endDate || d.endDate < d.startDate)) return avertir('Vérifie la ville et les dates de chaque étape')
+
     const validDates = new Set(getDaysBetween(form.startDate, form.endDate))
 
     let days
@@ -84,7 +89,7 @@ export default function TripForm({ initial, onSave, onClose, onImport }) {
     }
 
     onSave({ id: initial?.id || genId('trip'), ...form, days, ...(extraDests.length > 0 ? {
-      destinations: [
+      ...(extraDests.some(d => d.name === brut?.destination) ? { destination: brut.destination } : {}), ...rangeEtapes([
         { id: existingDests[0]?.id || 'dest_main', name: form.destination, startDate: form.startDate, endDate: form.endDate, color: form.color, lat: form.lat, lon: form.lon, headerPhoto: initial?.headerPhoto || null, accommodation: form.accommodation, accommodationPhone: form.accommodationPhone, days },
         ...extraDests.map(ed => {
           const edDates = ed.startDate && ed.endDate ? getDaysBetween(ed.startDate, ed.endDate) : []
@@ -100,8 +105,8 @@ export default function TripForm({ initial, onSave, onClose, onImport }) {
           }
           return { id: ed.id || genId('dest'), name: ed.name, startDate: ed.startDate, endDate: ed.endDate, color: ed.color, lat: ed.lat, lon: ed.lon, headerPhoto: existDest?.headerPhoto || null, accommodation: ed.accommodation, accommodationPhone: '', days: edDays }
         })
-      ]
-    } : {}) })
+      ]),
+    } : existingDests.length ? { destinations: [] } : {}) })
   }
 
   return (

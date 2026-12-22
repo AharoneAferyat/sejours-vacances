@@ -328,7 +328,7 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
               <Presence trip={trip} />
               <button className="q9-btn q9-vide" onClick={onOpenVoyageurs}>Gérer les voyageurs</button>
             </div>
-            {!fini && <div className="q9-carte"><h3>Inviter un ami</h3><InvitePanel trip={trip} uid={uid} onInvite={onInvite} /></div>}
+            {!fini && <div className="q9-carte"><h3>Inviter un ami</h3><InvitePanel trip={trip} uid={uid} onInvite={onInvite} onChange={onChange} /></div>}
           </div>
           <footer><Logo size={28} /><span>Organise tes séjours entre amis</span></footer>
         </div>

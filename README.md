@@ -109,6 +109,12 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **Commun** au voyage : voyageurs, budget
 - Onglets destination dans le bandeau du séjour, bouton "＋ Étape" toujours accessible
 - Ajout possible à la **création**, en **modification**, ou **à tout moment** pendant/après le séjour
+- Étapes toujours rangées par date (`rangeEtapes`) : on peut en ajouter une avant la première, avec ou sans les autres voyageurs
+- À l'ouverture : l'étape du jour, sinon l'étape principale parmi celles où l'on est
+- Programme organisé (UCPA…) et dates à soi : `caleProgramme` place le programme à ses vraies dates, les jours d'avant et d'après restent libres ou deviennent des étapes si une autre ville est donnée
+- Choix du départ à la relecture (`departsPossibles`) : dates écrites sur la page, sinon les prochains bons jours de la semaine ; à confirmer si la date donnée n'en fait pas partie
+- Rendez-vous par jour d'arrivée (`trip.rdv`, `Rendezvous.jsx`, `utils/rendezvous.js`) : billet, invitation, jour J, messages et agenda
+- Inviter pour une seule étape : boutons « … seulement » dans `DayPicker.jsx` ; le billet et le compte à rebours suivent les jours de chacun
 - Planning, Infos, Météo, IA = scoped à l'étape active
 - Rétrocompatible avec les séjours simple destination
 
@@ -308,6 +314,9 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - [ ] QR codes : scan et parcours complet d'invitation
 
 ### Améliorations futures
+- [ ] Liste « À faire avant de partir » (qui, pour quand)
+- [ ] Billets et réservations rangés au même endroit
+- [ ] Ouverture sans réseau
 - [ ] E-mails automatiques et rappels la veille
 - [ ] Envoi automatique dans un salon Discord
 - [ ] Mode hors-ligne (le site s'installe déjà sur l'écran d'accueil)

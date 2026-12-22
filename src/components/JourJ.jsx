@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { rdvDu, texteRdv } from '../utils/rendezvous'
 import { useWeather } from '../hooks/useWeather'
 
 const minutes = h => { const [a, b] = h.split(':').map(Number); return a * 60 + (b || 0) }
@@ -37,6 +38,7 @@ export default function JourJ({ trip, jour, numero, total, sac, onOpen, onAjoute
       <div className="q9-in">
         <h2>{suivant >= 0 ? `Prochain départ ${lignes[suivant][0]}` : cours >= 0 ? 'C\'est en cours' : reste ? 'La journée est à vous' : activites.length ? 'Terminus pour aujourd\'hui' : 'Rien de prévu aujourd\'hui'}</h2>
         <p>Jour {numero} sur {total}{weather ? `. Il fait ${weather.temp}°${weather.label ? `, ${weather.label.toLowerCase()}` : ''}, et ${weather.tempMax}° au plus chaud${pluie ? '. Prends de quoi t\'abriter' : ''}` : ''}.</p>
+        {rdvDu(trip, jour.date) && <p className="q9-dansac"><b>Rendez-vous</b> {texteRdv(rdvDu(trip, jour.date))}.</p>}
         {activites.length > 0 && (
           <div className="q9-panneau">
             <div className="q9-panneau-tete" aria-hidden="true"><span>Heure</span><span>Destination</span><span>{String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}</span></div>

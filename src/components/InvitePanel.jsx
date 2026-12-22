@@ -5,14 +5,15 @@ import { useEffect, useState } from 'react'
 import { generateShareCode, getShareLinks, deleteShareLink, uninviteEmail, invitedDaysOf } from '../firebase'
 import QRCode from './QRCode'
 import DayPicker from './DayPicker'
-import { presenceText } from '../utils/presence'
+import Rendezvous from './Rendezvous'
+import { presenceText, tripDates } from '../utils/presence'
 
 const EXPIRES = [['Sans limite de temps', ''], ['24 heures', 86400000], ['7 jours', 604800000], ['30 jours', 2592000000]]
 const USES = [['Sans limite', ''], ['1 personne', 1], ['3 personnes', 3], ['5 personnes', 5], ['10 personnes', 10]]
 const linkOf = code => `${window.location.origin}/?share=${code}`
 
 // Inviter dans un séjour : par e-mail (l'invitation arrive dans le compte) ou par lien / QR code
-export default function InvitePanel({ trip, uid, onInvite }) {
+export default function InvitePanel({ trip, uid, onInvite, onChange }) {
   const [email, setEmail] = useState('')
   const [days, setDays] = useState(null)
   const [sent, setSent] = useState(null)
@@ -49,6 +50,7 @@ export default function InvitePanel({ trip, uid, onInvite }) {
   return (
     <div className="q9-inviter">
       <DayPicker trip={trip} value={days} onChange={setDays} label="Pour quels jours ?" />
+      <Rendezvous trip={trip} date={(days || tripDates(trip))[0]} onChange={onChange} />
       <form onSubmit={invite} className="form-group">
         <label htmlFor="inviter-email">Par e-mail : l'invitation arrive dans son compte Quai 9</label>
         <div className="add-row">

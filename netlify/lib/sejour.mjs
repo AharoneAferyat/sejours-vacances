@@ -24,19 +24,22 @@ const fourni = texte => (texte ? `\nTexte fourni :\n"""\n${texte}\n"""` : '')
 
 export function promptSejour({ liens = [], texte = '', fichiers = 0, debut }) {
   return `Tu prépares un séjour dans une application de voyage entre amis, à partir de ${sources({ liens, texte, fichiers })}.
-${debut ? `La personne arrive le ${debut}.` : "La date d'arrivée n'est pas encore choisie."}
+${debut ? `La personne a donné la date du ${debut}. C'est peut-être son arrivée à elle, avant le début du programme organisé.` : "La date d'arrivée n'est pas encore choisie."}
+Nous sommes le ${new Date().toISOString().slice(0, 10)}. Si l'année d'un départ manque, prends la prochaine fois où cette date arrive.
 
 Règles :
 ${REGLES}
-- Jour 1 = jour d'arrivée, puis un numéro par jour jusqu'au départ inclus. Répartis le programme sur les bons jours, sans l'option « arrivée la veille ».
-- Si plusieurs créneaux existent, prends celui qui correspond à la date d'arrivée, sinon le premier, et cite les autres dans une info.
+- Jour 1 = premier jour du programme organisé (pas l'arrivée de la personne si elle vient plus tôt), puis un numéro par jour jusqu'au départ inclus. Répartis le programme sur les bons jours, sans l'option « arrivée la veille ».
+- Si plusieurs créneaux existent, prends le premier qui commence à la date donnée ou juste après, sinon le premier de la liste.
+- departs : toutes les dates de départ écrites, à venir, 40 au maximum. Une liste vide si aucune date complète n'est écrite. Ne les calcule jamais à partir d'un jour de la semaine.
+- joursArrivee : tous les jours de la semaine où le programme peut commencer. Exemple : « début le dimanche ou le jeudi » donne ["dimanche","jeudi"].
 - Si le programme d'un jour n'est pas détaillé, fais une seule activité qui résume ce qui est prévu.
 - infos : horaires d'arrivée et de départ, accès, ce qui est compris, ce qui n'est pas compris, niveau demandé, contact. Une ligne par élément, séparées par \\n et commençant par « • ».
 
 Réponds uniquement avec un objet JSON :
 {"sejour":true si on y trouve bien un séjour, un voyage ou un trajet, sinon false,
 "nom":"concis : l'activité, un tiret, le lieu, sans mot inutile. Exemples : Ski - Val d'Isère, Escalade - Chamonix, Week-end - Rome. Garde une précision seulement si elle aide à reconnaître le séjour. Le niveau, la durée et l'agence vont dans sousTitre","sousTitre":"l'activité principale en quelques mots","ville":"ville ou station","adresse":"adresse du logement ou null","telephone":"ou null",
-"debut":"AAAA-MM-JJ ou null","jourArrivee":"jour de la semaine imposé, en minuscules, ou null","nbJours":nombre de jours arrivée et départ compris,
+"debut":"premier jour du programme, AAAA-MM-JJ, seulement si cette date est écrite, sinon null","departs":["AAAA-MM-JJ"],"joursArrivee":["en minuscules"],"nbJours":nombre de jours arrivée et départ compris,
 "jours":[{"jour":1,"activites":[${ACTIVITE}}]}],
 ${RESTE}}
 ${fourni(texte)}`
@@ -56,6 +59,7 @@ ${REGLES}
 - Donne seulement ce qui est nouveau. Ne répète pas ce qui est déjà au programme ou déjà noté.
 - Si le document précise ou change une activité déjà au programme, mets son numéro dans "remplace". Sinon 0.
 - Chaque activité a une date complète. Si l'année manque, prends celle du séjour. Si la date est introuvable, mets la chose dans infos.
+- Exception : un programme organisé jour par jour, sans date écrite. Place son jour 1 sur le premier jour du séjour qui tombe le bon jour de la semaine (celui que la page impose), ou sur le premier jour du séjour si rien n'est imposé.
 - infos : seulement ce qui n'a pas sa place dans le programme. Une ligne par élément, séparées par \\n et commençant par « • ».
 
 Réponds uniquement avec un objet JSON :
@@ -95,7 +99,8 @@ export function trierSejour(r) {
   if (!(nom || ville) || !(jours.length || infos.length)) return null
   return {
     nom: nom || ville, sousTitre: mot(r.sousTitre, 80), ville, adresse: mot(r.adresse), telephone: mot(r.telephone, 30),
-    debut: jourValable(mot(r.debut, 10)), jourArrivee: parmi(mot(r.jourArrivee, 10).toLowerCase(), SEMAINE, null),
+    debut: jourValable(mot(r.debut, 10)), departs: [...new Set(liste(r.departs, 60).map(d => jourValable(mot(d, 10))).filter(Boolean))].sort().slice(0, 40),
+    joursArrivee: SEMAINE.filter(j => liste(r.joursArrivee, 7).some(x => mot(x, 10).toLowerCase() === j)),
     nbJours: Math.min(31, Math.max(1, Math.round(Number(r.nbJours)) || 1, ...jours.map(j => j.jour))),
     jours, valise: triObjets(r.valise), sac: triObjets(r.sac), infos,
   }

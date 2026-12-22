@@ -1,3 +1,4 @@
+import { texteRdv } from '../utils/rendezvous'
 import Icon from './Icon'
 import { avertir, demander } from '../utils/dire'
 import { useState } from 'react'
@@ -148,7 +149,7 @@ function ActivityDetail({ act, date, onSeparer, onUpdate, onDelete, onMove, onVa
 }
 
 // Une journée du planning = une grande section, avec les activités comme arrêts
-export default function DayCard({ day, couleur, isToday, absent, onValidateDay, onDeleteDay,
+export default function DayCard({ day, couleur, isToday, absent, rdv, onValidateDay, onDeleteDay,
   onAddActivity, onUpdateActivity, onDeleteActivity, onMoveActivity, onValidateActivity, onSplitActivity, onAISearch, onReorderActivities }) {
   const [showForm, setShowForm] = useState(false)
   const [dragIdx, setDragIdx] = useState(null)
@@ -168,6 +169,7 @@ export default function DayCard({ day, couleur, isToday, absent, onValidateDay, 
           {isToday && <span className="q9-aujourdhui">Aujourd'hui</span>}
           <h2>{jourNumero(day.date)}</h2>
           <p>{day.activities.length ? total || jourMois(day.date) : 'Rien de prévu pour le moment.'}</p>
+          {rdv && <p className="q9-absents">Rendez-vous : {texteRdv(rdv)}</p>}
           {absent?.length > 0 && <p className="q9-absents">Sans {absent.join(', ')}</p>}
           <div className="q9-actions">
             <button className="q9-btn q9-jaune" onClick={() => setShowForm(true)}>Ajouter une activité</button>
