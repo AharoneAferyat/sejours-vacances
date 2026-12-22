@@ -69,6 +69,9 @@ async function tryModel({ model, reflexion }, key, { prompt, fichiers, lirePage,
     })
     const raw = await res.text()
     console.log(`[${model}] status=${res.status} len=${raw.length}`)
+    // Problèmes de clé : changer de modèle n'y ferait rien, il faut intervenir dans Google AI Studio
+    if (/VERIFICATION_REQUIRED/i.test(raw) && !res.ok) return { error: 'VERIFICATION' }
+    if (res.status === 401 || res.status === 403 || (res.status === 400 && /api.?key/i.test(raw))) { console.log(`[${model}] ${raw.slice(0, 400)}`); return { error: 'CLE' } }
     if (res.status === 429) return { error: 'quota' }
     if (res.status === 503) return { error: 'overloaded' }
     if (res.status === 404) return { error: 'not_found' }
@@ -92,15 +95,24 @@ async function tryModel({ model, reflexion }, key, { prompt, fichiers, lirePage,
 // Essaie les modèles puis les clés jusqu'à une bonne réponse. Netlify coupe tout à 60 s : on s'arrête avant.
 export async function askGemini({ models, keys = geminiKeys(), prompt, fichiers = [], lirePage = false, maxTokens = 4000, attente = 22000, limite = 52000 }) {
   const debut = Date.now(), errors = []
+  const refusees = new Set()
   for (const m of models) {
     for (const key of keys) {
+      if (refusees.has(key)) continue
       const reste = limite - (Date.now() - debut)
       if (reste < 4000) return { errors }
       const result = await tryModel(m, key, { prompt, fichiers, lirePage, maxTokens, attente: Math.min(attente, reste) })
       if (result.parsed) return { data: result.parsed, errors }
       errors.push(`${m.model}: ${result.error}`)
+      if (['CLE', 'VERIFICATION'].includes(result.error)) { refusees.add(key); continue }
       if (result.error !== 'quota' && !result.error.startsWith('HTTP')) break
     }
   }
   return { errors }
+}
+
+// La cause à montrer : d'abord ce qui demande une action, sinon une panne passagère
+export function cause(errors) {
+  const a = fin => errors.some(e => e.endsWith(': ' + fin))
+  return a('page_illisible') ? 'PAGE' : a('VERIFICATION') ? 'VERIFICATION' : a('CLE') ? 'CLE' : errors.length && errors.every(e => e.endsWith(': quota')) ? 'QUOTA' : a('timeout') ? 'LENT' : 'OCCUPE'
 }

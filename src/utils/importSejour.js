@@ -1,6 +1,7 @@
 import { auth } from '../firebase'
 import { formatDate, genId, getDaysBetween } from '.'
 import { ecart } from './texte'
+import { panneIA } from './erreursIA'
 
 // Sépare les adresses collées, même quand deux liens se touchent
 export const liensDans = texte => {
@@ -10,7 +11,6 @@ export const liensDans = texte => {
 }
 
 const ERREURS = {
-  LIMITE_JOUR: "Tu as utilisé toutes tes demandes à l'IA pour aujourd'hui (30). Reviens demain.",
   PAGE: "L'IA n'arrive pas à ouvrir cette page. Enlève le lien, puis colle le texte de la page ou une capture d'écran.",
   PAS_UN_SEJOUR: "Je n'ai pas trouvé de séjour ici. Vérifie le lien, ou colle le texte du programme.",
   RIEN: "Je n'ai rien trouvé de nouveau à ajouter. Vérifie le document, ou écris l'info à la main.",
@@ -18,7 +18,6 @@ const ERREURS = {
   TROP_LOURD: 'Ces fichiers sont trop lourds ensemble. Envoie-les en plusieurs fois.',
   LIEN: "Ce lien n'est pas complet. Copie l'adresse entière de la page.",
   TROP_LONG: 'Ce texte est trop long. Garde seulement le programme et les infos pratiques.',
-  CONNEXION: 'Ta connexion a expiré. Recharge la page puis réessaie.',
 }
 
 const lireFichier = blob => new Promise((ok, ko) => {
@@ -74,9 +73,9 @@ export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
       body: JSON.stringify({ liens, texte, debut, fichiers: fichiers.map(({ type, data }) => ({ type, data })), sejour: trip && contexte(trip) }),
-    }).then(x => x.json())
-  } catch { r = {} }
-  if (!r.ok) throw new Error(ERREURS[r.error] || "L'IA ne répond pas pour le moment. Réessaie dans une minute.")
+    }).then(async x => { try { return await x.json() } catch { return { error: `SERVEUR ${x.status}` } } })
+  } catch { r = { error: 'RESEAU' } }
+  if (!r.ok) throw new Error(ERREURS[r.error] || panneIA(r.error))
   if (!trip) return r.sejour
   // Le numéro donné par l'IA devient l'identifiant de l'activité : le groupe peut modifier le planning entre-temps
   const connues = activitesDe(trip)

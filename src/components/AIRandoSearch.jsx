@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { auth } from '../firebase'
+import { panneIA } from '../utils/erreursIA'
 
 const GEMINI_URL = '/.netlify/functions/gemini'
 
@@ -20,7 +21,7 @@ async function callGemini(prompt) {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
     body: JSON.stringify({ prompt })
   })
-  const json = await r.json()
+  const json = await r.json().catch(() => ({ error: `SERVEUR ${r.status}` }))
   if (!r.ok || !json.ok) {
     throw new Error(json.error || `HTTP ${r.status}`)
   }
@@ -62,18 +63,6 @@ function parseJSON(text) {
     console.error('[parseJSON] échec:', e.message, 'texte:', s.slice(0, 200))
     throw new Error('Réponse invalide')
   }
-}
-
-function getErrorMsg(e) {
-  const msg = e.message || ''
-  if (msg.includes('LIMITE_JOUR')) return 'Tu as utilisé toutes tes demandes à l\'IA pour aujourd\'hui (30). Reviens demain !'
-  if (msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('high demand'))
-    return '🔄 Gemini est surchargé — réessaie dans 1-2 minutes'
-  if (msg.includes('502') || msg.includes('fetch failed'))
-    return '⏱ Délai dépassé — réessaie dans quelques secondes'
-  if (msg.includes('429') || msg.includes('quota'))
-    return '⏳ Quota atteint — réessaie dans 1 heure'
-  return 'Erreur : ' + msg
 }
 
 // ── Carte activité (mode recherche libre) ────────────────────────────────────
@@ -283,7 +272,7 @@ RÈGLES IMPORTANTES:
         return { ...act, links }
       })
       setResults(withLinks)
-    } catch (e) { setError(getErrorMsg(e)) }
+    } catch (e) { setError(panneIA(e.message)) }
     finally { setLoading(false) }
   }
 
@@ -346,7 +335,7 @@ IMPORTANT: Le champ "type" détermine les liens. distanceKm et dplus uniquement 
       }).filter(item => item.dayId)
 
       setPlanDays(result)
-    } catch (e) { setPlanError(getErrorMsg(e)) }
+    } catch (e) { setPlanError(panneIA(e.message)) }
     finally { setPlanLoading(false) }
   }
 

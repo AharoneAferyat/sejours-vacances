@@ -287,6 +287,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **Vidéo de présentation** (`Film.jsx`, `public/quai9.mp4` en largeur, `public/quai9-telephone.mp4` en hauteur) : 51 secondes, sans voix, dessins du site et musique composée pour lui. Chargée seulement si on la lance. À refaire quand une grande fonction change.
 - Règles Firebase inchangées depuis la v4.
 - **v5.1** : IA passée à Gemini Helium (sorti le 18/12/2026, gratuit), avec trois modèles de secours.
+- **v5.2** : quand l'IA échoue, le message dit pourquoi (`utils/erreursIA.js`). Google refuse les clés « Standard » depuis septembre 2026 : en créer une neuve sur https://aistudio.google.com/api-keys, la mettre dans `GEMINI_API_KEY`, puis relancer un déploiement.
 
 ---
 

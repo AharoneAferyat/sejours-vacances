@@ -1,5 +1,5 @@
 import { connectedUser, DAILY_LIMIT, json, underDailyLimit } from '../lib/limits.mjs'
-import { askGemini, geminiKeys, POUR_CHERCHER } from '../lib/gemini.mjs'
+import { askGemini, cause, geminiKeys, POUR_CHERCHER } from '../lib/gemini.mjs'
 
 const MAX_PROMPT = 12000
 
@@ -7,8 +7,8 @@ export default async function handler(req) {
   if (req.method !== 'POST') return json({ error: 'Method Not Allowed' }, 405)
 
   const uid = await connectedUser(req)
-  if (!uid) return json({ error: 'Connecte-toi pour utiliser l\'IA.' }, 401)
-  if (!geminiKeys().length) return json({ error: 'No API key configured' }, 500)
+  if (!uid) return json({ error: 'CONNEXION' }, 401)
+  if (!geminiKeys().length) return json({ error: 'SANS_CLE' }, 500)
 
   let prompt
   try { ({ prompt } = await req.json()) } catch { return json({ error: 'Invalid body' }, 400) }
@@ -17,5 +17,5 @@ export default async function handler(req) {
   if (!(await underDailyLimit('ia', uid, DAILY_LIMIT))) return json({ error: 'LIMITE_JOUR' }, 429)
 
   const { data, errors } = await askGemini({ models: POUR_CHERCHER, prompt })
-  return data ? json({ ok: true, data }) : json({ error: errors.at(-1), attempts: errors }, 502)
+  return data ? json({ ok: true, data }) : json({ error: cause(errors), attempts: errors }, 502)
 }

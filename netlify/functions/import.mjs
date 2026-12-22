@@ -1,5 +1,5 @@
 import { connectedUser, DAILY_LIMIT, json, underDailyLimit } from '../lib/limits.mjs'
-import { askGemini, geminiKeys, POUR_LIRE } from '../lib/gemini.mjs'
+import { askGemini, cause, geminiKeys, POUR_LIRE } from '../lib/gemini.mjs'
 import { promptAjout, promptSejour, trierAjout, trierContexte, trierSejour } from '../lib/sejour.mjs'
 
 const MAX_TEXTE = 40000
@@ -21,7 +21,7 @@ export default async function handler(req) {
   if (req.method !== 'POST') return json({ error: 'Method Not Allowed' }, 405)
   const uid = await connectedUser(req)
   if (!uid) return json({ error: 'CONNEXION' }, 401)
-  if (!geminiKeys().length) return json({ error: 'No API key configured' }, 500)
+  if (!geminiKeys().length) return json({ error: 'SANS_CLE' }, 500)
 
   let body
   try { body = await req.json() } catch { return json({ error: 'Invalid body' }, 400) }
@@ -44,7 +44,7 @@ export default async function handler(req) {
     models: POUR_LIRE, prompt: sejour ? promptAjout({ ...source, sejour }) : promptSejour({ ...source, debut }),
     fichiers, lirePage: liens.length > 0, maxTokens: 9000, attente: 30000,
   })
-  if (!data) return json({ error: errors.some(e => e.endsWith('page_illisible')) ? 'PAGE' : 'OCCUPE', attempts: errors }, 502)
+  if (!data) return json({ error: cause(errors), attempts: errors }, 502)
   if (sejour) {
     const ajout = trierAjout(data[0], sejour.activites.length)
     return ajout ? json({ ok: true, ajout }) : json({ error: 'RIEN' }, 422)
