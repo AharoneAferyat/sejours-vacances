@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { escapeHtml, safeUrl } from '../utils/safe'
 import { DIFFICULTY } from '../data/defaults'
 import { calcDayStats, formatDuration, formatDateShort, displayToISO } from '../utils'
 import ActivityForm from './ActivityForm'
@@ -6,7 +7,7 @@ import ActivityForm from './ActivityForm'
 // Convertit **gras** et _italique_ en HTML
 function renderMd(text) {
   if (!text) return ''
-  return text
+  return escapeHtml(text)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/_(.+?)_/g, '<em>$1</em>')
 }
@@ -111,7 +112,7 @@ function ActivityDetail({ act, onUpdate, onDelete, onMove, onValidate }) {
           {(act.links || []).length > 0 && (
             <div className="links">
               {act.links.map((l, i) => (
-                <a key={i} className="ext-link" href={l.url} target="_blank" rel="noreferrer">
+                <a key={i} className="ext-link" href={safeUrl(l.url)} target="_blank" rel="noreferrer">
                   🗺 {l.label} ↗
                 </a>
               ))}

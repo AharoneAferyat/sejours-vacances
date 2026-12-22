@@ -26,7 +26,7 @@ export default function EmptyState({ onCreateTrip, userName }) {
       <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
         <div style={{ fontSize: '3.5rem', marginBottom: '.75rem' }}>🥾</div>
         <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: 'clamp(1.4rem,4vw,2rem)', fontWeight: 700, color: 'var(--text)', marginBottom: '.6rem' }}>
-          {userName ? `Bienvenue, ${userName} !` : 'Bienvenue sur Séjours Vacances !'}
+          {userName ? `Bienvenue, ${userName} !` : 'Bienvenue sur Quai 9 !'}
         </h1>
         <p style={{ fontSize: '.95rem', color: 'var(--text-muted)', lineHeight: 1.65, maxWidth: 480, margin: '0 auto 1.75rem' }}>
           Planifie tes randonnées et séjours de A à Z — météo, activités, budget, valise. Tout au même endroit.

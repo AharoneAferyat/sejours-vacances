@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import Logo from './Logo'
 
 const TRIP_COLORS = ['#0F6E56','#185FA5','#A32D2D','#BA7517','#7C3AED','#0891B2','#BE185D','#065F46']
 
@@ -83,8 +84,7 @@ export default function AppHeader({
       {/* Logo */}
       <div style={{padding:'1.25rem 1rem .9rem',borderBottom:'1px solid rgba(255,255,255,.08)'}}>
         <div style={{display:'flex',alignItems:'center',gap:'.55rem',marginBottom:'.9rem'}}>
-          <span style={{fontSize:'1.2rem'}}>🥾</span>
-          <span style={{fontFamily:"'Playfair Display',serif",fontSize:'.9rem',fontWeight:700,color:'#fff',lineHeight:1.15}}>Séjours<br/>Vacances</span>
+          <Logo size={26} />
         </div>
 
       </div>

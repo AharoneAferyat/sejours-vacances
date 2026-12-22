@@ -88,6 +88,8 @@ export function useStore() {
   // ─── AUTH ─────────────────────────────────────────────────────────────────
   useEffect(() => {
     const unsub = onAuthChange(async user => {
+      // Retenu pour ne pas montrer la page d'accueil publique aux habitués pendant la connexion
+      try { user ? localStorage.setItem('q9_connecte', '1') : localStorage.removeItem('q9_connecte') } catch {}
       setUid(user?.uid || null)
       setUserEmail(user?.email || null)
       setUserDisplayName(user?.displayName || null)
@@ -111,7 +113,9 @@ export function useStore() {
 
   // Re-vérifier si l'utilisateur est toujours autorisé au focus de la page
   useEffect(() => {
-    if (!uid || ADMIN_UIDS.includes(uid)) return
+    // Seulement pour un compte qui avait un accès donné par l'admin : s'il est retiré, on déconnecte.
+    // Un nouveau visiteur, lui, n'a jamais eu d'accès spécial et doit rester connecté.
+    if (!uid || !isAllowed || ADMIN_UIDS.includes(uid)) return
     const checkAllowed = async () => {
       const still = await isUserAllowed(uid, userEmail || '')
       if (!still) {
@@ -121,7 +125,7 @@ export function useStore() {
     }
     window.addEventListener('focus', checkAllowed)
     return () => window.removeEventListener('focus', checkAllowed)
-  }, [uid, userEmail])
+  }, [uid, userEmail, isAllowed])
 
   // ─── LOAD DATA ────────────────────────────────────────────────────────────
   useEffect(() => {

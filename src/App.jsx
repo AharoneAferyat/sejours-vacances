@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useStore } from './hooks/useStore'
 import { getTodayStr, genId, formatDate, displayToISO } from './utils'
-import { validateInviteCode, consumeInviteCode, adminLoadUserData, adminUpdateTrip, adminAddActivity, adminUpdateActivity, adminDeleteActivity, adminValidateDay } from './firebase'
+import { validateInviteCode, consumeInviteCode, validateShareCode, adminLoadUserData, adminUpdateTrip, adminAddActivity, adminUpdateActivity, adminDeleteActivity, adminValidateDay } from './firebase'
 import Header from './components/Header'
 import EmptyState from './components/EmptyState'
 import Dashboard from './components/Dashboard'
@@ -24,161 +24,13 @@ import AIRandoSearch from './components/AIRandoSearch'
 import DangerAlert from './components/DangerAlert'
 import AdminPanel from './components/AdminPanel'
 import FAQ from './components/FAQ'
+import Landing from './components/Landing'
+import Logo from './components/Logo'
 
 
-function InviteScreen({ onBack, onSuccess }) {
-  const [code, setCode] = useState('')
-  const [step, setStep] = useState('enter') // 'enter' | 'valid' | 'done'
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [validatedCode, setValidatedCode] = useState(null)
-
-  const handleValidate = async () => {
-    if (!code.trim()) return
-    setLoading(true); setError('')
-    const result = await validateInviteCode(code.trim())
-    setLoading(false)
-    if (result.error) return setError(result.error)
-    setValidatedCode(code.trim().toUpperCase())
-    setStep('valid')
-  }
-
-  const handleGoogleSignIn = async () => {
-    setLoading(true)
-    const user = await onSuccess()
-    if (user && validatedCode) {
-      await consumeInviteCode(validatedCode, user.uid, user.email)
-    }
-    setLoading(false)
-  }
-
-  return (
-    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh', flexDirection:'column', gap:'1.5rem', background:'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)', padding:'1.5rem' }}>
-      <div style={{ fontSize:'3rem' }}>✉️</div>
-      <div style={{ fontFamily:"'Playfair Display', serif", fontSize:'clamp(1.2rem, 4vw, 1.6rem)', fontWeight:700, color:'#fff', textAlign:'center' }}>Code d'invitation</div>
-
-      {step === 'enter' && (
-        <div style={{ background:'rgba(255,255,255,.08)', borderRadius:14, padding:'1.5rem', width:'100%', maxWidth:340, border:'1px solid rgba(255,255,255,.15)' }}>
-          <div style={{ fontSize:'.83rem', color:'rgba(255,255,255,.7)', marginBottom:'1rem', textAlign:'center' }}>
-            Entre le code d'invitation que tu as reçu
-          </div>
-          <input
-            value={code} onChange={e => setCode(e.target.value.toUpperCase())}
-            placeholder="INV-XXXXXX"
-            style={{ width:'100%', background:'rgba(255,255,255,.15)', border:'1px solid rgba(255,255,255,.25)', borderRadius:9, padding:'10px 12px', color:'#fff', fontFamily:'monospace', fontSize:'1.1rem', outline:'none', textAlign:'center', letterSpacing:'.1em', boxSizing:'border-box', marginBottom:'.75rem' }}
-            onKeyDown={e => e.key === 'Enter' && handleValidate()}
-          />
-          {error && <div style={{ fontSize:'.78rem', color:'#fca5a5', marginBottom:'.6rem', textAlign:'center' }}>{error}</div>}
-          <button onClick={handleValidate} disabled={loading || !code.trim()} style={{
-            width:'100%', background:'var(--green)', color:'#fff', border:'none', borderRadius:9,
-            padding:'10px', fontSize:'.9rem', fontWeight:600, cursor:'pointer', fontFamily:'inherit'
-          }}>
-            {loading ? '⏳ Vérification…' : 'Vérifier le code'}
-          </button>
-        </div>
-      )}
-
-      {step === 'valid' && (
-        <div style={{ background:'rgba(255,255,255,.08)', borderRadius:14, padding:'1.5rem', width:'100%', maxWidth:340, border:'1px solid rgba(255,255,255,.15)', textAlign:'center' }}>
-          <div style={{ fontSize:'2rem', marginBottom:'.5rem' }}>✅</div>
-          <div style={{ color:'#fff', fontWeight:600, marginBottom:'.4rem' }}>Code valide !</div>
-          <div style={{ fontSize:'.82rem', color:'rgba(255,255,255,.65)', marginBottom:'1.25rem' }}>
-            Connecte-toi avec Google pour créer ton compte et accéder à l'application.
-          </div>
-          <button onClick={handleGoogleSignIn} disabled={loading} style={{
-            width:'100%', background:'#fff', color:'#1a1a1a', border:'none', borderRadius:10,
-            padding:'11px 24px', fontSize:'.92rem', fontWeight:600, cursor:'pointer',
-            display:'flex', alignItems:'center', justifyContent:'center', gap:'.75rem', fontFamily:'inherit'
-          }}>
-            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.47 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-            {loading ? 'Connexion…' : 'Continuer avec Google'}
-          </button>
-        </div>
-      )}
-
-      <button onClick={onBack} style={{ background:'none', border:'none', color:'rgba(255,255,255,.5)', cursor:'pointer', fontSize:'.83rem', fontFamily:'inherit' }}>
-        ← Retour
-      </button>
-    </div>
-  )
-}
-
-function LoginScreen({ onGoogleSignIn, onCodeLogin, onInviteLogin }) {
-  const [showCode, setShowCode] = useState(false)
-  const [showFAQ, setShowFAQ] = useState(false)
-  const [codeName, setCodeName] = useState('')
-  const [codePass, setCodePass] = useState('')
-  const [codeError, setCodeError] = useState('')
-  const [loading, setLoading] = useState(false)
-
-  const handleCodeLogin = async () => {
-    if (!codeName.trim() || !codePass.trim()) return setCodeError('Remplis les deux champs')
-    setLoading(true)
-    setCodeError('')
-    const result = await onCodeLogin(codeName.trim(), codePass.trim())
-    setLoading(false)
-    if (result?.error) setCodeError(result.error)
-  }
-
-  return (
-    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh', flexDirection:'column', gap:'1.5rem', background:'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)', padding:'1.5rem' }}>
-      <div style={{ fontSize:'3rem' }}>🏔</div>
-      <div style={{ fontFamily:"'Playfair Display', serif", fontSize:'clamp(1.4rem, 5vw, 2rem)', fontWeight:700, color:'#fff', textAlign:'center' }}>Séjours Vacances</div>
-      <div style={{ fontSize:'.9rem', color:'rgba(255,255,255,.7)', textAlign:'center' }}>Connecte-toi pour accéder à tes séjours</div>
-
-      {!showCode ? (
-        <div style={{ display:'flex', flexDirection:'column', gap:'.75rem', width:'100%', maxWidth:320 }}>
-          <button onClick={onGoogleSignIn} style={{
-            background:'#fff', color:'#1a1a18', border:'none', borderRadius:12,
-            padding:'12px 24px', fontSize:'.95rem', fontWeight:600, cursor:'pointer',
-            display:'flex', alignItems:'center', justifyContent:'center', gap:'.75rem', fontFamily:'inherit',
-            boxShadow:'0 4px 20px rgba(0,0,0,.3)', width:'100%'
-          }}>
-            <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-            Continuer avec Google
-          </button>
-          <button onClick={() => setShowCode(true)} style={{
-            background:'rgba(255,255,255,.1)', color:'rgba(255,255,255,.8)', border:'1px solid rgba(255,255,255,.2)',
-            borderRadius:12, padding:'12px 24px', fontSize:'.9rem', fontWeight:500, cursor:'pointer',
-            fontFamily:'inherit', width:'100%'
-          }}>
-            🔑 Rejoindre avec un code
-          </button>
-          <button onClick={() => onInviteLogin()} style={{
-            background:'rgba(255,255,255,.06)', color:'rgba(255,255,255,.5)', border:'1px solid rgba(255,255,255,.1)',
-            borderRadius:12, padding:'10px 24px', fontSize:'.8rem', fontWeight:400, cursor:'pointer',
-            fontFamily:'inherit', width:'100%'
-          }}>
-            ✉️ J'ai un code d'invitation
-          </button>
-        </div>
-      ) : (
-        <div style={{ background:'rgba(255,255,255,.08)', borderRadius:14, padding:'1.25rem', width:'100%', maxWidth:320, border:'1px solid rgba(255,255,255,.15)' }}>
-          <div style={{ color:'#fff', fontWeight:600, marginBottom:'.85rem', fontSize:'.9rem' }}>🔑 Rejoindre avec un code</div>
-          <div style={{ marginBottom:'.6rem' }}>
-            <div style={{ fontSize:'.72rem', color:'rgba(255,255,255,.5)', marginBottom:'.25rem', textTransform:'uppercase', letterSpacing:'.05em' }}>Nom</div>
-            <input value={codeName} onChange={e => setCodeName(e.target.value)} placeholder="Ton prénom"
-              style={{ width:'100%', background:'rgba(255,255,255,.15)', border:'1px solid rgba(255,255,255,.2)', borderRadius:8, padding:'8px 10px', color:'#fff', fontFamily:'inherit', fontSize:'.88rem', outline:'none', boxSizing:'border-box' }} />
-          </div>
-          <div style={{ marginBottom:'.85rem' }}>
-            <div style={{ fontSize:'.72rem', color:'rgba(255,255,255,.5)', marginBottom:'.25rem', textTransform:'uppercase', letterSpacing:'.05em' }}>Code</div>
-            <input value={codePass} onChange={e => setCodePass(e.target.value)} placeholder="Code d'accès"
-              style={{ width:'100%', background:'rgba(255,255,255,.15)', border:'1px solid rgba(255,255,255,.2)', borderRadius:8, padding:'8px 10px', color:'#fff', fontFamily:'inherit', fontSize:'.88rem', outline:'none', boxSizing:'border-box' }}
-              onKeyDown={e => e.key === 'Enter' && handleCodeLogin()} />
-          </div>
-          {codeError && <div style={{ fontSize:'.78rem', color:'#fca5a5', marginBottom:'.6rem' }}>{codeError}</div>}
-          <div style={{ display:'flex', gap:'.5rem' }}>
-            <button onClick={() => setShowCode(false)} style={{ flex:1, background:'rgba(255,255,255,.1)', border:'1px solid rgba(255,255,255,.2)', borderRadius:9, padding:'9px', color:'rgba(255,255,255,.7)', cursor:'pointer', fontFamily:'inherit', fontSize:'.85rem' }}>
-              ← Retour
-            </button>
-            <button onClick={handleCodeLogin} disabled={loading} style={{ flex:2, background:'#0F6E56', border:'none', borderRadius:9, padding:'9px', color:'#fff', cursor:'pointer', fontFamily:'inherit', fontWeight:600, fontSize:'.88rem', opacity: loading ? .7 : 1 }}>
-              {loading ? '⏳ Vérification…' : 'Accéder'}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  )
+// Ce navigateur a-t-il déjà été connecté ? (évite d'afficher la page d'accueil une seconde aux habitués)
+function wasConnected() {
+  try { return localStorage.getItem('q9_connecte') === '1' } catch { return false }
 }
 
 export default function App() {
@@ -194,13 +46,10 @@ export default function App() {
   const [showAI, setShowAI] = useState(false)
   const [showGlobalBudget, setShowGlobalBudget] = useState(false)
   const [showAdmin, setShowAdmin] = useState(false)
-  const [showInviteScreen, setShowInviteScreen] = useState(false)
   const [aiTargetDayId, setAiTargetDayId] = useState(null)
   const [scrollToDayId, setScrollToDayId] = useState(null)
   const [activeDestIdx, setActiveDestIdx] = useState(0) // multi-destination: which destination is active
   const [showAddDest, setShowAddDest] = useState(false)
-  const [showCode, setShowCode] = useState(false)
-  const [showFAQ, setShowFAQ] = useState(false)
 
   // Admin mode: manage another user's trip
   const [adminMode, setAdminMode] = useState(null)
@@ -370,11 +219,31 @@ export default function App() {
   // ALL hooks must be called before any conditional returns (React rules of hooks)
   const { tomorrow: tomorrowWeather } = useWeather(trip?.lat, trip?.lon)
 
+  // Code reçu d'un ami (SHR-…) ou code d'accès (INV-…). Renvoie un message en cas d'erreur.
+  const joinWithCode = async (code) => {
+    if (code.startsWith('INV-')) {
+      const invite = await validateInviteCode(code)
+      if (invite.error) return invite.error
+      const user = await store.signIn()
+      if (!user) return "La connexion Google n'a pas abouti. Réessaie."
+      await consumeInviteCode(code, user.uid, user.email)
+      return null
+    }
+    const share = await validateShareCode(code)
+    if (!share?.valid) return share?.error || 'Code invalide ou expiré'
+    window.history.replaceState({}, '', `?share=${encodeURIComponent(code)}`)
+    setShareCode(code) // affiche l'écran d'invitation, puis « Rejoindre » après la connexion
+    return null
+  }
+  const landing = <Landing onSignIn={store.signIn} onCode={joinWithCode} />
+
   if (store.authLoading) {
+    // Première visite : on montre tout de suite la page d'accueil, sans écran d'attente
+    if (!shareCode && !wasConnected()) return landing
     return (
       <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', flexDirection:'column', gap:'1rem', background:'#0f3460' }}>
         <div style={{ fontSize:'2rem' }}>☁️</div>
-        <div style={{ fontFamily:"'Playfair Display', serif", fontSize:'1.4rem', color:'#fff' }}>Séjours Vacances</div>
+        <Logo size={40} />
         <div style={{ fontSize:'.85rem', color:'rgba(255,255,255,.6)' }}>Connexion en cours…</div>
       </div>
     )
@@ -399,7 +268,7 @@ export default function App() {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem', background: 'var(--bg)', fontFamily: "'Inter', sans-serif" }}>
         <div style={{ background: 'var(--card)', borderRadius: 16, padding: '2rem', maxWidth: 400, width: '100%', textAlign: 'center', boxShadow: '0 4px 24px rgba(0,0,0,.08)' }}>
-          <div style={{ fontSize: '2rem', marginBottom: '.5rem' }}>🔗</div>
+          <div style={{ marginBottom: '1rem' }}><Logo size={40} color="var(--text)" /></div>
           <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.2rem', marginBottom: '.5rem' }}>Invitation à rejoindre un séjour</h2>
           <p style={{ fontSize: '.85rem', color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Connecte-toi avec Google pour rejoindre le séjour et accéder à toutes les fonctionnalités.</p>
           <button onClick={store.signIn} className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '12px', borderRadius: 12, fontSize: '.9rem' }}>
@@ -415,76 +284,13 @@ export default function App() {
 
   // TODO: vérification d'accès invité à réactiver quand le système sera stable
 
-  if (!store.uid) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem', background: 'linear-gradient(135deg, #1a4a2e 0%, #2d7a4f 50%, #0d5e38 100%)', fontFamily: "'Inter', sans-serif" }}>
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '2rem', fontWeight: 700, color: '#fff', marginBottom: '.3rem' }}>Séjours Vacances</div>
-          <div style={{ color: 'rgba(255,255,255,.7)', fontSize: '.9rem' }}>Organise tes séjours entre amis</div>
-        </div>
-        <div style={{ background: '#fff', borderRadius: 16, padding: '2rem', maxWidth: 400, width: '100%', textAlign: 'center', boxShadow: '0 4px 24px rgba(0,0,0,.15)' }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '.5rem' }}>🏔</div>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.2rem', marginBottom: '.5rem' }}>Bienvenue !</h2>
-          <p style={{ fontSize: '.85rem', color: '#888', marginBottom: '1.5rem' }}>Connecte-toi avec Google pour accéder à tes séjours ou rejoindre une invitation.</p>
-          <button onClick={store.signIn} style={{
-            width: '100%', padding: '14px', border: 'none', borderRadius: 12,
-            background: '#2F8F6B', color: '#fff', fontSize: '1rem', fontWeight: 600,
-            cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 16px rgba(47,143,107,.3)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem'
-          }}>
-            🔐 Se connecter avec Google
-          </button>
-          <div style={{ margin: '1rem 0', fontSize: '.78rem', color: '#aaa' }}>— ou —</div>
-          {!showCode ? (
-            <button onClick={() => setShowCode(true)} style={{
-              width: '100%', padding: '12px', border: '1.5px solid #ddd', borderRadius: 12,
-              background: 'transparent', color: '#555', fontSize: '.88rem', fontWeight: 500,
-              cursor: 'pointer', fontFamily: 'inherit'
-            }}>
-              🔑 Rejoindre avec un code d'invitation
-            </button>
-          ) : (
-            <div style={{ textAlign: 'left' }}>
-              <div style={{ fontSize: '.82rem', fontWeight: 600, marginBottom: '.5rem', color: '#333' }}>🔑 Code d'invitation</div>
-              <p style={{ fontSize: '.75rem', color: '#888', marginBottom: '.75rem' }}>Entre le code reçu. Tu seras ensuite redirigé vers la connexion Google.</p>
-              <input id="invite-code-input" placeholder="ex: INV-ABCDEF" style={{
-                width: '100%', padding: '10px 12px', border: '1.5px solid #ddd', borderRadius: 10,
-                fontSize: '.88rem', fontFamily: 'inherit', marginBottom: '.5rem', boxSizing: 'border-box'
-              }} />
-              <div style={{ display: 'flex', gap: '.4rem' }}>
-                <button onClick={() => setShowCode(false)} style={{
-                  flex: 1, padding: '10px', border: '1px solid #ddd', borderRadius: 10,
-                  background: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontSize: '.82rem', color: '#888'
-                }}>Annuler</button>
-                <button onClick={async () => {
-                  const code = document.getElementById('invite-code-input')?.value?.trim()
-                  if (!code) return alert('Entre un code')
-                  const { validateShareCode } = await import('./firebase')
-                  const result = await validateShareCode(code)
-                  if (result?.valid) {
-                    window.history.replaceState({}, '', `?share=${code}`)
-                    store.signIn()
-                  } else {
-                    alert(result?.error || 'Code invalide ou expiré')
-                  }
-                }} style={{
-                  flex: 1, padding: '10px', border: 'none', borderRadius: 10,
-                  background: '#2F8F6B', color: '#fff', cursor: 'pointer', fontFamily: 'inherit',
-                  fontSize: '.82rem', fontWeight: 600
-                }}>Vérifier → Google</button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    )
-  }
+  if (!store.uid) return landing
 
   if (!store.dataLoaded) {
     return (
       <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', flexDirection:'column', gap:'1rem', background:'var(--bg)' }}>
         <div style={{ fontSize:'2rem' }}>☁️</div>
-        <div style={{ fontFamily:"'Playfair Display', serif", fontSize:'1.4rem', color:'var(--green)' }}>Séjours Vacances</div>
+        <Logo size={40} color="var(--text)" />
         <div style={{ fontSize:'.85rem', color:'var(--text-muted)' }}>Chargement de tes données…</div>
       </div>
     )
@@ -592,7 +398,7 @@ export default function App() {
         />
 
         {/* ── HEADER PLEINE LARGEUR (titre + horloge + photo) — DESKTOP UNIQUEMENT ── */}
-        <MainHeader trips={trips} activeTrip={normalizedTrip} onSelectTrip={id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); setTab('dashboard') } }} onEditTrip={t => setEditingTrip(t)} onDeleteTrip={id => store.deleteTrip(id)} onNewTrip={() => setShowTripForm(true)} onOpenVoyageurs={() => setShowVoyageurs(true)} onOpenFAQ={() => setTab('faq')} onOpenGlobalBudget={() => setTab('globalbudget')} isAdmin={store.isAdmin} onOpenAdmin={store.isAdmin ? () => setShowAdmin(true) : null} onSignOut={store.signOut} userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.isGuest ? `👤 ${store.guestSession?.voyageurName}` : (store.userDisplayName || store.userEmail))} syncing={store.syncing} tab={tab} onUpdatePhoto={(url) => trip && (isAdminManaging ? adminUpdateTripLocal({ headerPhoto: url }) : store.updateTrip(trip.id, { headerPhoto: url }))} />
+        <MainHeader trips={trips} activeTrip={normalizedTrip} onSelectTrip={id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); setTab('dashboard') } }} onEditTrip={t => setEditingTrip(t)} onDeleteTrip={id => store.deleteTrip(id)} onNewTrip={() => setShowTripForm(true)} onOpenVoyageurs={() => setShowVoyageurs(true)} onOpenFAQ={() => setTab('faq')} onOpenGlobalBudget={() => setTab('globalbudget')} isAdmin={store.isAdmin} onOpenAdmin={store.isAdmin ? () => setShowAdmin(true) : null} onSignOut={store.signOut} userEmail={isAdminManaging ? `⚙️ Admin — ${adminMode.email}` : (store.isGuest ? `👤 ${store.guestSession?.voyageurName}` : (store.userDisplayName || store.userEmail))} syncing={store.syncing} tab={tab} />
 
         {/* ── BANDEAU SÉJOUR + DESTINATIONS + MÉTÉO ── */}
         {trip && tab !== 'admin' && (

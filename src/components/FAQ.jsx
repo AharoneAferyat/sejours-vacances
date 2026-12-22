@@ -2,14 +2,14 @@ import { useState } from 'react'
 
 const SECTIONS = [
   { title: '🏠 Général', items: [
-    { q: "C'est quoi Séjours Vacances ?", a: "Une application pour organiser tes séjours entre amis : planning d'activités, budget partagé, valise, météo, et plus. Tout le monde peut y accéder et collaborer." },
+    { q: "C'est quoi Quai 9 ?", a: "Une application pour organiser tes séjours entre amis : planning d'activités, budget partagé, valise, météo, et plus. Tout le monde peut y accéder et collaborer." },
     { q: "Comment créer un séjour ?", a: "Depuis le tableau de bord, clique sur '+ Nouveau séjour'. Remplis le nom, la destination, les dates, et c'est parti ! Tu peux aussi ajouter plusieurs étapes (multi-destination)." },
     { q: "C'est quoi le multi-destination ?", a: "Un séjour peut avoir plusieurs étapes (ex: Val d'Isère → Grenoble → Annecy). Chaque étape a son propre planning, hébergement et météo. Clique sur '+ Étape' dans le bandeau du séjour pour en ajouter une." },
     { q: "Comment modifier ou supprimer un séjour ?", a: "En haut de la page, à côté du nom de ton séjour, tu trouveras un bouton ✏️ pour le modifier et un bouton 🗑 pour le supprimer." },
   ]},
   { title: '👥 Invitations & Voyageurs', items: [
     { q: "Comment inviter quelqu'un ?", a: "Depuis la page d'accueil ou la page Infos de ton séjour, clique sur 'Inviter'. Tu pourras créer un lien à envoyer ou un QR code à faire scanner. La personne invitée devra se connecter avec son compte Google pour rejoindre." },
-    { q: "Et si je veux inviter par code ?", a: "Sur l'écran de connexion, la personne peut cliquer '🔑 Rejoindre avec un code'. Elle entre le code, puis se connecte obligatoirement avec Google." },
+    { q: "Et si je veux inviter par code ?", a: "Sur la page d'accueil, la personne clique sur « J'ai un code ». Elle entre le code, puis se connecte obligatoirement avec Google." },
     { q: "Comment gérer les voyageurs ?", a: "Dans le menu à gauche (ou en bas sur téléphone), clique sur '👥 Voyageurs'. Tu pourras ajouter ou retirer des participants. Si ton séjour a plusieurs étapes, tu peux choisir qui participe à quelle étape." },
     { q: "Un voyageur peut participer à une seule étape ?", a: "Oui ! En multi-destination, chaque voyageur peut être assigné à certaines étapes seulement dans la gestion des voyageurs." },
   ]},
@@ -53,7 +53,7 @@ export default function FAQ({ onClose, inline }) {
         {!inline && <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', color: 'var(--text-muted)' }}>✕</button>}
       </div>
       <p style={{ fontSize: '.82rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-        Tout ce que tu peux faire sur Séjours Vacances, en questions-réponses.
+        Tout ce que tu peux faire sur Quai 9, en questions-réponses.
       </p>
 
       {SECTIONS.map((section, sIdx) => (

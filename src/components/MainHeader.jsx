@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import Logo from './Logo'
+import { useVisitPhotos, visitPhoto } from '../utils/photos'
 
 const TRIP_COLORS = ['#0F6E56','#185FA5','#A32D2D','#BA7517','#7C3AED','#0891B2','#BE185D','#065F46']
 
@@ -103,10 +105,9 @@ function getBg() {
   return su?'linear-gradient(160deg,#0a0a20,#1a1245,#2d0d30)':wi?'linear-gradient(160deg,#0d0d25,#1a1040,#2a0a3a)':'linear-gradient(160deg,#0d0d22,#18103c,#260c2e)'
 }
 
-export default function MainHeader({ trips, activeTrip, onSelectTrip, onNewTrip, onEditTrip, onDeleteTrip, onOpenVoyageurs, onOpenFAQ, onOpenGlobalBudget, isAdmin, onOpenAdmin, onSignOut, userEmail, syncing, tab, onUpdatePhoto }) {
+export default function MainHeader({ trips, activeTrip, onSelectTrip, onNewTrip, onEditTrip, onDeleteTrip, onOpenVoyageurs, onOpenFAQ, onOpenGlobalBudget, isAdmin, onOpenAdmin, onSignOut, userEmail, syncing, tab }) {
   const [time, setTime] = useState({ local: '', dateFR: '', utc: '', dateEN: '' })
   const [bg, setBg] = useState(getBg())
-  const [photo, setPhoto] = useState(null)
   const [openMenu, setOpenMenu] = useState(null)
   const refTrips = useRef(null)
   const refAccount = useRef(null)
@@ -135,39 +136,12 @@ export default function MainHeader({ trips, activeTrip, onSelectTrip, onNewTrip,
     return () => clearInterval(id)
   }, [])
 
-  useEffect(() => {
-    if (!activeTrip || tab === 'admin') {
-      setPhoto(tab === 'admin' ? TYPE_PHOTOS.admin : null)
-      return
-    }
-    
-    // Si le séjour a déjà une photo smart-croppée, l'utiliser directement
-    if (activeTrip.headerPhoto && activeTrip.headerPhoto.includes('crop=entropy')) {
-      setPhoto(activeTrip.headerPhoto)
-      return
-    }
-    
-    // Sinon : essayer Unsplash, fallback sur le mapping local
-    const dest = activeTrip.destination || activeTrip.name || ''
-    const fallback = getPhoto(activeTrip.name || '', dest)
-    
-    // Charger le fallback immédiatement
-    setPhoto(fallback)
-    
-    // Puis tenter Unsplash en background
-    if (dest) {
-      fetch(`/api/unsplash?q=${encodeURIComponent(dest + ' landscape travel')}`)
-        .then(r => r.json())
-        .then(data => {
-          if (data.url) {
-            setPhoto(data.url)
-            // Stocker dans le séjour pour ne pas re-fetcher
-            if (typeof onUpdatePhoto === 'function') onUpdatePhoto(data.url)
-          }
-        })
-        .catch(() => {}) // Silently fail, fallback already loaded
-    }
-  }, [activeTrip?.id, tab])
+  // Photo de la destination : une différente à chaque visite (voir utils/photos.js)
+  const dest = activeTrip?.destination || activeTrip?.name || ''
+  useVisitPhotos(tab === 'admin' ? [] : [dest])
+  const photo = tab === 'admin' ? TYPE_PHOTOS.admin
+    : !activeTrip ? null
+    : visitPhoto(dest)?.url || activeTrip.headerPhoto || getPhoto(activeTrip.name || '', dest)
 
   useEffect(() => {
     const fn = e => {
@@ -194,10 +168,7 @@ export default function MainHeader({ trips, activeTrip, onSelectTrip, onNewTrip,
 
       {/* Titre + horloge centrés */}
       <div style={{ position:'relative', zIndex:1, textAlign:'center', padding:'clamp(.75rem,2vw,1rem) 1.5rem clamp(.6rem,1.5vw,.8rem)', borderBottom:'1px solid rgba(255,255,255,.08)', display:'flex', flexDirection:'column', alignItems:'center', gap:'.35rem' }}>
-        <div style={{ fontFamily:"'Playfair Display',serif", fontSize:'clamp(.95rem,3vw,1.6rem)', fontWeight:700, background:'linear-gradient(135deg,#fff,rgba(255,255,255,.78))', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent', backgroundClip:'text' }}>
-          Séjours Vacances
-
-        </div>
+        <Logo size={30} />
         <div style={{ display:'inline-flex', flexDirection:'column', alignItems:'center', background:'rgba(255,255,255,.08)', backdropFilter:'blur(16px)', border:'1px solid rgba(255,255,255,.12)', borderRadius:14, padding:'clamp(.3rem,1vw,.45rem) clamp(.8rem,3vw,1.4rem)', gap:'.04rem' }}>
           <span style={{ fontFamily:'monospace', fontSize:'clamp(.65rem,2vw,.78rem)', opacity:.82, fontWeight:500 }}>{time.dateFR}</span>
           <div style={{ display:'flex', alignItems:'baseline', gap:'.3rem' }}>

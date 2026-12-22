@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { safeUrl } from '../utils/safe'
 import { formatCountdown, getTodayStr, getMsTripStart, getTripStatus, formatDuration, calcDayStats } from '../utils'
 import { generateAlerts, ALERT_STYLES } from '../utils/alerts'
 
@@ -138,7 +139,7 @@ function DayDetail({ day, label, color, isToday }) {
       {day.activities.flatMap(a => a.links || []).length > 0 && (
         <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap' }}>
           {day.activities.flatMap(a => a.links || []).map((l, i) => (
-            <a key={i} href={l.url} target="_blank" rel="noreferrer"
+            <a key={i} href={safeUrl(l.url)} target="_blank" rel="noreferrer"
               style={{ background: 'rgba(255,255,255,.18)', color: '#fff', fontSize: '.72rem', padding: '4px 10px', borderRadius: 7, textDecoration: 'none', fontWeight: 500 }}>
               {l.label} ↗
             </a>

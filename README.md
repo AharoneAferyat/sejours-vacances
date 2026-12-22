@@ -1,4 +1,6 @@
-# Séjours Vacances
+# Quai 9
+
+*(anciennement Séjours Vacances)*
 
 Application web de planification de séjours & randonnées entre amis — React + Firebase.
 
@@ -8,21 +10,24 @@ Application web de planification de séjours & randonnées entre amis — React 
 - **Firebase Auth Google** — connexion Google obligatoire (toutes les entrées)
 - **Gemini API** — IA activités via Netlify Function proxy (fallback chain multi-modèles)
 - **Open-Meteo** — météo automatique par GPS (prévisions horaires, min/max, humidité, lever/coucher)
+- **Unsplash** — photos des destinations via Netlify Function (`/api/unsplash`), réponses gardées 24 h par Netlify
 - **Nominatim** — géocodage adresse → lat/lon
 - **QR Code** — générateur SVG pur JavaScript (aucune dépendance externe)
 
 ## URLs
-- Site : https://sejours-vacances.netlify.app
+- Site : https://sejours-vacances.netlify.app (adresse visée après renommage : https://quai9.netlify.app, si elle est libre)
 - Code : https://github.dev/AharoneAferyat/sejours-vacances
 
 ## Firebase
 - Project ID : `sejours-vacances`
 - Auth : Google Sign-In activé
-- Domaine autorisé : `sejours-vacances.netlify.app`
+- L'identifiant du projet garde l'ancien nom : ne pas le changer, les données y sont rattachées
+- Domaine autorisé : `sejours-vacances.netlify.app` (ajouter la nouvelle adresse dans Authentication → Settings → Authorized domains AVANT de renommer le site Netlify)
 
 ## Variables d'environnement Netlify
 - `GEMINI_API_KEY` — clé principale Gemini
 - `GEMINI_API_KEY_2` — clé secondaire Gemini
+- `UNSPLASH_ACCESS_KEY` — clé Unsplash (photos des destinations)
 - `NODE_VERSION` — 18
 
 ## Admin
@@ -78,6 +83,17 @@ service cloud.firestore {
 
 ## Fonctionnalités
 
+### Page d'accueil publique
+- Visible par tout visiteur non connecté (`src/components/Landing.jsx`, styles dans `src/landing.css`)
+- Ciel et collines selon l'heure et la saison, billet avec une autre destination et une autre photo à chaque visite
+- Grande section sur l'IA, puis planning, budget, valise et sac, étapes
+- Bouton « J'ai un code » : codes de séjour (SHR-…) et codes d'accès (INV-…)
+
+### Photos différentes à chaque visite
+- `src/utils/photos.js` garde jusqu'à 20 photos par destination dans le navigateur (renouvelées chaque semaine) et en choisit une autre à chaque ouverture
+- Même photo dans le bandeau et sur le tableau de bord pendant la visite ; en multi-destination, chaque étape a la sienne
+- Si Unsplash ne répond pas : dernière photo enregistrée du séjour, puis photo de secours
+
 ### Authentification
 - **Google obligatoire** — seule porte d'entrée, que ce soit par connexion directe, lien d'invitation, code, ou QR code
 - Auto-link rétroactif : quand un utilisateur se connecte avec Google, son UID est automatiquement rattaché à ses profils voyageur existants (par correspondance email)
@@ -93,7 +109,7 @@ service cloud.firestore {
 
 ### Invitation
 - Lien de partage avec code unique + QR code SVG pur
-- Code d'invitation depuis l'écran de connexion (→ vérification → Google login)
+- Code d'invitation depuis la page d'accueil (→ vérification → Google login)
 - Inviter depuis le tableau de bord ou la page Infos
 - Liens avec max utilisations, expiration, compteur
 
@@ -218,9 +234,23 @@ await seedDatabase()
 - **Bottom sheet** modales sur mobile
 - **Responsive** : budget, météo, dashboard, valise, sac adaptés mobile
 
+### Session 6 — Décembre 2026 (v2)
+- **Nouveau nom : Quai 9**, logo (`src/components/Logo.jsx`) et icône
+- **Page d'accueil publique** à la place de l'écran de connexion, avec l'IA mise en avant
+- **Photo différente à chaque visite** (avant : figée à la première ouverture)
+- **Corrigé** : un nouvel utilisateur sans accès donné par l'admin était déconnecté en revenant sur l'onglet
+- **Corrigé** : les textes et liens des activités ne peuvent plus exécuter de code dans la page
+- **Corrigé** : après un code saisi sur l'accueil, l'écran pour rejoindre le séjour ne s'affichait pas
+
 ---
 
 ## Backlog
+
+### Avant de faire connaître le site
+- [ ] Un document par séjour, partagé entre ses voyageurs (avec les règles Firestore actuelles, un invité ne peut pas écrire dans le séjour de l'organisateur ni le voir dans son compte)
+- [ ] Fermer la lecture publique de `users` dans les règles Firestore
+- [ ] Limiter l'usage de l'IA et d'Unsplash par personne
+- [ ] Mentions légales, confidentialité, suppression de compte
 
 ### À tester sur le terrain
 - [ ] Multi-destination : flow complet création → gestion → switch étapes

@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
+import { safeUrl } from '../utils/safe'
 import QRCode from './QRCode'
+import { useVisitPhotos, visitPhoto } from '../utils/photos'
 
 
 
@@ -92,7 +94,7 @@ function ActivityModal({ act, dayLabel, onClose, onValidate, onSkip, onGoTo }) {
         {(act.links || []).length > 0 && (
           <div style={{ display: 'flex', gap: '.35rem', flexWrap: 'wrap', marginBottom: '.65rem' }}>
             {act.links.map((l, i) => (
-              <a key={i} href={l.url} target="_blank" rel="noreferrer" style={{ fontSize: '.78rem', padding: '4px 12px', borderRadius: 8, background: 'var(--blue-light)', color: 'var(--blue)', textDecoration: 'none', fontWeight: 500 }}>
+              <a key={i} href={safeUrl(l.url)} target="_blank" rel="noreferrer" style={{ fontSize: '.78rem', padding: '4px 12px', borderRadius: 8, background: 'var(--blue-light)', color: 'var(--blue)', textDecoration: 'none', fontWeight: 500 }}>
                 {l.label} ↗
               </a>
             ))}
@@ -137,6 +139,9 @@ function getFallbackPhoto(name='',dest='') {
   return PHOTOS.default
 }
 
+// Même photo que le bandeau du haut : une différente à chaque visite
+const photoDest = t => t?.destination || t?.name || ''
+const tripPhotoUrl = t => visitPhoto(photoDest(t))?.url || t?.headerPhoto || getFallbackPhoto(t?.name, t?.destination)
 
 const EXPIRE_OPTS = [
   { label: 'Jamais', value: null },
@@ -299,6 +304,7 @@ function SouvenirPhotos({ trip, onUpdateTrip }) {
 }
 
 export default function Dashboard({ trips, onSelectTrip, onCreateTrip, userName, activeTrip, tomorrowWeather, onUpdateDay, onUpdateTrip, onScrollToDay, setTab, uid }) {
+  useVisitPhotos(trips.filter(t => !t.archived).map(photoDest))
   const [time, setTime] = useState('')
   const [countdown, setCountdown] = useState(null)
   const [showInvite, setShowInvite] = useState(false)
@@ -329,7 +335,7 @@ export default function Dashboard({ trips, onSelectTrip, onCreateTrip, userName,
   const totalActs = trip?.days?.reduce((s,d) => s + (d.activities?.filter(a=>!a.skipped).length||0), 0) || 0
   const totalPrice = trip?.days?.reduce((s,d) => s + d.activities.filter(a=>!a.skipped).reduce((a,act) => a + (parseFloat(act.price)||0), 0), 0) || 0
   const voyageurs = trip?.voyageurs || []
-  const photo = trip?.headerPhoto || getFallbackPhoto(trip?.name, trip?.destination)
+  const photo = tripPhotoUrl(trip)
 
   // Budget
   const expenses = trip?.expenses || []
@@ -364,7 +370,7 @@ export default function Dashboard({ trips, onSelectTrip, onCreateTrip, userName,
       {/* ── HERO CARD — prochain séjour (toujours le plus proche par date) ── */}
       {(nextTrip || trips[0]) && (() => {
         const hero = nextTrip || trips[0]
-        const heroPhoto = hero.headerPhoto || getFallbackPhoto(hero.name, hero.destination)
+        const heroPhoto = tripPhotoUrl(hero)
         const heroVoy = hero.voyageurs || []
         return (
           <div style={{
@@ -634,7 +640,7 @@ export default function Dashboard({ trips, onSelectTrip, onCreateTrip, userName,
             {trips.filter(t => !t.archived).map(t => {
               const status = getTripStatus(t)
               const isActive = t.id === trip?.id
-              const tripPhoto = t.headerPhoto || getFallbackPhoto(t.name, t.destination)
+              const tripPhoto = tripPhotoUrl(t)
               return (
                 <div key={t.id} onClick={() => onSelectTrip(t.id)} style={{
                   flexShrink: 0, width: 200, borderRadius: 14, overflow: 'hidden',
@@ -692,7 +698,7 @@ export default function Dashboard({ trips, onSelectTrip, onCreateTrip, userName,
                   border: '1px solid var(--border)', background: 'var(--card)', opacity: .7,
                   cursor: 'pointer', boxShadow: 'var(--shadow-sm)',
                 }} onClick={() => onSelectTrip(t.id)}>
-                  <div style={{ height: 60, backgroundImage: `url(${t.headerPhoto || getFallbackPhoto(t.name, t.destination)})`, backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative', filter: 'grayscale(.4)' }}>
+                  <div style={{ height: 60, backgroundImage: `url(${tripPhotoUrl(t)})`, backgroundSize: 'cover', backgroundPosition: 'center', position: 'relative', filter: 'grayscale(.4)' }}>
                     <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(transparent 30%, rgba(0,0,0,.35))' }} />
                     <span style={{ position: 'absolute', bottom: 4, right: 6, fontSize: '.55rem', fontWeight: 600, padding: '1px 5px', borderRadius: 6, background: 'rgba(0,0,0,.5)', color: '#fff' }}>📦 Archivé</span>
                   </div>
