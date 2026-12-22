@@ -1,10 +1,13 @@
 // Appels à Gemini, communs à la recherche d'activités et à la création d'un séjour depuis une page.
 // Google arrête ses modèles régulièrement : liste à jour sur https://ai.google.dev/gemini-api/docs/deprecations
+// Vérifié le 22/12/2026. Si un modèle est arrêté, saturé ou épuisé pour la journée, on passe au suivant.
+const PRECIS = { model: 'gemini-helium', reflexion: 'low' }
 const RAPIDE = { model: 'gemini-3.5-flash-lite' }
-const PRECIS = { model: 'gemini-3.8-flash', reflexion: 'low' }
-const SECOURS = { model: 'gemini-3.6-flash', reflexion: 'low' }
-export const POUR_CHERCHER = [RAPIDE, PRECIS, SECOURS]
-export const POUR_LIRE = [PRECIS, RAPIDE, SECOURS]
+const SECOURS = { model: 'gemini-3.8-flash', reflexion: 'low' }
+// Nom que Google fait pointer lui-même vers son dernier modèle Flash
+const DERNIER = { model: 'gemini-flash-latest' }
+export const POUR_CHERCHER = [PRECIS, RAPIDE, SECOURS, DERNIER]
+export const POUR_LIRE = [PRECIS, SECOURS, RAPIDE, DERNIER]
 
 export const geminiKeys = () => [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2, process.env.GEMINI_API_KEY_3].filter(Boolean)
 

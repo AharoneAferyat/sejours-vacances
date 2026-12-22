@@ -286,6 +286,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **Aide** (`FAQ.jsx`) : vidéo, « L'essentiel » en six arrêts, puis les questions par thème avec une recherche.
 - **Vidéo de présentation** (`Film.jsx`, `public/quai9.mp4` en largeur, `public/quai9-telephone.mp4` en hauteur) : 51 secondes, sans voix, dessins du site et musique composée pour lui. Chargée seulement si on la lance. À refaire quand une grande fonction change.
 - Règles Firebase inchangées depuis la v4.
+- **v5.1** : IA passée à Gemini Helium (sorti le 18/12/2026, gratuit), avec trois modèles de secours.
 
 ---
 
