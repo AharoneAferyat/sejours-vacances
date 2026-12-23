@@ -206,6 +206,9 @@ export default function App() {
     const e = la.find(d => d.startDate <= auj && d.endDate >= auj) || la.find(d => d.name === trip.destination) || la[0]
     setActiveDestIdx(Math.max(0, l.indexOf(e)))
   }, [trip?.id])
+  // Plus de séjour ouvert (archivé, supprimé) : retour à l'accueil
+  useEffect(() => { if (!trip && gareDe(tab) >= 0) setTab('dashboard') }, [!trip, tab])
+  useEffect(() => { if (!trip) window.scrollTo(0, 0) }, [!trip])
   // Chaque écran s'ouvre en haut : on voit le train arriver
   useEffect(() => { window.scrollTo(0, 0); if (tab !== 'ai') setDemandeIA('') }, [tab])
 
@@ -429,7 +432,7 @@ export default function App() {
           {tab === 'faq' && <FAQ />}
 
           {/* TABLEAU DE BORD / ACCUEIL */}
-          {tab === 'dashboard' && trips.length === 0 && <EmptyState onImport={() => setImportLien('')} onCreateTrip={m => { setModele(m); setShowTripForm(true) }} />}
+          {tab === 'dashboard' && !trip && <EmptyState archives={trips.filter(t => t.archived)} onOuvrir={selectTrip} onImport={() => setImportLien('')} onCreateTrip={m => { setModele(m); setShowTripForm(true) }} />}
           {tab === 'dashboard' && trip && (
             <Dashboard
               key={trip.id} trip={normalizedTrip} uid={store.uid} monId={monId} sac={trip.voyageurData?.[monId]?.sac || []}

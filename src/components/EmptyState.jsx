@@ -1,11 +1,11 @@
 import { MODELES } from '../data/modeles'
 
-// Premier passage : aucun séjour pour le moment
-export default function EmptyState({ onCreateTrip, onImport }) {
+// Aucun séjour à montrer : premier passage, ou tout est archivé
+export default function EmptyState({ archives = [], onOuvrir, onCreateTrip, onImport }) {
   return (
     <section className="q9-bleu q9-vide-accueil">
       <div className="q9-in">
-      <h2>Crée ton premier séjour</h2>
+      <h2>{archives.length ? 'Prépare le prochain séjour' : 'Crée ton premier séjour'}</h2>
       <p>Pars d'un modèle : la valise et le sac sont déjà remplis avec l'essentiel. Ou commence de zéro.</p>
       <div className="q9-modeles">
         {MODELES.map(m => <button key={m.id} className={`q9-bloc m-${m.id}`} onClick={() => onCreateTrip(m)}><span><strong>{m.titre}</strong>{m.desc}</span><u>Partir de ce modèle</u></button>)}
@@ -15,6 +15,12 @@ export default function EmptyState({ onCreateTrip, onImport }) {
         <button className="q9-btn q9-jaune" onClick={onImport}>Donner une page à l'IA</button>
         <button className="q9-btn" onClick={() => onCreateTrip(null)}>Commencer de zéro</button>
       </div>
+      {archives.length > 0 && (
+        <div className="q9-archives">
+          <h3>Tes séjours archivés</h3>
+          <div className="q9-actions">{archives.map(t => <button key={t.id} className="q9-btn q9-vide" onClick={() => onOuvrir(t.id)}>{t.name}{t.startDate && `, ${t.startDate.slice(0, 4)}`}</button>)}</div>
+        </div>
+      )}
       </div>
     </section>
   )

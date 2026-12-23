@@ -1,5 +1,5 @@
 import Icon from './Icon'
-import { avertir, demander } from '../utils/dire'
+import { annulable, avertir, demander } from '../utils/dire'
 import { useEffect, useState } from 'react'
 import { getTodayStr } from '../utils'
 import { safeUrl } from '../utils/safe'
@@ -243,7 +243,7 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
               <div className="q9-actions">
                 <button className="q9-btn" onClick={() => setVoirPhotos(v => !v)}>{voirPhotos ? 'Masquer les photos' : `Voir les photos (${photos.length})`}</button>
                 {!trip.closed && <button className="q9-btn" onClick={async () => await demander('Clore ce séjour ? Il ne sera plus modifiable.') && onUpdateTrip(trip.id, { closed: true })}>Clore le séjour</button>}
-                {!trip.archived && <button className="q9-btn" onClick={async () => await demander('Archiver ce séjour ? Tu le retrouveras dans « Gérer », en haut.') && onUpdateTrip(trip.id, { archived: true })}>Archiver</button>}
+                {!trip.archived && <button className="q9-btn" onClick={async () => await demander('Archiver ce séjour ? Tu le retrouveras dans « Gérer », en haut.') && annulable('Séjour archivé', () => onUpdateTrip(trip.id, { archived: true }))}>Archiver</button>}
               </div>
             </div>
             {voirPhotos ? <SouvenirPhotos trip={trip} uid={uid} all={photos} /> : <p>{trip.closed ? 'Ce séjour est clos.' : 'Chacun peut ajouter ses photos, jour par jour.'}</p>}

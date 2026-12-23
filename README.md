@@ -310,6 +310,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
   - **Dupliquer** (`Dupliquer.jsx`, `utils/copie.js`) dans « Gérer ».
   - **Annuler une suppression** : `annulable(message, action)` dans `utils/dire.js`. À utiliser pour toute suppression.
   - **Dépenses lues par l'IA** : `depenses` dans la réponse (création et ajout), relues ligne par ligne (`Depense` dans `Relecture.jsx`), pour soi (`voyageurData[vid].depenses`) ou pour le groupe (`expenses`). Le total payé seulement, jamais le détail ni les bons d'achat. Les doublons sont repérés par le site (`depensesALire`), donc un document peut être redonné sans risque.
+  - **Séjour affiché** (v6.1) : `aOuvrir` et `garde` dans `useStore.js`. Le site n'ouvre jamais seul un séjour archivé ; s'il ne reste que des archives, on voit l'accueil (`EmptyState`) avec leur liste. Le décor n'est plus coupé sur les grands écrans.
   - **IA** : les modèles précis (20 demandes par jour chacun) servent à lire les pages et les billets, les légers (500 par jour) à chercher des activités.
 - **v5.4, IA** : la relecture (`Relecture.jsx`) permet de modifier, séparer, déplacer, ajouter ou supprimer un moment, et d'enlever une affaire ou une info. « Séparer » existe aussi dans le planning (`utils/separe.js`). Titres de séjour concis (« Ski - Val d'Isère »), une activité par séance.
 

@@ -10,6 +10,12 @@ import {
 
 const ADMIN_UIDS = ['lecSvR1xE5Ni17pngVfODqJ0XBs1']
 const DEFAULT_VOYAGEUR_NAME = 'Moi'
+// Le séjour à ouvrir tout seul : en cours ou à venir, puis sans date, puis le dernier passé. Jamais un séjour archivé.
+const aOuvrir = trips => {
+  const l = trips.filter(t => !t.archived).sort((a, b) => (a.startDate || '9999').localeCompare(b.startDate || '9999'))
+  return (l.find(t => (t.endDate || '') >= getTodayStr()) || l.find(t => !t.endDate) || l.at(-1))?.id || null
+}
+
 const EMPTY = { trips: [], activeTripId: null, notes: [] }
 
 function makeVoyageurData() {
@@ -134,10 +140,13 @@ export function useStore() {
     const apres = current.current.trips
     const touches = avant.filter(t => { const n = apres.find(x => x.id === t.id); return n && n !== t && !same(tripContent(n), tripContent(t)) })
     if (!touches.length) return null
-    return () => update(s => ({ ...s, trips: s.trips.map(t => {
-      const a = touches.find(x => x.id === t.id)
-      return a ? { ...t, ...merge3(tripContent(apres.find(x => x.id === t.id)), tripContent(a), tripContent(t)) } : t
-    }) }))
+    return () => update(s => {
+      const trips = s.trips.map(t => {
+        const a = touches.find(x => x.id === t.id)
+        return a ? { ...t, ...merge3(tripContent(apres.find(x => x.id === t.id)), tripContent(a), tripContent(t)) } : t
+      })
+      return { ...s, trips, activeTripId: garde(trips, s.activeTripId) }
+    })
   }), [update])
 
   // Ne pas perdre la dernière modification en quittant la page
@@ -148,11 +157,16 @@ export function useStore() {
     return () => { document.removeEventListener('visibilitychange', leaving); window.removeEventListener('online', save) }
   }, [save])
 
+  // Un séjour archivé ne reste affiché que si on vient de l'ouvrir soi-même
+  const rouvert = useRef(null)
+  const garde = (trips, id) => (trips.some(t => t.id === id && (!t.archived || rouvert.current === id)) ? id : aOuvrir(trips))
+
   // ─── CHARGEMENT ───────────────────────────────────────────────────────────
   useEffect(() => {
     if (!uid) return
     let stop = () => {}, cancelled = false
     received.current = new Map()
+    rouvert.current = null
     apply(EMPTY)
     setDataLoaded(false)
     setLoadError(false)
@@ -188,7 +202,7 @@ export function useStore() {
         const notSentYet = s.trips.filter(t => !received.current.has(t.id) && !docs.some(d => d.id === t.id))
         received.current = new Map(docs.map(d => [d.id, fixTrip(d)]))
         const trips = [...incoming, ...notSentYet].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''))
-        apply({ ...s, trips, activeTripId: trips.some(t => t.id === s.activeTripId) ? s.activeTripId : (trips.find(t => !t.archived && (t.endDate || '') >= getTodayStr()) || trips.at(-1))?.id || null })
+        apply({ ...s, trips, activeTripId: garde(trips, s.activeTripId) })
         setDataLoaded(true)
       }, e => { console.warn('Séjours :', e.code); setLoadError(e.code || 'inconnue') })
     }
@@ -231,7 +245,11 @@ export function useStore() {
   }, [update, uid, user])
 
   const updateTrip = useCallback((tripId, changes) => {
-    update(s => ({ ...s, trips: s.trips.map(t => t.id === tripId ? { ...t, ...(typeof changes === 'function' ? changes(t) : changes) } : t) }))
+    if (changes.archived) rouvert.current = null // archiver un séjour le referme
+    update(s => {
+      const trips = s.trips.map(t => t.id === tripId ? { ...t, ...(typeof changes === 'function' ? changes(t) : changes) } : t)
+      return { ...s, trips, activeTripId: garde(trips, s.activeTripId) }
+    })
   }, [update])
 
   // L'organisateur supprime le séjour ; un invité le quitte seulement
@@ -242,10 +260,11 @@ export function useStore() {
     } catch (e) { console.warn('Suppression :', e.code); return avertir("Le séjour n'a pas pu être supprimé. Vérifie ta connexion et réessaie.") }
     received.current.delete(tripId)
     const remaining = current.current.trips.filter(t => t.id !== tripId)
-    apply({ ...current.current, trips: remaining, activeTripId: remaining[0]?.id || null })
+    apply({ ...current.current, trips: remaining, activeTripId: garde(remaining, current.current.activeTripId) })
   }, [uid, apply])
 
   const setActiveTrip = useCallback((tripId) => {
+    rouvert.current = tripId
     apply({ ...current.current, activeTripId: tripId })
   }, [apply])
 
