@@ -22,42 +22,6 @@ async function callGemini(prompt) {
   return r.data // tableau déjà lu par le serveur
 }
 
-function parseJSON(text) {
-  // Nettoie backticks markdown
-  let s = text.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim()
-  // Trouve le début du JSON ([ ou {)
-  const arrStart = s.indexOf('[')
-  const objStart = s.indexOf('{')
-  let start = -1
-  if (arrStart === -1) start = objStart
-  else if (objStart === -1) start = arrStart
-  else start = Math.min(arrStart, objStart)
-  if (start === -1) throw new Error('Réponse invalide — aucun JSON trouvé')
-  s = s.slice(start)
-  // Trouve la fin du JSON en comptant les brackets
-  const openChar = s[0]
-  let depth = 0, end = -1, inStr = false, escape = false
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i]
-    if (escape) { escape = false; continue }
-    if (c === '\\') { escape = true; continue }
-    if (c === '"') { inStr = !inStr; continue }
-    if (inStr) continue
-    if (c === '[' || c === '{') depth++
-    else if (c === ']' || c === '}') { depth--; if (depth === 0) { end = i; break } }
-  }
-  if (end !== -1) s = s.slice(0, end + 1)
-  // Fixe virgules trailing
-  s = s.replace(/,\s*([}\]])/g, '$1')
-  try {
-    const result = JSON.parse(s)
-    return Array.isArray(result) ? result : [result]
-  } catch(e) {
-    console.error('[parseJSON] échec:', e.message, 'texte:', s.slice(0, 200))
-    throw new Error('Réponse invalide')
-  }
-}
-
 // ── Carte activité (mode recherche libre) ────────────────────────────────────
 
 function ActivityCard({ act, days, targetDayId, selectedDayId, onSelectDay, onAdd }) {
@@ -191,7 +155,7 @@ function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, s
         {isRefused && (
           <button className="btn" style={{ fontSize: '.8rem', marginTop: '.2rem' }}
             onClick={() => onAccept(act)}>
-            ↩ Rétablir
+            Finalement, ajouter
           </button>
         )}
       </div>
@@ -201,7 +165,7 @@ function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, s
 
 // ── Composant principal ───────────────────────────────────────────────────────
 
-export default function AIRandoSearch({ trip, destination, days, targetDayId, onSelectActivity, onClose, demande = '', inline = false }) {
+export default function AIRandoSearch({ trip, destination, days, targetDayId, onSelectActivity, onRetire, onClose, demande = '', inline = false }) {
   const [mode, setMode] = useState('search') // 'search' | 'planning'
 
   // Mode recherche libre
@@ -272,7 +236,7 @@ RÈGLES IMPORTANTES:
 
   const buildTripContext = () => {
     const voyageurs = trip?.voyageurs?.length || 1
-    const budget = trip?.budget ? `budget total ${trip.budget}€` : 'budget non précisé'
+    const budget = trip?.monBudget ? `budget ${trip.monBudget} € par personne` : 'budget non précisé'
     const dateRange = days?.length ? `du ${formatDate(days[0]?.date)} au ${formatDate(days[days.length-1]?.date)}` : ''
     const accom = ''
     const existingActs = days?.flatMap(d => d.activities?.map(a => a.title) || []).join(', ') || 'aucune'
@@ -361,12 +325,16 @@ Réponds UNIQUEMENT avec un objet JSON:
     }
   }
 
-  const acceptDay = (dayId, act) => {
+  const poses = useRef({}) // { jour: activité ajoutée }, pour que « Annuler » l'enlève du planning
+  const acceptDay = async (dayId, act) => {
+    const id = await onSelectActivity({ ...act, notes: [], done: false }, dayId)
+    if (!id) return
+    poses.current[dayId] = id
     setPlanStatus(prev => ({ ...prev, [dayId]: 'accepted' }))
-    onSelectActivity({ ...act, id: undefined, notes: [], done: false }, dayId)
   }
 
   const refuseDay = (dayId) => {
+    if (poses.current[dayId]) { onRetire?.(dayId, poses.current[dayId]); delete poses.current[dayId] }
     setPlanStatus(prev => {
       const next = { ...prev }
       delete next[dayId]
@@ -424,7 +392,7 @@ Réponds UNIQUEMENT avec un objet JSON:
                 {results.map((act, i) => (
                   <ActivityCard key={i} act={act} days={days} targetDayId={targetDayId}
                     selectedDayId={selectedDayId} onSelectDay={setSelectedDayId}
-                    onAdd={(a, dayId) => { onSelectActivity({ ...a, id: undefined, notes: [], done: false }, dayId); onClose() }}
+                    onAdd={async (a, dayId) => { if (await onSelectActivity({ ...a, notes: [], done: false }, dayId)) onClose() }}
                   />
                 ))}
               </div>
@@ -442,14 +410,14 @@ Réponds UNIQUEMENT avec un objet JSON:
                 <strong>{trip?.name}</strong> · {destination}
                 {days?.length > 0 && ` · ${formatDate(days[0]?.date)} → ${formatDate(days[days.length-1]?.date)}`}
                 {trip?.voyageurs?.length > 0 && ` · ${trip.voyageurs.length} voyageur${trip.voyageurs.length > 1 ? 's' : ''}`}
-                {trip?.budget && ` · Budget ${trip.budget}€`}
+                {trip?.monBudget > 0 && ` · Budget ${trip.monBudget} €`}
               </div>
             </div>
 
             {!planDays && !planLoading && (
               <>
                 <p style={{ fontSize: '.82rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-                  Gemini va générer un programme complet pour ton séjour, une activité par jour, adaptée à ton groupe et à la destination.
+                  L'IA propose une activité par jour. Tu ajoutes celles qui te plaisent, et tu passes les autres.
                 </p>
                 <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', fontSize: '.88rem', padding: '10px' }}
                   onClick={generatePlanning}>

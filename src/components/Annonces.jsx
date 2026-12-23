@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { branche } from '../utils/dire'
 
-const VERBES = ['Supprimer', 'Quitter', 'Retirer', 'Refuser', 'Clore', 'Archiver', 'Ajouter']
+const VERBES = ['Supprimer', 'Quitter', 'Retirer', 'Refuser', 'Clore', 'Archiver', 'Ajouter', 'Allonger', 'Vider', 'Enregistrer', 'Effacer', 'Confier']
 
 function Question({ q, fin }) {
   const non = useRef(null)
@@ -21,7 +21,7 @@ function Question({ q, fin }) {
       <div className="q9-question" role="alertdialog" aria-modal="true" aria-label={titre} onKeyDown={tab}>
         <h2>{titre}</h2>
         {suite && <p>{suite}</p>}
-        <div><button ref={non} className="q9-btn" onClick={() => fin(false)}>{verbe === 'Oui' ? 'Non' : 'Annuler'}</button><button className={`q9-btn ${/Supprimer|Quitter|Retirer/.test(verbe) ? 'danger' : 'q9-jaune'}`} onClick={() => fin(true)}>{verbe}</button></div>
+        <div><button ref={non} className="q9-btn" onClick={() => fin(false)}>{verbe === 'Oui' ? 'Non' : 'Annuler'}</button><button className={`q9-btn ${/Supprimer|Quitter|Retirer|Effacer/.test(verbe) ? 'danger' : 'q9-jaune'}`} onClick={() => fin(true)}>{verbe}</button></div>
       </div>
     </div>
   )

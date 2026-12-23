@@ -7,6 +7,7 @@ import './landing.css'
 import './theme.css'
 import './appli.css'
 import './champs.css'
+import './idees/idees.css'
 import { installe } from './utils/horsLigne'
 
 installe()

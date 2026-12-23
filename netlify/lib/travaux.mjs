@@ -1,6 +1,7 @@
 import { getStore } from '@netlify/blobs'
 import { json } from './limits.mjs'
 import { askGemini, cause, POUR_CHERCHER, POUR_LIRE } from './gemini.mjs'
+import { lisPage } from './page.mjs'
 import { promptAjout, promptSejour, trierAjout, trierSejour } from './sejour.mjs'
 
 // L'IA peut mettre plus longtemps que ce que Netlify accepte pour une réponse directe (erreur 504).
@@ -33,17 +34,29 @@ export async function reponse({ type, prompt, source, fichiers = [], debut, sejo
     const { data, errors } = await askGemini({ models: POUR_CHERCHER, prompt, maxTokens: 8000, ...temps })
     return data ? { ok: true, data } : { error: cause(errors), attempts: errors }
   }
-  const { data, errors } = await askGemini({
-    models: POUR_LIRE, prompt: sejour ? promptAjout({ ...source, sejour }) : promptSejour({ ...source, debut }),
-    fichiers, lirePage: source.liens.length > 0, maxTokens: 16000, ...temps,
+  const demande = (s, limites) => askGemini({
+    models: POUR_LIRE, prompt: sejour ? promptAjout({ ...s, sejour }) : promptSejour({ ...s, debut }),
+    fichiers, lirePage: s.liens.length > 0, maxTokens: 16000, ...temps, ...limites,
   })
+  let { data, errors } = await demande(source, temps?.limite && source.liens.length ? { limite: Math.min(temps.limite, 110000) } : {})
+  let pagesFermees = []
+  // Google n'a pas pu ouvrir la page : on lit son texte nous-mêmes, sinon on garde les documents et le texte donnés
+  if (!data && cause(errors) === 'PAGE') {
+    const pages = await Promise.all(source.liens.map(async l => ({ l, t: await lisPage(l) })))
+    pagesFermees = pages.filter(p => !p.t).map(p => p.l)
+    const texte = [source.texte, ...pages.filter(p => p.t).map(p => `Page ${p.l}\n${p.t}`)].filter(Boolean).join('\n\n').slice(0, 60000)
+    if (!texte && !fichiers.length) return { error: 'PAGE', attempts: errors }
+    const deux = await demande({ ...source, liens: [], texte }, temps?.limite ? { limite: Math.min(temps.limite, 80000) } : {})
+    data = deux.data; errors = deux.errors
+  }
   if (!data) return { error: cause(errors), attempts: errors }
+  const fini = r => ({ ok: true, ...r, ...(pagesFermees.length && { pagesFermees }) })
   if (sejour) {
     const ajout = trierAjout(data[0], sejour.activites.length)
-    return ajout ? { ok: true, ajout } : { error: 'RIEN' }
+    return ajout ? fini({ ajout }) : { error: 'RIEN' }
   }
   const lu = trierSejour(data[0])
-  return lu ? { ok: true, sejour: lu } : { error: 'PAS_UN_SEJOUR' }
+  return lu ? fini({ sejour: lu }) : { error: 'PAS_UN_SEJOUR' }
 }
 
 // Traite une demande une seule fois, même si Netlify relance la fonction

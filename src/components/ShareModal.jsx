@@ -3,6 +3,9 @@ import { MESSAGES, PLATFORMS, calendarFile } from '../utils/messages'
 import { tripDates } from '../utils/presence'
 import { ticketImage } from '../utils/ticketImage'
 import { generateShareCode, getShareLinks } from '../firebase'
+import { OPTIONS } from '../options'
+import Discord from '../idees/Discord'
+import Imprimer from '../idees/Imprimer'
 
 const MONTH = 30 * 86400000
 const usable = l => !l.days && (!l.expiresAt || l.expiresAt > Date.now()) && (!l.maxUses || l.usedCount < l.maxUses)
@@ -17,7 +20,7 @@ function download(blob, name) {
 }
 
 // Partager le séjour : un message tout prêt à relire, l'image du billet, ou l'agenda
-export default function ShareModal({ trip: raw, uid, onClose }) {
+export default function ShareModal({ trip: raw, uid, onDiscord, onClose }) {
   // Avec plusieurs étapes, le séjour va du premier au dernier jour de toutes les étapes
   const dates = tripDates(raw)
   const trip = { ...raw, startDate: dates[0] || raw.startDate, endDate: dates.at(-1) || raw.endDate }
@@ -28,6 +31,7 @@ export default function ShareModal({ trip: raw, uid, onClose }) {
   const [link, setLink] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [feuille, setFeuille] = useState(false)
   const isOwner = trip.ownerUid === uid
   const { contenu } = messages.find(m => m.id === id)
   const platform = PLATFORMS.find(p => p.id === to)
@@ -93,11 +97,14 @@ export default function ShareModal({ trip: raw, uid, onClose }) {
           {to === 'autre' && navigator.share && <button className="btn btn-primary" onClick={() => share({ text })}>Choisir une appli</button>}
           <button className={to === 'discord' ? 'btn btn-primary' : 'btn'} onClick={copy}>{to === 'discord' ? 'Copier pour Discord' : 'Copier'}</button>
         </div>
+        {OPTIONS.discord && to === 'discord' && <Discord trip={trip} texte={text} onChange={onDiscord} />}
         <div className="q9-envois">
+          {OPTIONS.imprimer && dates.length > 0 && <button className="btn" onClick={() => setFeuille(true)}>Imprimer ou PDF</button>}
           <button className="btn" disabled={busy} onClick={sendImage}>Image du billet</button>
           {trip.startDate && trip.endDate && <button className="btn" onClick={addToCalendar}>Ajouter à mon agenda</button>}
         </div>
         <p role="status">{note}</p>
+        {feuille && <Imprimer trip={trip} moi={trip.voyageurs?.find(v => v.uid && v.uid === uid)} onClose={() => setFeuille(false)} />}
         <div className="modal-actions"><button className="btn" onClick={onClose}>Fermer</button></div>
       </div>
     </div>

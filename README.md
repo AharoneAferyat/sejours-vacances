@@ -54,8 +54,10 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 
 ## Droits
 - Si l'organisateur supprime son compte, le séjour partagé reste et le premier arrivé devient organisateur
-- Organisateur : tout, y compris inviter, retirer quelqu'un et supprimer le séjour
-- Invité : modifie planning, budget et listes ; peut quitter le séjour
+- Organisateur : tout, y compris inviter, retirer un compte, clore, rouvrir et supprimer le séjour
+- Invité : modifie planning, budget et listes, retire un voyageur sans compte ; peut quitter le séjour
+- Séjour clos : plus rien ne change, sauf les comptes et les photos. Tout passe par `modifie` et `modifieComptes` dans `App.jsx`
+- Idée `droits` : `trip.droits === 'lecture'` réserve le programme à l'organisateur (contrôlé par le site, pas par les règles Firebase)
 
 ## Limites
 - IA : compte obligatoire, 30 demandes par personne et par jour (`DAILY_LIMIT` dans `netlify/lib/limits.mjs`), comptées dans Netlify Blobs
@@ -104,7 +106,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - `ImportSejour.jsx` et `utils/importSejour.js` côté site ; `netlify/functions/import.mjs` et `netlify/lib/sejour.mjs` côté serveur (consignes données à l'IA et tri de sa réponse)
 - Compléter un séjour existant : « Ajouter un billet, une info » (Séjour, Planning, Infos). PDF, captures, texte ou lien ; l'IA reçoit le programme actuel pour ne pas répéter, peut mettre à jour une activité, et le site range tout au bon jour (`ajouteAuSejour`)
 - 6 fichiers et 4,2 Mo à la fois. Les fichiers ne sont pas conservés
-- La page est ouverte par Google (outil `url_context`), jamais par notre serveur. Si elle n'a pas été lue, la réponse est refusée
+- La page est ouverte par Google (outil `url_context`). S'il n'y arrive pas, `netlify/lib/page.mjs` lit son texte (sites publics seulement, adresses internes refusées). Si rien n'a été lu, la réponse est refusée ; si d'autres documents sont joints, ils sont utilisés et la personne est prévenue
 - Site installé sur Android : « Partager » une page vers Quai 9 ouvre directement cet écran (`share_target` du manifeste)
 
 ### Modèles Gemini
@@ -176,27 +178,23 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Pendant : programme du jour. Après : souvenirs et photos
 
 ### Clore / Archiver
-- **Clore** : séjour officiellement terminé (badge 🔒), reste visible
-- **Archiver** : disparaît de la liste principale, section "Archives" en bas
-- **Auto-archive** après 6 mois
-- **Photos souvenirs** par journée (base64, max 2Mo)
+- **Clore** : par l'organisateur seulement, pour tout le monde, réouvrable
+- **Archiver** : personnel (`users/{uid}.archives`), les autres ne voient aucun changement
+- **Photos souvenirs** par journée (5 par jour, 10 Mo maximum chacune avant réduction)
 
-### Admin (mode immersif)
-- Quand tu gères un séjour, tu es **dedans** : haut de page et tous les arrêts = ceux du séjour géré
-- Bandeau violet "Mode admin" avec bouton quitter
-- Toutes les actions (planning, budget, valise, sac, voyageurs) écrivent dans les données Firebase du propriétaire
-- Liste utilisateurs : séjours créés + séjours rejoints + liaison UID ↔ voyageur
-- Voyageurs : badge "🔗 Compte lié" ou "Sans compte"
+### Admin
+- `AdminPanel.jsx` : comptes et séjours, recherche, séjours créés et rejoints
+- « Gérer » ouvre le séjour tel qu'il est, avec un bandeau pour quitter (`hooks/useAdmin.js`). Lecture en direct, modifications fusionnées, rien de privé affiché
+- « Nouveau séjour » et « Supprimer » agissent sur le séjour géré, jamais sur ceux de l'admin
 
 ### Voyageurs
-- Gestion par séjour
-- En multi-destination : voyageurs assignables par étape
-- Modal avec ajout, suppression, modification email
+- Ajout, jours de présence, invitation, retrait (`utils/voyageurs.js`)
+- Une personne retirée reste dans les comptes (`trip.anciens`) : ce qu'elle a payé compte toujours, sa part est gardée ou répartie
 
 ### FAQ
 - « Aide » dans le menu du compte
-- 7 sections en accordéon, questions/réponses en langage simple
-- Couvre : Général, Invitations, Planning, Budget, Valise/Sac, Météo, Après le séjour
+- 7 thèmes, un à la fois, avec recherche
+- Une question liée à une idée disparaît avec son interrupteur
 
 ## Déploiement
 1. Modifier les fichiers sur `github.dev/AharoneAferyat/sejours-vacances`
@@ -296,7 +294,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **Comparer et voter** (`Pistes.jsx`) : plusieurs liens collés, `trip.options` et `trip.votes` (par compte). L'organisateur choisit et donne la date, le séjour se remplit.
 - Corrections : codes météo de la neige, météo du séjour précédent qui restait affichée, bulle du train trop étroite sur téléphone.
 - **Accueil** : raconte un séjour du choix au souvenir, avec une section de questions courtes.
-- **Aide** (`FAQ.jsx`) : vidéo, « L'essentiel » en six arrêts, puis les questions par thème avec une recherche.
+- **Aide** (`FAQ.jsx`) : vidéo tout en haut, lancée toute seule avec le son (`Film.jsx`, dans `TripHeader.jsx`), « L'essentiel » en six arrêts, puis les questions, un thème à la fois, avec une recherche dans tous les thèmes.
 - **Vidéo de présentation** (`Film.jsx`, `public/quai9.mp4` en largeur, `public/quai9-telephone.mp4` en hauteur) : 51 secondes, sans voix, dessins du site et musique composée pour lui. Chargée seulement si on la lance. À refaire quand une grande fonction change.
 - Règles Firebase inchangées depuis la v4.
 - **v5.1** : IA passée à Gemini Helium (sorti le 18/12/2026, gratuit), avec trois modèles de secours.
@@ -320,14 +318,20 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
   - **QR codes** : `utils/codes.js` lit le PDF ou la photo sur l'appareil (`zxing-wasm`, `pdfjs-dist`, chargés seulement à ce moment), `MonBillet.jsx` les redessine. Les liens vers une appli sont écartés.
   - **Planning** : « Mon programme » ou « Tout le monde ».
   - **Correction** : une case décochée vite ou une suppression annulée tout de suite ne revient plus en arrière (`enVol` dans `useStore.js`).
+- **v7.1** : page Aide refaite, vidéo en haut de page lancée toute seule, un thème de questions à la fois. Plan B quand Google n'ouvre pas un lien (`page.mjs`).
 - **v5.4, IA** : la relecture (`Relecture.jsx`) permet de modifier, séparer, déplacer, ajouter ou supprimer un moment, et d'enlever une affaire ou une info. « Séparer » existe aussi dans le planning (`utils/separe.js`). Titres de séjour concis (« Ski - Val d'Isère »), une activité par séance.
+
+- **v7.2** : vérification complète. Activités déplacées hors des dates, jour supprimé qui revenait, étapes et téléphones effacés, « Ajouter au budget » par personne présente, remboursements au centime, voyageur retiré sans casser les comptes, clore et archiver, invitations annulées, admin en direct.
+- **v8** : 14 idées dans `src/idees/`, chacune avec son interrupteur dans `src/options.js` (`true` ou `false`). Champs ajoutés au séjour : `message`, `sondages`, `droits`, `courses`, `discord`, et `notes` sur les activités. 
+- **v8.1** : choix d'Aharone. Discord (idée 11) est prêt mais éteint. Achats « Pour moi » : `courses` avec `prive: true`, rangés dans la partie privée. Programme à imprimer « Pour le groupe » ou « Pour moi ». Une personne ajoutée à la main puis inscrite retrouve sa place (`reunit` dans `utils/voyageurs.js`, `CestMoi.jsx`). Rappel : « Confier le séjour » demande de publier les règles Firebase de la v8. `src/data/editeur.js` est à compléter avant l'ouverture au public.
 
 ---
 
 ## Backlog
 
 ### Avant de faire connaître le site
-- [ ] Mentions légales et page confidentialité
+- [ ] Compléter `src/data/editeur.js` (nom et contact des mentions légales)
+- [ ] Activer la facturation Google sur le projet Gemini : les conditions de l'API n'autorisent pas l'offre gratuite pour un site ouvert aux utilisateurs en Europe (https://ai.google.dev/gemini-api/terms, lu le 23/12/2026)
 - [ ] Search Console et plan du site
 
 ### À tester sur le terrain
@@ -339,10 +343,5 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 
 ### Améliorations futures
 - [ ] Brancher l'adresse Gmail des e-mails (tout est prêt, voir les variables Netlify)
-- [ ] Envoi automatique dans un salon Discord
-- [ ] Mode hors-ligne (le site s'installe déjà sur l'écran d'accueil)
-- [ ] Export PDF (budget, séjour complet)
-- [ ] Notes/commentaires entre voyageurs par activité
 - [ ] Poids estimé du sac à dos
-- [ ] SNCF : champ référence réservation + lien suivi
 - [ ] Airbnb : champ lien hébergement avec preview

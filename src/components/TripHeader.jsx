@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import Logo from './Logo'
 import Icon from './Icon'
 import Fenetre from './Fenetre'
+import Film from './Film'
 import Dupliquer from './Dupliquer'
 import { useEnLigne } from '../utils/horsLigne'
 import { resteAFaire } from '../utils/taches'
@@ -16,13 +17,16 @@ import { decorDe, tombe } from '../utils/decor'
 import { estPoinconne } from '../utils/billet'
 import { useVisitPhotos } from '../utils/photos'
 import { photoDest, tripPhoto } from '../utils/tripPhoto'
+import { OPTIONS } from '../options'
 import { getTodayStr, calcDayStats, formatDuration } from '../utils'
 import { cap, ecart, enLettres, euros, jourCourt, jourMois, nombre, periode } from '../utils/texte'
 
 const PAGES = {
   compte: ['Mon compte', 'Tes invitations et tes réglages'],
   globalbudget: ['Tous tes budgets', 'Séjour par séjour'],
-  faq: ['Besoin d\'aide ?', 'Les réponses aux questions courantes'],
+  faq: ['Besoin d\'aide ?', 'Le tour du site en une minute, ou la réponse à ta question.'],
+  carnet: ['Mes voyages', 'Tous les billets que tu as poinçonnés'],
+  legal: ['Tes données', 'Ce que Quai 9 garde, et ce que tu peux demander'],
   admin: ['Administration', 'Les comptes et les séjours du site'],
 }
 
@@ -91,10 +95,10 @@ function Billet({ trip, arrivee, onChange, mesDates, onPoinconner }) {
   )
 }
 
-function MesSejours({ trips, trip, uid, onClose, onDupliquer, onSelect, onNew, onEdit, onDelete, onArchive }) {
+function MesSejours({ trips, trip, uid, gestion, onClose, onDupliquer, onSelect, onNew, onEdit, onDelete, onArchive }) {
   const rows = [...trips].sort((a, b) => !!a.archived - !!b.archived)
   const mine = t => t.ownerUid === uid
-  const remove = async t => await demander(mine(t) ? `Supprimer « ${t.name} » pour tout le monde ? On ne peut pas revenir en arrière.` : `Quitter « ${t.name} » ? Le séjour reste chez les autres voyageurs.`) && onDelete(t.id)
+  const remove = async t => await demander(gestion && !mine(t) ? `Retirer cette personne de « ${t.name} » ? Le séjour continue pour les autres.` : mine(t) ? `Supprimer « ${t.name} » pour tout le monde ? On ne peut pas revenir en arrière.` : `Quitter « ${t.name} » ? Le séjour reste chez les autres voyageurs.`) && onDelete(t.id)
   return (
     <Fenetre titre="Mes séjours" onClose={onClose}>
       <ul className="q9-sejours">
@@ -106,20 +110,20 @@ function MesSejours({ trips, trip, uid, onClose, onDupliquer, onSelect, onNew, o
             </button>
             <div>
               <button className="btn" onClick={() => { onEdit(t); onClose() }} aria-label={`Modifier ${t.name}`}>Modifier</button>
-              {t.startDate && <button className="btn" onClick={() => onDupliquer(t)} aria-label={`Dupliquer ${t.name}`}>Dupliquer</button>}
-              {t.archived && <button className="btn" onClick={() => onArchive(t.id, false)}>Désarchiver</button>}
-              <button className="btn btn-danger" onClick={() => remove(t)} aria-label={`${mine(t) ? 'Supprimer' : 'Quitter'} ${t.name}`}>{mine(t) ? 'Supprimer' : 'Quitter'}</button>
+              {t.startDate && !gestion && <button className="btn" onClick={() => onDupliquer(t)} aria-label={`Dupliquer ${t.name}`}>Dupliquer</button>}
+              {t.archived && !gestion && <button className="btn" onClick={() => onArchive(t.id, false)}>Désarchiver</button>}
+              <button className="btn btn-danger" onClick={() => remove(t)} aria-label={`${mine(t) ? 'Supprimer' : gestion ? 'Retirer de' : 'Quitter'} ${t.name}`}>{mine(t) ? 'Supprimer' : gestion ? 'Retirer' : 'Quitter'}</button>
             </div>
           </li>
         ))}
       </ul>
-      <button className="q9-btn q9-jaune" style={{ width: '100%' }} onClick={() => { onNew(); onClose() }}>Nouveau séjour</button>
+      {!gestion && <button className="q9-btn q9-jaune" style={{ width: '100%' }} onClick={() => { onNew(); onClose() }}>Nouveau séjour</button>}
     </Fenetre>
   )
 }
 
 // La barre du haut, toujours visible : les séjours (le prochain d'abord, les passés ensuite) et le compte
-function Barre({ trips, trip, couleur, initiale, invitations, syncing, onAccueil, onSelect, onNew, onGerer, onCompte }) {
+function Barre({ gestion, trips, trip, couleur, initiale, invitations, syncing, onAccueil, onSelect, onNew, onGerer, onCompte }) {
   const liste = useRef(null), enLigne = useEnLigne()
   const passe = t => !!t.endDate && t.endDate < getTodayStr()
   const rows = trips.filter(t => !t.archived || t.id === trip?.id).sort((a, b) =>
@@ -144,7 +148,7 @@ function Barre({ trips, trip, couleur, initiale, invitations, syncing, onAccueil
                 </button>
               </li>
             ))}
-            <li><button className="q9-onglet q9-plus" onClick={onNew}>Nouveau séjour</button></li>
+            {!gestion && <li><button className="q9-onglet q9-plus" onClick={onNew}>Nouveau séjour</button></li>}
             <li><button className="q9-onglet q9-plus" onClick={onGerer}>Gérer</button></li>
           </ul>
         </nav>
@@ -157,7 +161,7 @@ function Barre({ trips, trip, couleur, initiale, invitations, syncing, onAccueil
   )
 }
 
-export default function TripHeader({ monId, mesDates, arrivee, onChange, tab, setTab, train, trip, trips, days, valise, valiseDe, depense, uid, userName, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
+export default function TripHeader({ lecteur, onDiscord, gestion, monId, mesDates, arrivee, onChange, tab, setTab, train, trip, trips, days, valise, valiseDe, depense, uid, userName, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
   onSelectTrip, onNewTrip, onCopie, onEditTrip, onDeleteTrip, onUpdateTrip, onOpenVoyageurs, onSignOut, onAjouter, onPoinconner, meteo }) {
   const [ouvert, setOuvert] = useState(null) // null | 'sejours' | 'compte' | 'partage'
   const [copie, setCopie] = useState(null)
@@ -176,6 +180,7 @@ export default function TripHeader({ monId, mesDates, arrivee, onChange, tab, se
     ['compte', invitations ? `Mes informations (${invitations} invitation${s(invitations)})` : 'Mes informations', () => va('compte')],
     trips.length > 0 && ['valise', 'Gérer mes séjours', () => setOuvert('sejours')],
     trip && ['voyageurs', 'Voyageurs du séjour', () => { onOpenVoyageurs(); fermer() }],
+    OPTIONS.carnet && !gestion && trips.length > 0 && ['carnet', 'Mes voyages', () => va('carnet')],
     trips.length > 0 && ['globalbudget', 'Tous mes budgets', () => va('globalbudget')],
     ['faq', 'Aide', () => va('faq')],
     isAdmin && ['admin', 'Administration', () => va('admin')],
@@ -184,13 +189,13 @@ export default function TripHeader({ monId, mesDates, arrivee, onChange, tab, se
 
   return (
     <>
-      <Barre trips={trips} trip={trip} couleur={c.near} initiale={initiale} invitations={invitations} syncing={syncing} onAccueil={() => setTab('dashboard')}
+      <Barre gestion={gestion} trips={trips} trip={trip} couleur={c.near} initiale={initiale} invitations={invitations} syncing={syncing} onAccueil={() => setTab('dashboard')}
         onSelect={onSelectTrip} onNew={onNewTrip} onGerer={() => setOuvert('sejours')} onCompte={() => setOuvert('compte')} />
       <header className={`q9-hero${grand ? '' : ' court'}${train.tire ? ' tire' : ''}`} style={{ background: c.sky, '--gare': train.gare }}>
         <Paysage c={c} decor={page ? decorDe(null) : decorDe(trip, etapes.length > 1 ? etapes[etape]?.name : '')} ciel={page ? null : tombe(meteo)} />
         <TrainDuPont c={c} train={train} actif={!!trip} />
         <div className="q9-in">
-          <div key={tab} className={`q9-glisse${train.retour ? ' retour' : ''}${grand ? ' q9-duo' : ''}`}>
+          <div key={tab} className={`q9-glisse${train.retour ? ' retour' : ''}${grand ? ' q9-duo' : tab === 'faq' ? ' q9-duo q9-visite' : ''}`}>
             <div>
               <h1>{titre}</h1>
               {phrase && <p className="q9-lead">{phrase}</p>}
@@ -203,31 +208,33 @@ export default function TripHeader({ monId, mesDates, arrivee, onChange, tab, se
                 <div className="q9-actions">
                   {!(trip.endDate < getTodayStr()) && <button className="q9-btn" onClick={() => document.getElementById('a-bord')?.scrollIntoView({ behavior: 'smooth' })}>Inviter un ami</button>}
                   <button className="q9-btn q9-vide" onClick={() => setOuvert('partage')}>Partager</button>
-                  <button className="q9-btn q9-vide" onClick={() => onEditTrip(trip)}>Modifier</button>
+                  {!lecteur && <button className="q9-btn q9-vide" onClick={() => onEditTrip(trip)}>Modifier</button>}
                 </div>
               )}
+              {tab === 'faq' && <button className="q9-btn q9-vide" onClick={() => document.getElementById('questions')?.scrollIntoView({ behavior: 'smooth' })}>Chercher une réponse</button>}
               {tab === 'planning' && trip && !trip.options?.length && (
                 <div className="q9-actions">
-                  <button className="q9-btn q9-jaune" onClick={() => setTab('ai')}>Demander à l'IA</button>
+                  {!lecteur && <button className="q9-btn q9-jaune" onClick={() => setTab('ai')}>Demander à l'IA</button>}
                   <button className="q9-btn q9-vide" onClick={onAjouter}>Ajouter un billet, une info</button>
-                  <button className="q9-btn q9-vide" onClick={onAddEtape}>Ajouter une étape</button>
+                  {!lecteur && <button className="q9-btn q9-vide" onClick={onAddEtape}>Ajouter une étape</button>}
                 </div>
               )}
             </div>
+            {tab === 'faq' && <Film auto />}
             {grand && <Billet trip={trip} arrivee={arrivee} onChange={onChange} mesDates={mesDates} onPoinconner={onPoinconner} />}
           </div>
         </div>
       </header>
       {trip && <Voie tab={tab} setTab={setTab} train={train} couleur={c.near} />}
 
-      {ouvert === 'sejours' && <MesSejours onDupliquer={t => { setCopie(t); fermer() }} trips={trips} trip={trip} uid={uid} onClose={fermer} onSelect={onSelectTrip} onNew={onNewTrip} onEdit={onEditTrip} onDelete={onDeleteTrip} onArchive={(id, archived) => onUpdateTrip(id, { archived })} />}
+      {ouvert === 'sejours' && <MesSejours gestion={gestion} onDupliquer={t => { setCopie(t); fermer() }} trips={trips} trip={trip} uid={uid} onClose={fermer} onSelect={onSelectTrip} onNew={onNewTrip} onEdit={onEditTrip} onDelete={onDeleteTrip} onArchive={(id, archived) => onUpdateTrip(id, { archived })} />}
       {ouvert === 'compte' && (
         <Fenetre titre={userName || 'Mon compte'} onClose={fermer}>
           {compte.map(([icon, nom, fn]) => <button key={icon} className="q9-entree" onClick={fn}><Icon name={icon} size={22} />{nom}</button>)}
         </Fenetre>
       )}
       {copie && <Dupliquer trip={trips.find(t => t.id === copie.id) || copie} uid={uid} onClose={() => setCopie(null)} onCopie={(...a) => { onCopie(...a); setCopie(null) }} />}
-      {ouvert === 'partage' && <ShareModal trip={trips.find(t => t.id === trip.id)} uid={uid} onClose={fermer} />}
+      {ouvert === 'partage' && <ShareModal trip={trips.find(t => t.id === trip.id)} uid={gestion ? null : uid} onDiscord={onDiscord} onClose={fermer} />}
     </>
   )
 }

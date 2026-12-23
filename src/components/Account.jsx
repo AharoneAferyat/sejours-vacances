@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Coche } from './Champs'
-import { deleteAccount, loadUser, mailsPrets, saveUser, usesPassword } from '../firebase'
+import { OPTIONS } from '../options'
+import Prenom from '../idees/Prenom'
+import { avertir } from '../utils/dire'
+import { changePrenom, deleteAccount, loadUser, mailsPrets, saveUser, usesPassword } from '../firebase'
 import Invitations, { ConfirmEmail } from './Invitations'
 
-export default function Account({ user, invitations, trips, onAccepted, onSignOut }) {
+export default function Account({ user, invitations, trips, onAccepted, onSignOut, onLegal }) {
   const [rappels, setRappels] = useState(true)
   const [mails, setMails] = useState(false)
   useEffect(() => { mailsPrets().then(setMails) }, [])
@@ -27,6 +30,7 @@ export default function Account({ user, invitations, trips, onAccepted, onSignOu
       <div className="info-card">
         <h3>{user.name || 'Voyageur'}</h3>
         <p>{user.email}</p>
+        {OPTIONS.prenoms && <Prenom key={user.name} label="Ton prénom, vu par les autres voyageurs" valeur={user.name} onSave={nom => changePrenom(user.uid, nom, trips.map(t => t.id)).then(() => avertir('Ton prénom est changé dans tous tes séjours.'), e => { console.warn('Prénom :', e.code); return false })} />}
         <button className="btn" onClick={onSignOut}>Se déconnecter</button>
       </div>
       <ConfirmEmail user={user} />
@@ -39,6 +43,11 @@ export default function Account({ user, invitations, trips, onAccepted, onSignOu
         <h3>Rappels par e-mail</h3>
         <Coche on={rappels} onChange={on => { setRappels(on); saveUser(user.uid, { rappels: on }).catch(() => setRappels(!on)) }}>Me prévenir une semaine avant et la veille du départ</Coche>
         {!user.emailVerified && <p>Confirme d'abord ton e-mail pour les recevoir.</p>}
+      </div>}
+      {OPTIONS.legal && <div className="info-card">
+        <h3>Tes données</h3>
+        <p>Ce que Quai 9 garde, qui peut le voir, et comment demander une copie.</p>
+        <button className="btn" onClick={onLegal}>Lire la page</button>
       </div>}
       <div className="info-card">
         <h3>Supprimer mon compte</h3>

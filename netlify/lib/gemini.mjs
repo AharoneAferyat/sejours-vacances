@@ -86,7 +86,7 @@ async function tryModel({ model, reflexion }, key, { prompt, fichiers, lirePage,
       const c = JSON.parse(raw).candidates?.[0] || {}
       const pages = (c.url_context_metadata || c.urlContextMetadata || {})
       const lues = (pages.url_metadata || pages.urlMetadata || []).map(p => p.url_retrieval_status || p.urlRetrievalStatus)
-      if (!lues.length || !lues.every(x => /SUCCESS$/.test(x))) return { error: 'page_illisible' }
+      if (!lues.length || !lues.every(x => /SUCCESS$/.test(x))) { console.log(`[${model}] page : ${lues.join(', ') || 'pas ouverte'}`); return { error: 'page_illisible' } }
     }
     const parsed = extractAndParseJSON(raw)
     if (!parsed?.length) { console.log(`[${model}] réponse illisible`); return { error: 'parse_failed' } }

@@ -70,7 +70,7 @@ const EMPTY = {
   notes: [], done: false, pour: '',
 }
 
-export default function ActivityForm({ initial, voyageurs = [], moi, onSave, onClose, title = 'Nouvelle activité' }) {
+export default function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, auBudget, onSave, onClose, title = 'Nouvelle activité' }) {
   const [form, setForm] = useState(() => {
     if (!initial) return EMPTY
     // gear peut être un tableau ou une string selon la source (IA vs manuel)
@@ -97,10 +97,14 @@ export default function ActivityForm({ initial, voyageurs = [], moi, onSave, onC
     : [...form.features, f]
   )
 
+  // Le prix est par personne : pour le groupe, le total suit ceux qui sont là ce jour-là
+  const prix = parseFloat(form.price) || 0, n = form.pour || form.budgetType === 'perso' ? 1 : nbLa, e = x => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+  const combien = n > 1 ? `${e(prix * n)}, soit ${e(prix)} pour chacun des ${n}` : e(prix)
+
   const handleSave = () => {
     if (!form.title.trim()) return avertir('Donne un titre à cette activité')
     const gear = form.gear.split(',').map(x => x.trim()).filter(Boolean)
-    const links = form.links.split(',').filter(x => x.includes('|')).map(x => {
+    const links = form.links.split(/,(?=\s*https?:)/).filter(x => x.includes('|')).map(x => {
       const [url, ...rest] = x.split('|')
       return { url: url.trim(), label: rest.join('|').trim() }
     })
@@ -214,7 +218,7 @@ export default function ActivityForm({ initial, voyageurs = [], moi, onSave, onC
             <span style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>par personne</span>
           </div>
           {form.price && parseFloat(form.price) > 0 && (
-            <Coche on={form.addToBudget} onChange={v => set('addToBudget', v)}>Ajouter {parseFloat(form.price).toFixed(2)} € au budget</Coche>
+            <Coche on={form.addToBudget} onChange={v => set('addToBudget', v)}>{auBudget ? 'Mettre à jour le budget' : 'Ajouter au budget'} : {combien}</Coche>
           )}
           {form.addToBudget && form.price && parseFloat(form.price) > 0 && (
             <div style={{ display: 'flex', gap: '.4rem', marginTop: '.4rem' }}>

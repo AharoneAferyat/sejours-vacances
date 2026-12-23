@@ -16,9 +16,9 @@ export default function MonBillet({ r, onClose }) {
   useEffect(() => {
     let verrou
     navigator.wakeLock?.request('screen').then(v => { verrou = v }).catch(() => {})
-    const touche = e => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', touche)
-    return () => { verrou?.release().catch(() => {}); window.removeEventListener('keydown', touche) }
+    const touche = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
+    window.addEventListener('keydown', touche, true)
+    return () => { verrou?.release().catch(() => {}); window.removeEventListener('keydown', touche, true) }
   }, [])
   const details = [['Place', r.place], ['Ligne', r.ligne], ['Sois là à', avantHeure(r)], ['Référence', r.ref]].filter(d => d[1])
   return createPortal(

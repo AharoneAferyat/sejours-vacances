@@ -1,23 +1,27 @@
 import { avertir, brancheRetour } from '../utils/dire'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { genId, getTodayStr } from '../utils'
+import { getTodayStr } from '../utils'
 import { merge3, same } from '../utils/merge'
+import { OPTIONS } from '../options'
+import { monChangement } from '../idees/Nouveautes'
 import { aDeplacer, avecPrive, MOI, separe } from '../utils/prive'
 import {
   onAuthChange, accountInfo, signOutUser, refreshAccount, loadUser, saveUser, migrateOldTrips,
-  subscribeToTrips, createTrip, saveTrip, deleteTripCloud, leaveTrip, removeMember, inviteEmail, tripContent,
+  subscribeToTrips, createTrip, saveTrip, deleteTripCloud, quitteSejour, inviteEmail, tripContent,
   subscribeToInvitations, envoieInvitation, subscribeToPrive, savePrive,
 } from '../firebase'
 
 const ADMIN_UIDS = ['lecSvR1xE5Ni17pngVfODqJ0XBs1']
 const DEFAULT_VOYAGEUR_NAME = 'Moi'
 // Le séjour à ouvrir tout seul : en cours ou à venir, puis sans date, puis le dernier passé. Jamais un séjour archivé.
-const aOuvrir = trips => {
-  const l = trips.filter(t => !t.archived).sort((a, b) => (a.startDate || '9999').localeCompare(b.startDate || '9999'))
+// Archiver ne range le séjour que chez soi : archives = { séjour: true | false }. `t.archived` vient des anciennes versions.
+const range = (t, archives) => archives?.[t.id] ?? !!t.archived
+const aOuvrir = (trips, archives) => {
+  const l = trips.filter(t => !range(t, archives)).sort((a, b) => (a.startDate || '9999').localeCompare(b.startDate || '9999'))
   return (l.find(t => (t.endDate || '') >= getTodayStr()) || l.find(t => !t.endDate) || l.at(-1))?.id || null
 }
 
-const EMPTY = { trips: [], activeTripId: null, notes: [] }
+const EMPTY = { trips: [], activeTripId: null, archives: {} }
 
 function makeVoyageurData() {
   return { valise: [], sac: [] }
@@ -60,7 +64,7 @@ function fixTrips(trips) {
   })
 }
 
-const fixTrip = t => fixTrips([t])[0]
+export const fixTrip = t => fixTrips([t])[0]
 
 // Ce qui n'a pas pu partir faute de réseau reste sur l'appareil, même si la page est fermée
 const CLE = 'q9_attente'
@@ -153,25 +157,29 @@ export function useStore() {
   }, [uid, apply])
 
   const update = useCallback(updater => {
+    const avant = current.current.trips
     apply(typeof updater === 'function' ? updater(current.current) : { ...current.current, ...updater })
+    if (OPTIONS.nouveautes) monChangement(avant, current.current.trips)
     clearTimeout(timer.current)
     timer.current = setTimeout(save, 700)
   }, [apply, save])
 
   // « Annuler » : remet ce que l'action a enlevé, sans toucher à ce que les autres ont changé depuis
   useEffect(() => brancheRetour(action => {
-    const avant = current.current.trips, privesAvant = privesRef.current
+    const { trips: avant, archives } = current.current, privesAvant = privesRef.current
     action()
     const apres = current.current.trips, privesApres = privesRef.current
     const touchesPrives = Object.keys(privesApres).filter(id => privesAvant[id] && !same(privesAvant[id], privesApres[id]))
     const touches = avant.filter(t => { const n = apres.find(x => x.id === t.id); return n && n !== t && !same(tripContent(n), tripContent(t)) })
-    if (!touches.length && !touchesPrives.length) return null
+    const rangement = archives !== current.current.archives
+    if (!touches.length && !touchesPrives.length && !rangement) return null
     return () => { touchesPrives.forEach(id => ecritPrive(id, merge3(privesApres[id], privesAvant[id], privesRef.current[id]))); update(s => {
       const trips = s.trips.map(t => {
         const a = touches.find(x => x.id === t.id)
         return a ? { ...t, ...merge3(tripContent(apres.find(x => x.id === t.id)), tripContent(a), tripContent(t)) } : t
       })
-      return { ...s, trips, activeTripId: garde(trips, s.activeTripId) }
+      const l = rangement ? archives : s.archives
+      return { ...s, trips, archives: l, activeTripId: garde(trips, s.activeTripId, l) }
     }) }
   }), [update, ecritPrive])
 
@@ -200,7 +208,7 @@ export function useStore() {
 
   // Mes dépenses et billets rangés avec le séjour (avant la v7, ou juste après sa création) partent dans ma partie privée
   useEffect(() => {
-    for (const t of state.trips) if (prives[t.id] && received.current.has(t.id) && aDeplacer(t, uid)) { const v = avecPrive(t, prives[t.id], uid); updateTrip(t.id, { resas: v.resas, infoBlocks: v.infoBlocks, voyageurData: v.voyageurData }) }
+    for (const t of state.trips) if (prives[t.id] && received.current.has(t.id) && aDeplacer(t, uid)) { const v = avecPrive(t, prives[t.id], uid); updateTrip(t.id, { resas: v.resas, infoBlocks: v.infoBlocks, ...(v.courses && { courses: v.courses }), voyageurData: v.voyageurData }) }
   }, [state.trips, prives, uid])
 
   // Ne pas perdre la dernière modification en quittant la page
@@ -211,9 +219,10 @@ export function useStore() {
     return () => { document.removeEventListener('visibilitychange', leaving); window.removeEventListener('online', save) }
   }, [save])
 
+  const quittes = useRef(new Set()) // séjours que j'ai supprimés ou quittés moi-même
   // Un séjour archivé ne reste affiché que si on vient de l'ouvrir soi-même
   const rouvert = useRef(null)
-  const garde = (trips, id) => (trips.some(t => t.id === id && (!t.archived || rouvert.current === id)) ? id : aOuvrir(trips))
+  const garde = (trips, id, archives = current.current.archives) => (trips.some(t => t.id === id && (!range(t, archives) || rouvert.current === id)) ? id : aOuvrir(trips, archives))
 
   // ─── CHARGEMENT ───────────────────────────────────────────────────────────
   useEffect(() => {
@@ -233,7 +242,7 @@ export function useStore() {
       if (mine?.trips?.length && !mine.migratedAt) activeTripId = await migrateOldTrips(uid, user.email, mine)
       if (mine || navigator.onLine) saveUser(uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, lastLoginAt: user.lastLoginAt, ...(mine?.createdAt ? {} : { createdAt: user.accountCreatedAt || Date.now() }) }).catch(e => console.warn('Compte :', e.code))
       if (cancelled) return
-      apply({ ...EMPTY, activeTripId, notes: mine?.notes || [] })
+      apply({ ...EMPTY, activeTripId, archives: mine?.archives || {} })
 
       let reprise = enAttente(uid)
       stop = subscribeToTrips(uid, docs => {
@@ -256,6 +265,9 @@ export function useStore() {
           const merged = mineNow ? { ...fresh, ...merge3(tripContent(base), tripContent(mineNow), tripContent(fresh)) } : fresh
           return { ...merged, activeVoyageurId: mineNow?.activeVoyageurId || fresh.voyageurs.find(v => v.uid === uid)?.id || fresh.voyageurs[0]?.id }
         })
+        // Supprimé par son organisateur, ou j'en ai été retiré : on le dit, au lieu de le laisser disparaître sans un mot
+        const perdus = s.trips.filter(t => received.current.has(t.id) && !quittes.current.has(t.id) && !docs.some(d => d.id === t.id))
+        if (perdus.length) avertir(`${perdus.map(t => `« ${t.name} »`).join(', ')} : tu n'y as plus accès. L'organisateur l'a supprimé, ou t'en a retiré.`)
         // Un séjour tout juste créé ici n'est pas encore dans la liste reçue
         const notSentYet = s.trips.filter(t => !received.current.has(t.id) && !docs.some(d => d.id === t.id))
         received.current = new Map(docs.map(d => [d.id, fixTrip(d)]))
@@ -272,15 +284,15 @@ export function useStore() {
   useEffect(() => {
     setInvitations([])
     if (!uid || !user.emailVerified || !user.email) return
-    return subscribeToInvitations(user.email, setInvitations)
+    return subscribeToInvitations(user.email, uid, setInvitations)
   }, [uid, user?.emailVerified, user?.email])
 
-  // Le séjour ouvert et les notes restent personnels
+  // Le séjour ouvert et les séjours archivés restent personnels
   useEffect(() => {
     if (!uid || !dataLoaded) return
-    const id = setTimeout(() => saveUser(uid, { activeTripId: state.activeTripId, notes: state.notes || [] }).catch(() => {}), 1200)
+    const id = setTimeout(() => saveUser(uid, { activeTripId: state.activeTripId, ...(Object.keys(state.archives).length && { archives: state.archives }) }).catch(() => {}), 1200)
     return () => clearTimeout(id)
-  }, [uid, dataLoaded, state.activeTripId, state.notes])
+  }, [uid, dataLoaded, state.activeTripId, state.archives])
 
   const signOut = useCallback(async () => {
     await save()
@@ -307,25 +319,26 @@ export function useStore() {
   }, [update, uid, user])
 
   const updateTrip = useCallback((tripId, changes) => {
-    if (changes.archived) rouvert.current = null // archiver un séjour le referme
     // La modification est faite sur le séjour tel qu'on le voit, puis séparée
     const t0 = current.current.trips.find(t => t.id === tripId)
     if (!t0) return
     const p = privesRef.current[tripId], voulu = typeof changes === 'function' ? changes(avecPrive(t0, p, uid)) : changes
-    const { commun, prive } = separe(voulu, t0, p, uid)
+    const { commun: { archived, ...commun }, prive } = separe(voulu, t0, p, uid)
+    if (archived) rouvert.current = null // archiver un séjour le referme
     if (prive) ecritPrive(tripId, { ...p, ...prive })
     update(s => {
-      const trips = s.trips.map(t => t.id === tripId ? { ...t, ...commun } : t)
-      return { ...s, trips, activeTripId: garde(trips, s.activeTripId) }
+      const trips = s.trips.map(t => t.id === tripId ? { ...t, ...commun } : t), archives = archived === undefined ? s.archives : { ...s.archives, [tripId]: archived }
+      return { ...s, trips, archives, activeTripId: garde(trips, s.activeTripId, archives) }
     })
   }, [update, uid, ecritPrive])
 
   // L'organisateur supprime le séjour ; un invité le quitte seulement
   const deleteTrip = useCallback(async tripId => {
     const trip = current.current.trips.find(t => t.id === tripId)
+    quittes.current.add(tripId)
     try {
-      if (received.current.has(tripId)) await (trip.ownerUid === uid ? deleteTripCloud(tripId, uid) : leaveTrip(tripId, uid))
-    } catch (e) { console.warn('Suppression :', e.code); return avertir("Le séjour n'a pas pu être supprimé. Vérifie ta connexion et réessaie.") }
+      if (received.current.has(tripId)) await (trip.ownerUid === uid ? deleteTripCloud(tripId, uid) : quitteSejour(tripId, uid))
+    } catch (e) { quittes.current.delete(tripId); console.warn('Suppression :', e.code); return avertir("Le séjour n'a pas pu être supprimé. Vérifie ta connexion et réessaie.") }
     received.current.delete(tripId)
     const remaining = current.current.trips.filter(t => t.id !== tripId)
     apply({ ...current.current, trips: remaining, activeTripId: garde(remaining, current.current.activeTripId) })
@@ -336,128 +349,6 @@ export function useStore() {
     apply({ ...current.current, activeTripId: tripId })
   }, [apply])
 
-  // ─── DAYS ──────────────────────────────────────────────────────────────────
-  const addDay = useCallback((tripId, day) => {
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => t.id === tripId
-        ? { ...t, days: [...t.days, day].sort((a,b) => a.date.localeCompare(b.date)) }
-        : t)
-    }))
-  }, [update])
-
-  const updateDay = useCallback((tripId, dayId, changes) => {
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => t.id === tripId
-        ? { ...t, days: t.days.map(d => d.id === dayId ? { ...d, ...changes } : d) }
-        : t)
-    }))
-  }, [update])
-
-  const deleteDay = useCallback((tripId, dayId) => {
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => t.id === tripId
-        ? { ...t, days: t.days.filter(d => d.id !== dayId) }
-        : t)
-    }))
-  }, [update])
-
-  const validateDay = useCallback((tripId, dayId) => {
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => t.id === tripId
-        ? { ...t, days: t.days.map(d => d.id === dayId ? { ...d, validated: !d.validated } : d) }
-        : t)
-    }))
-  }, [update])
-
-  // ─── ACTIVITIES ────────────────────────────────────────────────────────────
-  const addActivity = useCallback((tripId, dayId, activity) => {
-    // Toujours s'assurer que l'activité a un id unique
-    const actWithId = { ...activity, id: activity.id || genId('act'), notes: activity.notes || [], done: activity.done || false }
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => t.id === tripId
-        ? { ...t, days: t.days.map(d => d.id === dayId ? { ...d, activities: [...d.activities, actWithId] } : d) }
-        : t)
-    }))
-  }, [update])
-
-  const updateActivity = useCallback((tripId, dayId, actId, changes) => {
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => t.id === tripId
-        ? { ...t, days: t.days.map(d => d.id === dayId
-            ? { ...d, activities: d.activities.map(a => a.id === actId ? { ...a, ...changes } : a) }
-            : d) }
-        : t)
-    }))
-  }, [update])
-
-  const deleteActivity = useCallback((tripId, dayId, actId) => {
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => t.id === tripId
-        ? { ...t, days: t.days.map(d => d.id === dayId
-            ? { ...d, activities: d.activities.filter(a => a.id !== actId) }
-            : d) }
-        : t)
-    }))
-  }, [update])
-
-  const moveActivity = useCallback((tripId, fromDayId, actId, toDate) => {
-    update(s => {
-      const trip = s.trips.find(t => t.id === tripId)
-      if (!trip) return s
-      const fromDay = trip.days.find(d => d.id === fromDayId)
-      const activity = fromDay?.activities.find(a => a.id === actId)
-      if (!activity) return s
-      let newDays = trip.days.map(d => ({
-        ...d, activities: d.id === fromDayId ? d.activities.filter(a => a.id !== actId) : d.activities
-      }))
-      const toDay = newDays.find(d => d.date === toDate)
-      if (toDay) {
-        newDays = newDays.map(d => d.date === toDate ? { ...d, activities: [...d.activities, activity] } : d)
-      } else {
-        newDays = [...newDays, {
-          id: 'day_' + Date.now(), date: toDate, label: formatLabel(toDate),
-          type: activity.type, validated: false, activities: [activity]
-        }].sort((a,b) => a.date.localeCompare(b.date))
-      }
-      return { ...s, trips: s.trips.map(t => t.id === tripId ? { ...t, days: newDays } : t) }
-    })
-  }, [update])
-
-  const reorderActivities = useCallback((tripId, dayId, fromIndex, toIndex) => {
-    update(s => {
-      const trip = s.trips.find(t => t.id === tripId)
-      if (!trip) return s
-      return { ...s, trips: s.trips.map(t => {
-        if (t.id !== tripId) return t
-        return { ...t, days: t.days.map(d => {
-          if (d.id !== dayId) return d
-          const acts = [...(d.activities || [])]
-          const [moved] = acts.splice(fromIndex, 1)
-          acts.splice(toIndex, 0, moved)
-          return { ...d, activities: acts }
-        })}
-      })}
-    })
-  }, [update])
-
-  const validateActivity = useCallback((tripId, dayId, actId) => {
-    update(s => ({
-      ...s,
-      trips: s.trips.map(t => t.id === tripId
-        ? { ...t, days: t.days.map(d => d.id === dayId
-            ? { ...d, activities: d.activities.map(a => a.id === actId ? { ...a, done: !a.done } : a) }
-            : d) }
-        : t)
-    }))
-  }, [update])
-
   // ─── VOYAGEURS ─────────────────────────────────────────────────────────────
   // Avec un e-mail, la personne reçoit aussi l'invitation dans son compte
   const inviteToTrip = useCallback(async (tripId, email, days) => {
@@ -465,112 +356,17 @@ export function useStore() {
     try { await inviteEmail(tripId, e, days); return (await envoieInvitation(tripId, e)) ? 'envoye' : true } catch (err) { console.warn('Invitation :', err.code); return false }
   }, [])
 
-  const removeVoyageur = useCallback((tripId, vid) => {
-    const trip = current.current.trips.find(t => t.id === tripId)
-    const gone = trip?.voyageurs.find(v => v.id === vid)
-    if (gone?.uid && gone.uid !== uid && trip.ownerUid === uid) removeMember(tripId, gone.uid).catch(e => console.warn('Retrait :', e.code))
-    update(s => ({ ...s, trips: s.trips.map(t => {
-      if (t.id !== tripId) return t
-      const vd = { ...(t.voyageurData || {}) }
-      delete vd[vid]
-      return { ...t, voyageurs: t.voyageurs.filter(v => v.id !== vid), voyageurData: vd }
-    }) }))
-  }, [update, uid])
-
   const setActiveVoyageur = useCallback((tripId, vid) => {
     update(s => ({ ...s, trips: s.trips.map(t => t.id === tripId ? { ...t, activeVoyageurId: vid } : t) }))
   }, [update])
 
-  // ─── VALISE / SAC ──────────────────────────────────────────────────────────
-  const toggleValiseItem = useCallback((tripId, vid, itemId) => {
-    update(s => ({ ...s, trips: s.trips.map(t => {
-      if (t.id !== tripId) return t
-      const vd = t.voyageurData||{}
-      return { ...t, voyageurData: { ...vd, [vid]: { ...vd[vid], valise: (vd[vid]?.valise||[]).map(i => i.id===itemId ? {...i,done:!i.done} : i) }}}
-    })}))
-  }, [update])
-
-  const addValiseItem = useCallback((tripId, vid, text) => {
-    update(s => ({ ...s, trips: s.trips.map(t => {
-      if (t.id !== tripId) return t
-      const vd = t.voyageurData||{}
-      return { ...t, voyageurData: { ...vd, [vid]: { ...vd[vid], valise: [...(vd[vid]?.valise||[]), { id:'vi_'+Date.now(), text, done:false }] }}}
-    })}))
-  }, [update])
-
-  const removeValiseItem = useCallback((tripId, vid, itemId) => {
-    update(s => ({ ...s, trips: s.trips.map(t => {
-      if (t.id !== tripId) return t
-      const vd = t.voyageurData||{}
-      return { ...t, voyageurData: { ...vd, [vid]: { ...vd[vid], valise: (vd[vid]?.valise||[]).filter(i => i.id!==itemId) }}}
-    })}))
-  }, [update])
-
-  const toggleSacItem = useCallback((tripId, vid, itemId) => {
-    update(s => ({ ...s, trips: s.trips.map(t => {
-      if (t.id !== tripId) return t
-      const vd = t.voyageurData||{}
-      return { ...t, voyageurData: { ...vd, [vid]: { ...vd[vid], sac: (vd[vid]?.sac||[]).map(i => i.id===itemId ? {...i,done:!i.done} : i) }}}
-    })}))
-  }, [update])
-
-  const addSacItem = useCallback((tripId, vid, text) => {
-    update(s => ({ ...s, trips: s.trips.map(t => {
-      if (t.id !== tripId) return t
-      const vd = t.voyageurData||{}
-      return { ...t, voyageurData: { ...vd, [vid]: { ...vd[vid], sac: [...(vd[vid]?.sac||[]), { id:'si_'+Date.now(), text, done:false }] }}}
-    })}))
-  }, [update])
-
-  const updateValiseItemQty = useCallback((tripId, vid, itemId, qty) => {
-    update(s => ({ ...s, trips: s.trips.map(t => {
-      if (t.id !== tripId) return t
-      const vd = t.voyageurData||{}
-      return { ...t, voyageurData: { ...vd, [vid]: { ...vd[vid],
-        valise: (vd[vid]?.valise||[]).map(i => i.id===itemId ? {...i, qty} : i)
-      }}}
-    })}))
-  }, [update])
-
-  const updateSacItemQty = useCallback((tripId, vid, itemId, qty) => {
-    update(s => ({ ...s, trips: s.trips.map(t => {
-      if (t.id !== tripId) return t
-      const vd = t.voyageurData||{}
-      return { ...t, voyageurData: { ...vd, [vid]: { ...vd[vid],
-        sac: (vd[vid]?.sac||[]).map(i => i.id===itemId ? {...i, qty} : i)
-      }}}
-    })}))
-  }, [update])
-
-  const removeSacItem = useCallback((tripId, vid, itemId) => {
-    update(s => ({ ...s, trips: s.trips.map(t => {
-      if (t.id !== tripId) return t
-      const vd = t.voyageurData||{}
-      return { ...t, voyageurData: { ...vd, [vid]: { ...vd[vid], sac: (vd[vid]?.sac||[]).filter(i => i.id!==itemId) }}}
-    })}))
-  }, [update])
-
-  // ─── NOTES ─────────────────────────────────────────────────────────────────
-  const addNote = useCallback((text) => {
-    update(s => ({ ...s, notes: [...(s.notes||[]), { id:'n_'+Date.now(), text, done:false }] }))
-  }, [update])
-  const toggleNote = useCallback((id) => {
-    update(s => ({ ...s, notes: (s.notes||[]).map(n => n.id===id ? {...n,done:!n.done} : n) }))
-  }, [update])
-  const removeNote = useCallback((id) => {
-    update(s => ({ ...s, notes: (s.notes||[]).filter(n => n.id!==id) }))
-  }, [update])
-
   // ─── COMPUTED ──────────────────────────────────────────────────────────────
-  const trips = useMemo(() => state.trips.map(t => avecPrive(t, prives[t.id], uid)), [state.trips, prives, uid])
+  const trips = useMemo(() => state.trips.map(t => ({ ...avecPrive(t, prives[t.id], uid), archived: range(t, state.archives) })), [state.trips, state.archives, prives, uid])
   const activeTrip = trips.find(t => t.id === state.activeTripId) || null
   const tripVoyageurs = activeTrip?.voyageurs || []
 
   const activeVoyageurId = tripVoyageurs.some(v => v.id === activeTrip?.activeVoyageurId) ? activeTrip.activeVoyageurId : tripVoyageurs[0]?.id
 
-  const voyageurData = activeTrip?.voyageurData || {}
-  const currentValise = voyageurData[activeVoyageurId]?.valise || []
-  const currentSac = voyageurData[activeVoyageurId]?.sac || []
 
   return {
     ...state, trips, verrou,
@@ -578,14 +374,7 @@ export function useStore() {
     authLoading, dataLoaded, loadError, syncing, saveError, invitations,
     isAdmin, signOut,
     activeTrip, tripVoyageurs, activeVoyageurId,
-    currentValise, currentSac,
     addTrip, updateTrip, deleteTrip, setActiveTrip,
-    addDay, updateDay, deleteDay, validateDay,
-    addActivity, updateActivity, deleteActivity, moveActivity, reorderActivities, validateActivity,
-    removeVoyageur, inviteToTrip, setActiveVoyageur,
-    updateValiseItemQty, updateSacItemQty,
-    toggleValiseItem, addValiseItem, removeValiseItem,
-    toggleSacItem, addSacItem, removeSacItem,
-    addNote, toggleNote, removeNote,
+    inviteToTrip, setActiveVoyageur,
   }
 }

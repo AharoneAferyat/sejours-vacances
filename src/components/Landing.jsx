@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { OPTIONS } from '../options'
+import Legal from '../idees/Legal'
 import Logo from './Logo'
 import AuthForm from './AuthForm'
 import Film from './Film'
@@ -271,11 +273,12 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
             <div><h3>Poinçonne ton billet</h3><p>Un trou par journée passée. Au retour, le billet devient un souvenir à partager.</p></div>
           </div>
           <button className="q9-btn q9-jaune" onClick={inscription}>Créer mon compte</button>
-          <footer><Logo size={28} /><span>Organise tes séjours entre amis</span></footer>
+          <footer><Logo size={28} /><span>Organise tes séjours entre amis</span>{OPTIONS.legal && <button className="q9-lien" onClick={() => setDialog('legal')}>Confidentialité et mentions légales</button>}</footer>
         </div>
       </section>
 
       {dialog === 'film' && !invited && <Dialog label="Vidéo de présentation" onClose={() => setDialog(null)}><Film auto /></Dialog>}
+      {OPTIONS.legal && dialog === 'legal' && !invited && <Dialog label="Confidentialité et mentions légales" onClose={() => setDialog(null)}><Legal /></Dialog>}
       {dialog === 'code' && !invited && <Dialog label="Entrer un code" onClose={() => setDialog(null)}><CodeForm onCode={onCode} /></Dialog>}
       {(invited || dialog === 'signup' || dialog === 'login') && (
         <Dialog key={invited ? 'invitation' : dialog} label="Compte Quai 9" onClose={() => { setDialog(null); if (invited) onCancelInvite() }}>

@@ -1,6 +1,6 @@
 import { avertir } from '../utils/dire'
 import { useEffect, useState } from 'react'
-import { ChampDate, Choix, Coche } from './Champs'
+import { ChampDate, Coche } from './Champs'
 import Departs from './Departs'
 import { Train } from './Paysage'
 import Moment, { ARanger, Depense, Jetons } from './Relecture'

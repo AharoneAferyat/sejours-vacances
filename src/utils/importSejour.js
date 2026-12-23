@@ -4,6 +4,7 @@ import { ecart, jourSemaine } from './texte'
 import { getTodayStr } from './index'
 import { panneIA } from './erreursIA'
 import { MOI } from './prive'
+import { avertir } from './dire'
 
 // Sépare les adresses collées, même quand deux liens se touchent
 export const liensDans = texte => {
@@ -13,7 +14,7 @@ export const liensDans = texte => {
 }
 
 const ERREURS = {
-  PAGE: "L'IA n'arrive pas à ouvrir cette page. Enlève le lien, puis colle le texte de la page ou une capture d'écran.",
+  PAGE: "Ce site ne laisse pas l'IA ouvrir la page. Sur la page, sélectionne tout (Ctrl + A), copie, puis colle ici à la place du lien. Une capture d'écran ou un PDF marche aussi.",
   PAS_UN_SEJOUR: "Je n'ai pas trouvé de séjour ici. Vérifie le lien, ou colle le texte du programme.",
   RIEN: "Je n'ai rien trouvé de nouveau à ajouter. Vérifie le document, ou écris l'info à la main.",
   FICHIER: "Ce fichier ne passe pas. Essaie avec un PDF ou une capture d'écran.",
@@ -73,6 +74,7 @@ export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip
   if (fichiers.reduce((n, f) => n + f.octets, 0) > MAX_OCTETS) throw new Error(ERREURS.TROP_LOURD)
   const r = await demandeIA('import', { liens, texte, debut, fichiers: fichiers.map(({ type, data }) => ({ type, data })), sejour: trip && contexte(trip) })
   if (!r.ok) throw new Error(ERREURS[r.error] || panneIA(r.error))
+  if (r.pagesFermees) avertir(`Je n'ai pas pu ouvrir ${r.pagesFermees.length > 1 ? 'certains liens' : 'le lien'}. J'ai utilisé le reste, vérifie qu'il ne manque rien.`)
   const lu = trip ? r.ajout : r.sejour
   if (fichiers.length && lu.reservations?.length) lu.reservations = (await import('./codes')).relieCodes(lu.reservations, await Promise.all(fichiers.map(f => f.codes || [])))
   // Dans le doute, un billet est pour moi et le reste pour le groupe

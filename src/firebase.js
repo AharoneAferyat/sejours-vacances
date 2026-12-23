@@ -10,6 +10,7 @@ import {
   reauthenticateWithPopup, reauthenticateWithCredential, EmailAuthProvider,
 } from 'firebase/auth'
 import { merge3, same } from './utils/merge'
+import { retire } from './utils/voyageurs'
 
 const firebaseConfig = {
   apiKey: "AIzaSyDQHZKkob_S1zXDjjuWPc_SefM9Fk7rhMg",
@@ -99,6 +100,17 @@ export const accountInfo = u => ({
   accountCreatedAt: Date.parse(u.metadata.creationTime) || null,
   lastLoginAt: Date.parse(u.metadata.lastSignInTime) || null,
 })
+
+// Changer son prénom : dans le compte, puis dans la liste de chaque séjour
+export async function changePrenom(uid, nom, tripIds) {
+  await updateProfile(auth.currentUser, { displayName: nom })
+  await auth.currentUser.getIdToken(true)
+  await saveUser(uid, { name: nom })
+  for (const id of tripIds) await runTransaction(db, async tx => {
+    const l = (await tx.get(tripRef(id))).data()?.voyageurs || []
+    if (l.some(v => v.uid === uid && v.name !== nom)) tx.update(tripRef(id), { voyageurs: l.map(v => (v.uid === uid ? { ...v, name: nom } : v)), updatedAt: Date.now() })
+  })
+}
 
 export const usesPassword = () => !!auth.currentUser?.providerData.some(p => p.providerId === 'password')
 
@@ -203,6 +215,21 @@ async function forgetPerson(snap, uid) {
   await updateDoc(snap.ref, { ownerUid: others[0], memberUids: arrayRemove(uid), updatedAt: Date.now() })
 }
 
+// Je quitte le séjour : mon nom sort de la liste, mais les comptes déjà notés restent justes
+export async function quitteSejour(tripId, uid) {
+  await runTransaction(db, async tx => {
+    const t = (await tx.get(tripRef(tripId))).data(), moi = t.voyageurs?.find(v => v.uid === uid)
+    if (moi) tx.update(tripRef(tripId), { ...retire(t, moi.id), updatedAt: Date.now() })
+  })
+  await leaveTrip(tripId, uid)
+}
+
+// Je confie le séjour à un autre voyageur, et je reste à bord. Mes liens d'invitation ne marchent plus.
+export async function confieSejour(tripId, uid, nouveau) {
+  await updateDoc(tripRef(tripId), { ownerUid: nouveau, updatedAt: Date.now() })
+  await deleteLinks(tripId, uid).catch(e => console.warn('Liens :', e.code))
+}
+
 export async function leaveTrip(tripId, uid) {
   await deletePrive(tripId, uid)
   await updateDoc(tripRef(tripId), { memberUids: arrayRemove(uid), updatedAt: Date.now() })
@@ -264,26 +291,30 @@ export async function envoieInvitation(tripId, email) {
     return r.ok && (await r.json()).envoye === true
   } catch { return false }
 }
-export const uninviteEmail = (tripId, email) => updateDoc(tripRef(tripId), { invitedEmails: arrayRemove(cleanEmail(email)), updatedAt: Date.now() })
+export const uninviteEmail = (tripId, email) => runTransaction(db, async tx => {
+  const e = cleanEmail(email), jours = (await tx.get(tripRef(tripId))).data().invitedDays || []
+  tx.update(tripRef(tripId), { invitedEmails: arrayRemove(e), ...(jours.some(i => i.email === e) && { invitedDays: jours.filter(i => i.email !== e) }), updatedAt: Date.now() })
+})
 export const removeMember = (tripId, uid) => leaveTrip(tripId, uid)
 
-export function subscribeToInvitations(email, cb) {
+export function subscribeToInvitations(email, uid, cb) {
   return onSnapshot(query(collection(db, 'trips'), where('invitedEmails', 'array-contains', cleanEmail(email))),
-    snap => cb(snap.docs.map(d => ({ ...d.data(), id: d.id }))), e => { console.warn('Invitations :', e.code); cb([]) })
+    snap => cb(snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(t => !t.memberUids?.includes(uid))), e => { console.warn('Invitations :', e.code); cb([]) })
 }
-export const declineInvitation = (tripId, email) => uninviteEmail(tripId, email)
+export const declineInvitation = (tripId, email) => updateDoc(tripRef(tripId), { invitedEmails: arrayRemove(cleanEmail(email)), updatedAt: Date.now() })
 
 // Relie le nouveau membre à son voyageur (même e-mail), ou l'ajoute à la liste
 function addMyself(tripId, me, days = null) {
   return runTransaction(db, async tx => {
     const snap = await tx.get(tripRef(tripId))
-    const list = snap.data().voyageurs || []
+    const list = snap.data().voyageurs || [], anciens = snap.data().anciens || []
     if (list.some(v => v.uid === me.uid)) return
+    const revenu = anciens.find(a => a.uid === me.uid) // de retour : il retrouve ses comptes
     const mine = list.findIndex(v => !v.uid && v.email && cleanEmail(v.email) === cleanEmail(me.email))
     const voyageurs = mine >= 0
       ? list.map((v, i) => (i === mine ? { ...v, uid: me.uid, ...(days && { days }) } : v))
-      : [...list, { id: 'v_' + Date.now(), name: me.name, email: me.email, uid: me.uid, ...(days && { days }) }]
-    tx.update(tripRef(tripId), { voyageurs, updatedAt: Date.now() })
+      : [...list, { id: revenu?.id || 'v_' + Date.now(), name: me.name, email: me.email, uid: me.uid, ...(days && { days }) }]
+    tx.update(tripRef(tripId), { voyageurs, ...(revenu && mine < 0 && { anciens: anciens.filter(a => a !== revenu) }), updatedAt: Date.now() })
   })
 }
 
@@ -332,50 +363,25 @@ export const deleteShareLink = code => deleteDoc(doc(db, 'invites', code))
 
 // ─── ADMINISTRATION ────────────────────────────────────────────────────────
 
+// Tous les comptes, avec les séjours où chacun est (les siens et ceux où il est invité)
 export async function getAllUsersWithTrips() {
-  try {
-    const [users, trips] = await Promise.all([getDocs(collection(db, 'users')), getDocs(collection(db, 'trips'))])
-    const all = trips.docs.map(d => ({ ...d.data(), id: d.id }))
-    return users.docs.map(d => {
+  const [users, trips] = await Promise.all([getDocs(collection(db, 'users')), getDocs(collection(db, 'trips'))])
+  const all = trips.docs.map(d => ({ ...d.data(), id: d.id }))
+  return {
+    trips: all,
+    users: users.docs.map(d => {
       const u = d.data()
       return {
         uid: d.id, email: u.email || null, name: u.name || null, photo: u.photo || null, provider: u.provider || null,
         joinedAt: u.createdAt || null, lastLoginAt: u.lastLoginAt || null, updatedAt: u.updatedAt || 0,
-        trips: all.filter(t => t.ownerUid === d.id), oldTrips: u.migratedAt ? [] : u.trips || [],
+        trips: all.filter(t => t.memberUids?.includes(d.id)), oldTrips: u.migratedAt ? [] : u.trips || [],
       }
-    }).sort((a, b) => b.updatedAt - a.updatedAt)
-  } catch (e) { console.warn('Administration :', e.code); return [] }
+    }).sort((a, b) => b.updatedAt - a.updatedAt),
+  }
 }
-
-export async function adminLoadUserData(uid) {
-  const snap = await getDocs(query(collection(db, 'trips'), where('ownerUid', '==', uid)))
-  return { trips: snap.docs.map(d => ({ ...d.data(), id: d.id })) }
-}
-export const adminDeleteTrip = (uid, tripId) => deleteTripCloud(tripId, uid)
 
 export async function adminDeleteUser(uid) {
   const mine = await getDocs(query(collection(db, 'trips'), where('memberUids', 'array-contains', uid)))
   for (const t of mine.docs) await forgetPerson(t, uid)
   await deleteDoc(userRef(uid))
 }
-
-export async function adminUpdateTrip(ownerUid, tripId, changes) {
-  try { await updateDoc(tripRef(tripId), { ...tripContent(changes), updatedAt: Date.now() }); return true } catch (e) { console.error(e); return false }
-}
-async function adminEditDays(tripId, edit) {
-  try {
-    await runTransaction(db, async tx => {
-      const snap = await tx.get(tripRef(tripId))
-      tx.update(tripRef(tripId), { days: (snap.data().days || []).map(edit), updatedAt: Date.now() })
-    })
-    return true
-  } catch (e) { console.error(e); return false }
-}
-export const adminAddActivity = (_, tripId, dayId, act) =>
-  adminEditDays(tripId, d => (d.id === dayId ? { ...d, activities: [...(d.activities || []), act] } : d))
-export const adminUpdateActivity = (_, tripId, dayId, actId, changes) =>
-  adminEditDays(tripId, d => (d.id === dayId ? { ...d, activities: (d.activities || []).map(a => (a.id === actId ? { ...a, ...changes } : a)) } : d))
-export const adminDeleteActivity = (_, tripId, dayId, actId) =>
-  adminEditDays(tripId, d => (d.id === dayId ? { ...d, activities: (d.activities || []).filter(a => a.id !== actId) } : d))
-export const adminValidateDay = (_, tripId, dayId) =>
-  adminEditDays(tripId, d => (d.id === dayId ? { ...d, validated: !d.validated } : d))

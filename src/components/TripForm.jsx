@@ -1,6 +1,6 @@
 import { ChampDate } from './Champs'
-import { avertir } from '../utils/dire'
-import { useState, useEffect } from 'react'
+import { avertir, demander } from '../utils/dire'
+import { useState } from 'react'
 import { genId, getDaysBetween, formatDate } from '../utils'
 import { DECORS, decorDe } from '../utils/decor'
 import { couleurs } from '../utils/ciel'
@@ -10,7 +10,7 @@ import { geocodeAddress } from '../hooks/useWeather'
 
 const COLORS = ['#0F6E56','#185FA5','#A32D2D','#BA7517','#7C3AED','#0891B2','#BE185D','#065F46','#92400E','#1E3A5F']
 
-export default function TripForm({ initial: brut, onSave, onClose, onImport }) {
+export default function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
   // Séjour à étapes : le haut du formulaire est la première étape
   const [initial] = useState(() => { const d = brut?.destinations?.[0]; return d ? { ...brut, destination: d.name, startDate: d.startDate, endDate: d.endDate, color: d.color, lat: d.lat, lon: d.lon, headerPhoto: d.headerPhoto, accommodation: d.accommodation, accommodationPhone: d.accommodationPhone, days: d.days || [] } : brut })
   const [form, setForm] = useState(() => initial ? {
@@ -32,11 +32,10 @@ export default function TripForm({ initial: brut, onSave, onClose, onImport }) {
   const [extraDests, setExtraDests] = useState(
     existingDests.length > 1 ? existingDests.slice(1).map(d => ({
       id: d.id, name: d.name || '', startDate: d.startDate || '', endDate: d.endDate || '',
-      accommodation: d.accommodation || '', color: d.color || '#A32D2D',
+      accommodation: d.accommodation || '', accommodationPhone: d.accommodationPhone || '', color: d.color || '#A32D2D',
       lat: d.lat || null, lon: d.lon || null,
     })) : []
   )
-  const [showAddExtra, setShowAddExtra] = useState(false)
 
   const [geocoding, setGeocoding] = useState(false)
   const [geoResult, setGeoResult] = useState(null)
@@ -60,7 +59,7 @@ export default function TripForm({ initial: brut, onSave, onClose, onImport }) {
     }
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!form.name.trim()) return avertir('Donne un nom au séjour')
     if (!form.startDate || !form.endDate) return avertir("Choisis les dates d'arrivée et de départ")
     if (form.endDate < form.startDate) return avertir("Le départ est avant l'arrivée")
@@ -68,11 +67,21 @@ export default function TripForm({ initial: brut, onSave, onClose, onImport }) {
     if (extraDests.some(d => !d.name.trim() || !d.startDate || !d.endDate || d.endDate < d.startDate)) return avertir('Vérifie la ville et les dates de chaque étape')
 
     const validDates = new Set(getDaysBetween(form.startDate, form.endDate))
+    if (validDates.size > 400) return avertir('Vérifie les dates : le séjour dure plus d\'un an')
+
+    // Pendant que la fenêtre était ouverte, quelqu'un a pu changer le programme : on part de la dernière version
+    const vraies = actuel?.destinations?.length ? actuel.destinations : null, joursDe = (id, avant) => (vraies ? vraies.find(d => d.id === id)?.days : null) || avant || []
+    const premiers = existingDests.length ? joursDe(existingDests[0].id, initial.days) : actuel?.days || initial?.days || []
+    if (initial) {
+      const garde = (l, d) => l.filter(j => !d || j.date < d.startDate || j.date > d.endDate)
+      const partent = [...garde(premiers, form), ...existingDests.slice(1).flatMap(d => garde(joursDe(d.id, d.days), extraDests.find(x => x.id === d.id)))].flatMap(j => j.activities || [])
+      if (partent.length && !await demander(`Enregistrer ces dates ? ${partent.length > 1 ? `${partent.length} activités sont` : `« ${partent[0].title} » est`} en dehors, et ${partent.length > 1 ? 'seront supprimées' : 'sera supprimée'} du planning. Déplace-les d'abord si tu veux les garder.`)) return
+    }
 
     let days
     if (initial) {
       // Keep existing days that are IN the range (preserving activities)
-      const kept = initial.days.filter(d => validDates.has(d.date))
+      const kept = premiers.filter(d => validDates.has(d.date))
       const keptDates = new Set(kept.map(d => d.date))
       // Add new dates not already present
       const added = [...validDates].filter(d => !keptDates.has(d)).map(date => ({
@@ -96,14 +105,14 @@ export default function TripForm({ initial: brut, onSave, onClose, onImport }) {
           const existDest = existingDests.find(d => d.id === ed.id)
           let edDays
           if (existDest?.days) {
-            const kept = existDest.days.filter(d => edDates.includes(d.date))
+            const kept = joursDe(ed.id, existDest.days).filter(d => edDates.includes(d.date))
             const keptDates = new Set(kept.map(d => d.date))
             const added = edDates.filter(d => !keptDates.has(d)).map(date => ({ id: genId('day'), date, label: formatDate(date), validated: false, activities: [] }))
             edDays = [...kept, ...added].sort((a, b) => a.date.localeCompare(b.date))
           } else {
             edDays = edDates.sort().map(date => ({ id: genId('day'), date, label: formatDate(date), validated: false, activities: [] }))
           }
-          return { id: ed.id || genId('dest'), name: ed.name, startDate: ed.startDate, endDate: ed.endDate, color: ed.color, lat: ed.lat, lon: ed.lon, headerPhoto: existDest?.headerPhoto || null, accommodation: ed.accommodation, accommodationPhone: '', days: edDays }
+          return { id: ed.id || genId('dest'), name: ed.name, startDate: ed.startDate, endDate: ed.endDate, color: ed.color, lat: ed.lat, lon: ed.lon, headerPhoto: existDest?.headerPhoto || null, accommodation: ed.accommodation, accommodationPhone: ed.accommodationPhone || '', days: edDays }
         })
       ]),
     } : existingDests.length ? { destinations: [] } : {}) })

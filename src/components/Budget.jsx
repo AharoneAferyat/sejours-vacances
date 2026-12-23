@@ -1,12 +1,14 @@
-import { Choix, Coche } from './Champs'
+import { Choix } from './Champs'
 import { annulable, avertir, demander } from '../utils/dire'
 import { useState } from 'react'
 import { isThere, isPartial } from '../utils/presence'
 import { monCout } from '../utils/prive'
 import { sharesOf, calcBalances } from '../utils/budget'
+import { OPTIONS } from '../options'
+import { gensDesComptes } from '../utils/voyageurs'
 import { cap, euros, jourCourt } from '../utils/texte'
 
-const R = 16, SP = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 }
+const SP = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 }
 const CAT_LABELS = { transport: 'Transport', repas: 'Repas', activites: 'Activités', hebergement: 'Hébergement', courses: 'Courses', autre: 'Autre' }
 // Au centime près dans les listes, pour s'y retrouver avec ses factures
 const centimes = n => (+n || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(+n) ? 0 : 2 })
@@ -49,7 +51,7 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
       onAdd({ ...(initial || { id: 'exp_' + Date.now(), createdAt: Date.now() }), ...form, parts, participants: Object.keys(parts), byNights: false, amount: sommeParts(parts) })
       return onClose()
     }
-    if (!form.label.trim() || !form.amount) return avertir('Il manque la description ou le montant')
+    if (!form.label.trim() || !(parseFloat(form.amount) > 0)) return avertir('Il manque la description ou le montant')
     if (isEditing) {
       onAdd({ ...initial, ...form, parts: null, amount:parseFloat(form.amount), activityId: form.activityId || '' })
     } else {
@@ -63,7 +65,7 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
         <h2 style={{ marginBottom:SP.lg }}>{isEditing ? 'Modifier la dépense' : 'Nouvelle dépense'}</h2>
         <div className="form-group"><label>Description *</label><input value={form.label} onChange={e=>set('label',e.target.value)} placeholder="ex: Déjeuner au refuge…" autoFocus /></div>
         <div className="form-row">
-          <div className="form-group"><label>Montant (€) *</label><input type="number" step="0.01" value={form.type === 'common' && form.parts ? sommeParts(form.parts) : form.amount} readOnly={form.type === 'common' && !!form.parts} onChange={e=>set('amount',e.target.value)} placeholder="0" /></div>
+          <div className="form-group"><label>Montant (€) *</label><input type="number" inputMode="decimal" min="0" step="0.01" value={form.type === 'common' && form.parts ? sommeParts(form.parts) : form.amount} readOnly={form.type === 'common' && !!form.parts} onChange={e=>set('amount',e.target.value)} placeholder="0" /></div>
           <div className="form-group"><label>Catégorie</label>
             <Choix etiquette="Catégorie" value={form.category} onChange={e=>set('category',e.target.value)}>{Object.entries(CAT_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Choix>
           </div>
@@ -92,11 +94,11 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
         </div>
         {form.type==='common' && (<>
           <div className="form-group"><label>Payé par</label>
-            <Choix etiquette="Payé par" value={form.payerId} onChange={e=>set('payerId',e.target.value)}>{voyageurs.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Choix>
+            <Choix etiquette="Payé par" value={form.payerId} onChange={e=>set('payerId',e.target.value)}>{gensDesComptes(trip, voyageurs).filter(v => !v.parti || v.id === form.payerId).map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Choix>
           </div>
           <div className="form-group"><label>Pour qui</label>
             {!form.parts && <div className="q9-onglets petit">
-              <button type="button" aria-pressed={form.participants.length===voyageurs.length} onClick={()=>set('participants', form.participants.length===voyageurs.length?[]:voyageurs.map(v=>v.id))}>Tous</button>
+              <button type="button" aria-pressed={form.participants.length===voyageurs.length} onClick={()=>set('participants', voyageurs.map(v=>v.id))}>Tous</button>
               {voyageurs.map(v=>(
                 <button type="button" key={v.id} aria-pressed={form.participants.includes(v.id)} onClick={()=>toggleP(v.id)}>{v.name}</button>
               ))}
@@ -149,7 +151,9 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
 
   const cout = monCout(trip, activeVoyageurId), total = cout.total
   const { balances, debts } = calcBalances(toutes, voyageurs, trip)
-  const nom = id => voyageurs.find(v => v.id === id)?.name || '?'
+  // Quelqu'un parti avec des dépenses en cours reste dans les comptes
+  const gens = gensDesComptes(trip, voyageurs)
+  const nom = id => gens.find(v => v.id === id)?.name || 'quelqu\'un'
 
   const ajouter = e => (e.type === 'common' ? onUpdate({ expenses: [...toutes, e] }) : savePerso([...perso, e]))
   const modifier = e => {
@@ -168,6 +172,11 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
   }
   const regler = d => ajouter({ id: 'exp_settle_' + Date.now(), label: `${d.from.name} a remboursé ${d.to.name}`, amount: d.amount, category: 'autre', type: 'common', payerId: d.from.id, participants: [d.to.id], dayId: '', date: '', settled: true, createdAt: Date.now() })
 
+  // Un petit mot tout prêt pour récupérer son argent
+  const relance = async d => {
+    const text = `Salut ${d.from.name} ! Pour « ${trip.name} », il reste ${centimes(d.amount)} à me rembourser. Tu peux me les envoyer quand tu as un moment ? Merci !`
+    try { if (navigator.share) return await navigator.share({ text }); await navigator.clipboard.writeText(text); avertir(`Message copié. Colle-le à ${d.from.name} où tu veux.`) } catch (e) { if (e.name !== 'AbortError') avertir(text) }
+  }
   const liste = [...(filtre === 'perso' ? [] : communes), ...(filtre === 'communes' ? [] : perso)]
     .filter(e => (e.label || '').toLowerCase().includes(cherche.toLowerCase()))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
@@ -175,7 +184,7 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
   const miennes = [...perso, ...communes.map(e => ({ ...e, amount: sharesOf(e, voyageurs, trip).find(p => p.id === activeVoyageurId)?.amount || 0 }))]
   const parCat = Object.entries(CAT_LABELS).map(([id, label]) => [label, somme(miennes.filter(e => (e.category || 'autre') === id))]).filter(r => r[1]).sort((a, b) => b[1] - a[1])
   const parJour = days.map(d => [cap(jourCourt(d.date)), somme(miennes.filter(e => e.dayId === d.id))])
-  const parPersonne = voyageurs.map(v => [v.name, somme(communes.filter(e => e.payerId === v.id))])
+  const parPersonne = gens.map(v => [v.name, somme(communes.filter(e => e.payerId === v.id))]).filter(r => r[1])
 
   return (
     <>
@@ -201,17 +210,17 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
           <div>
             <h2>Qui doit combien</h2>
             <p>Chacun paie pour ce qu'il partage, selon les jours où il est là.</p>
-            <ul className="q9-soldes">{voyageurs.map(v => <li key={v.id}><span>{v.name}</span><b>{balances[v.id] > 0.5 ? `reçoit ${euros(balances[v.id])}` : balances[v.id] < -0.5 ? `doit ${euros(-balances[v.id])}` : 'à jour'}</b></li>)}</ul>
+            <ul className="q9-soldes">{gens.filter(v => !v.parti || Math.abs(balances[v.id]) > 0.05).map(v => <li key={v.id}><span>{v.name}{v.parti && ' (parti)'}</span><b>{balances[v.id] > 0.05 ? `reçoit ${centimes(balances[v.id])}` : balances[v.id] < -0.05 ? `doit ${centimes(-balances[v.id])}` : 'à jour'}</b></li>)}</ul>
           </div>
           <div>
             {debts.length === 0 ? <p className="q9-vide-liste">Tout le monde est quitte.</p> : (
               <ul className="q9-lignes">
-                {debts.map(d => <li key={d.from.id + d.to.id}><b>{d.from.name} rembourse {d.to.name}</b><b>{euros(d.amount)}</b><button className="q9-lien" onClick={() => regler(d)}>C'est réglé</button></li>)}
+                {debts.map(d => <li key={d.from.id + d.to.id}><b>{d.from.name} rembourse {d.to.name}</b><b>{centimes(d.amount)}</b><button className="q9-lien" onClick={() => regler(d)}>C'est réglé</button>{OPTIONS.relance && d.to.id === activeVoyageurId && !d.from.parti && <button className="q9-lien" onClick={() => relance(d)}>Lui rappeler</button>}</li>)}
               </ul>
             )}
             {rendus.length > 0 && (
               <details className="q9-rendus"><summary>Déjà remboursé ({rendus.length})</summary>
-                <ul>{rendus.map(e => <li key={e.id}><span>{e.label}, {euros(e.amount)}</span><button className="q9-lien" onClick={() => supprimer(e)}>Annuler</button></li>)}</ul>
+                <ul>{rendus.map(e => <li key={e.id}><span>{e.label}, {centimes(e.amount)}</span><button className="q9-lien" onClick={() => supprimer(e)}>Annuler</button></li>)}</ul>
               </details>
             )}
           </div>

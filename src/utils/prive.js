@@ -1,6 +1,6 @@
 // « C'est pour qui ? » : ce qui est pour moi est enregistré à part (trips/{id}/prives/{uid}).
 // À l'écran, tout est réuni dans le séjour ; à l'enregistrement, chaque chose repart à sa place.
-// privé = { depenses, resas, infos, budget }. Les réservations et infos privées portent `prive: true`.
+// privé = { depenses, resas, infos, courses, budget }. Les réservations, infos et courses privées portent `prive: true`.
 import { sharesOf } from './budget'
 
 export const MOI = '@moi' // un trajet pour moi dans un séjour pas encore créé : addTrip met mon voyageur
@@ -16,6 +16,7 @@ export function avecPrive(t, p, uid) {
   return {
     ...t, monBudget,
     resas: parId([...(t.resas || []), ...marque(p.resas)]), infoBlocks: parId([...(t.infoBlocks || []), ...marque(p.infos)]),
+    ...((t.courses || p.courses) && { courses: parId([...(t.courses || []), ...marque(p.courses)]) }),
     voyageurData: { ...t.voyageurData, [vid]: { ...mien, depenses: parId([...(mien?.depenses || []), ...(p.depenses || [])]) } },
   }
 }
@@ -34,6 +35,7 @@ export function separe(changes, t, p, uid) {
   if ('budgetPrive' in commun) { prive.budget = commun.budgetPrive; delete commun.budgetPrive }
   if (commun.resas) { prive.resas = commun.resas.filter(r => r.prive); commun.resas = commun.resas.filter(r => !r.prive) }
   if (commun.infoBlocks) { prive.infos = commun.infoBlocks.filter(b => b.prive); commun.infoBlocks = commun.infoBlocks.filter(b => !b.prive) }
+  if (commun.courses) { prive.courses = commun.courses.filter(c => c.prive); commun.courses = commun.courses.filter(c => !c.prive) }
   if (commun.voyageurData?.[vid]) {
     const { depenses, budget, ...mien } = commun.voyageurData[vid]
     prive.depenses = depenses || []
@@ -46,7 +48,7 @@ export function separe(changes, t, p, uid) {
 // Ce qui est encore dans la partie commune alors que c'est à moi : d'avant la v7, ou créé à l'instant
 export function aDeplacer(t, uid) {
   const vid = voyageurDe(t, uid), mien = t.voyageurData?.[vid]
-  return !!vid && !!(mien?.depenses?.length || mien?.budget !== undefined || t.resas?.some(r => r.prive) || t.infoBlocks?.some(b => b.prive))
+  return !!vid && !!(mien?.depenses?.length || mien?.budget !== undefined || t.resas?.some(r => r.prive) || t.infoBlocks?.some(b => b.prive) || t.courses?.some(c => c.prive))
 }
 
 // Un trajet ou une activité peut n'être que pour une personne : `pour` = son voyageur, vide = tout le groupe

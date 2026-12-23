@@ -14,6 +14,10 @@ import Logo from './Logo'
 import JourJ from './JourJ'
 import Pistes from './Pistes'
 import { DessinSac } from './Paysage'
+import { OPTIONS } from '../options'
+import Mots from '../idees/Mots'
+import CestMoi from '../idees/CestMoi'
+import Nouveautes from '../idees/Nouveautes'
 
 /* ── Activity Detail Modal (from hype up) ── */
 function ActivityModal({ act, dayLabel, onClose, onValidate, onSkip, onGoTo }) {
@@ -40,7 +44,7 @@ function ActivityModal({ act, dayLabel, onClose, onValidate, onSkip, onGoTo }) {
           {act.distanceKm > 0 && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}><Icon name="distance" size={17} /> {act.distanceKm} km</span>}
           {act.dplus > 0 && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}><Icon name="monte" size={17} /> {act.dplus}m D+</span>}
           {act.difficulty && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}>{act.difficulty}</span>}
-          {act.price && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}><Icon name="prix" size={17} /> {act.price}</span>}
+          {act.price && <span style={{ fontSize: '.8rem', padding: '3px 10px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text-muted)' }}><Icon name="prix" size={17} /> {act.price}{/^[\d.,]+$/.test(act.price) && ' €'}</span>}
         </div>
 
         {/* Description */}
@@ -200,7 +204,7 @@ function Presence({ trip }) {
   )
 }
 
-export default function Dashboard({ trip, uid, monId, sac, onChange, valise, depense, lieu, onToggleValise, onUpdateDay, onUpdateTrip, onScrollToDay, onAskAI, onInvite, onOpenVoyageurs, onAjouter, setTab }) {
+export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, monId, sac, onChange, valise, depense, lieu, onToggleValise, onUpdateActivity, onUpdateTrip, onScrollToDay, onAskAI, onInvite, onOpenVoyageurs, onAjouter, setTab }) {
   const [selected, setSelected] = useState(null) // { actId, dayId }
   const [envie, setEnvie] = useState('')
   const [voirPhotos, setVoirPhotos] = useState(false)
@@ -224,7 +228,7 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
 
   const day = selected && days.find(d => d.id === selected.dayId)
   const act = day?.activities.find(a => a.id === selected.actId)
-  const change = fn => onUpdateDay(day.id, { activities: day.activities.map(a => (a.id === act.id ? { ...a, ...fn(a) } : a)) })
+  const change = fn => onUpdateActivity(day.id, act.id, fn)
   const ouvrir = (a, d) => setSelected({ actId: a.id, dayId: d.id })
   const envoieEnvie = e => { e.preventDefault(); onAskAI(envie.trim()) }
 
@@ -233,6 +237,9 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
 
   return (
     <>
+      {retrouve && <CestMoi key={'m' + trip.id} trip={complet} moi={monId} uid={uid} onChange={onChange} />}
+      {OPTIONS.nouveautes && !admin && <Nouveautes key={trip.id} trip={complet} moi={monId} />}
+      {(OPTIONS.message || OPTIONS.sondage) && !(trip.closed && !trip.message && !trip.sondages?.length) && <Mots trip={trip} moi={monId} chef={chef} onChange={onChange} />}
       {trip.options?.length > 0 && <Pistes trip={trip} uid={uid} monId={monId} onChange={onChange} />}
       {fini ? (
         <section>
@@ -242,11 +249,11 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
               <p>{[`${days.length} jour${days.length > 1 ? 's' : ''}`, `${nb} activité${nb > 1 ? 's' : ''}`, km > 0 && `${nombre(km)} km`, montee > 0 && `${montee} m de montée`].filter(Boolean).join(', ')}.</p>
               <div className="q9-actions">
                 <button className="q9-btn" onClick={() => setVoirPhotos(v => !v)}>{voirPhotos ? 'Masquer les photos' : `Voir les photos (${photos.length})`}</button>
-                {!trip.closed && <button className="q9-btn" onClick={async () => await demander('Clore ce séjour ? Il ne sera plus modifiable.') && onUpdateTrip(trip.id, { closed: true })}>Clore le séjour</button>}
-                {!trip.archived && <button className="q9-btn" onClick={async () => await demander('Archiver ce séjour ? Tu le retrouveras dans « Gérer », en haut.') && annulable('Séjour archivé', () => onUpdateTrip(trip.id, { archived: true }))}>Archiver</button>}
+                {!trip.closed && trip.ownerUid === uid && <button className="q9-btn" onClick={async () => await demander('Clore ce séjour ? Plus personne ne pourra le changer, sauf les comptes et les photos. Tu pourras le rouvrir.') && onUpdateTrip(trip.id, { closed: true })}>Clore le séjour</button>}
+                {!trip.archived && !admin && <button className="q9-btn" onClick={async () => await demander('Archiver ce séjour ? Il est rangé chez toi seulement. Tu le retrouveras dans « Gérer », en haut.') && annulable('Séjour archivé', () => onUpdateTrip(trip.id, { archived: true }))}>Archiver</button>}
               </div>
             </div>
-            {voirPhotos ? <SouvenirPhotos trip={trip} uid={uid} all={photos} /> : <p>{trip.closed ? 'Ce séjour est clos.' : 'Chacun peut ajouter ses photos, jour par jour.'}</p>}
+            {voirPhotos ? <SouvenirPhotos trip={trip} uid={uid} all={photos} /> : <p>Chacun peut ajouter ses photos, jour par jour.</p>}
           </div>
         </section>
       ) : jour?.date === today && avant <= 0 ? (
@@ -332,7 +339,7 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
               <Presence trip={trip} />
               <button className="q9-btn q9-vide" onClick={onOpenVoyageurs}>Gérer les voyageurs</button>
             </div>
-            {!fini && <div className="q9-carte"><h3>Inviter un ami</h3><InvitePanel trip={trip} uid={uid} onInvite={onInvite} onChange={onChange} /></div>}
+            {!fini && <div className="q9-carte"><h3>Inviter un ami</h3><InvitePanel trip={trip} uid={uid} admin={admin} onInvite={onInvite} onChange={onChange} /></div>}
           </div>
           <footer><Logo size={28} /><span>Organise tes séjours entre amis</span></footer>
         </div>
@@ -342,7 +349,7 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
         <ActivityModal act={act} dayLabel={day.label} onClose={() => setSelected(null)}
           onGoTo={() => { setSelected(null); onScrollToDay(day.id) }}
           onSkip={() => change(a => ({ skipped: !a.skipped, done: false }))}
-          onValidate={() => change(a => ({ done: !a.done }))} />
+          onValidate={() => change(a => ({ done: !a.done, skipped: false }))} />
       )}
     </>
   )

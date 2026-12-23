@@ -55,7 +55,7 @@ export const MESSAGES = [
     const { debts } = calcBalances(trip.expenses, trip.voyageurs || [], trip)
     return { emoji: '💶', titre: `Les comptes de ${trip.name}`, objet: `Les comptes : ${trip.name}`,
       fin: debts.length ? '' : 'Tout est réglé, personne ne doit rien.',
-      parties: debts.length ? [{ points: debts.map(d => ({ texte: `${d.from.name} rembourse ${d.amount} € à ${d.to.name}` })) }] : [] }
+      parties: debts.length ? [{ points: debts.map(d => ({ texte: `${d.from.name} rembourse ${d.amount.toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(d.amount) ? 0 : 2 })} € à ${d.to.name}` })) }] : [] }
   } },
 ]
 
