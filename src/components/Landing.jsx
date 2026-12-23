@@ -52,9 +52,10 @@ const PISTES = [
 ]
 const DETTES = [['Manon', '320 €'], ['Jo', '200 €'], ['Karim', '120 €']]
 const QUESTIONS = [
+  ['Ça marche sans réseau ?', "Oui. Une fois ton séjour ouvert sur ton téléphone, tu le retrouves dans le train ou en montagne. Tes changements partent quand le réseau revient."],
   ["C'est payant ?", 'Non. Il suffit de créer un compte.'],
   ['Mes amis doivent-ils avoir un compte ?', "Oui, un compte gratuit. Ils ouvrent ton lien ou scannent ton QR code, s'inscrivent, et le séjour les attend."],
-  ['Mon séjour est déjà réservé, ça sert encore ?', "Oui. Donne à l'IA la page du séjour ou tes billets : elle prépare le planning, tu relis et tu corriges. Restent le budget, les valises et les amis à inviter."],
+  ['Mon séjour est déjà réservé, ça sert encore ?', "Oui. Donne à l'IA la page du séjour ou tes billets : elle prépare le planning et note les prix écrits, tu relis et tu corriges. Restent les valises et les amis à inviter."],
   ["Un ami ne vient que deux jours, c'est possible ?", 'Oui. Choisis ses jours en l\'invitant : il ne paie que sa part de ces jours-là.'],
   ["Peut-on se fier à l'IA ?", "Ce sont des idées, pas des certitudes. Vérifie les horaires et l'état des sentiers sur les sites officiels avant de partir."],
   ['Qui voit mon séjour ?', 'Les personnes que tu invites. La personne qui gère le site peut aussi y accéder, pour dépanner.'],
@@ -216,7 +217,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
         <div className="q9-in q9-duo">
           <div>
             <h2>Le jour J, tout est affiché</h2>
-            <p>Chaque journée a son planning. Sur place, Quai 9 s'ouvre sur la suite : le prochain rendez-vous, le temps qu'il fait et ce qu'il faut mettre dans le sac.</p>
+            <p>Chaque journée a son planning. Sur place, Quai 9 s'ouvre sur la suite : le prochain rendez-vous, le temps qu'il fait et ce qu'il faut mettre dans le sac. Les numéros de train et les réservations sont à portée de main, même sans réseau.</p>
           </div>
           <div className="q9-panneau">
             <div className="q9-panneau-tete" aria-hidden="true"><span>Heure</span><span>Destination</span><span>13:50</span></div>
@@ -242,7 +243,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
         <div className="q9-in q9-duo">
           <div>
             <h2>Rien n'est resté sur le lit</h2>
-            <p>Une valise par voyageur, et un sac à dos qui change selon la sortie du jour. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
+            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, une valise par voyageur, et un sac à dos qui change selon la sortie du jour. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
             <div className="q9-liste">
               <b>Le sac de Manon pour mardi</b>
               {SAC.map((t, i) => <label key={t}><input type="checkbox" checked={sac[i]} onChange={() => bascule(setSac, i)} /><span>{t}</span></label>)}

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { resasDu } from '../utils/resas'
+import { Reference } from './Reservations'
 import { rdvDu, texteRdv } from '../utils/rendezvous'
 import { useWeather } from '../hooks/useWeather'
 
@@ -20,7 +22,7 @@ function etats(activites, now) {
 }
 
 // Le jour même : un panneau de gare avec la suite du programme, le temps et le sac à préparer
-export default function JourJ({ trip, jour, numero, total, sac, onOpen, onAjouter, onPlanning }) {
+export default function JourJ({ trip, moi, jour, numero, total, sac, onOpen, onAjouter, onPlanning }) {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id) }, [])
   const { weather } = useWeather(trip.lat, trip.lon)
@@ -31,6 +33,7 @@ export default function JourJ({ trip, jour, numero, total, sac, onOpen, onAjoute
   const suivant = lignes.findIndex(l => l[1] === 'suivant'), cours = lignes.findIndex(l => l[1] === 'cours')
   const reste = lignes.some(l => l[1] === '')
   const affaires = [...new Map([...activites.filter(a => !a.done && !a.skipped).flatMap(a => a.gear || []), ...sac.filter(o => !o.done).map(o => o.text)].map(x => [x.toLowerCase(), x])).values()]
+  const resas = resasDu(trip, jour.date, moi)
   const pluie = weather?.rainProb >= 50
 
   return (
@@ -39,6 +42,7 @@ export default function JourJ({ trip, jour, numero, total, sac, onOpen, onAjoute
         <h2>{suivant >= 0 ? `Prochain départ ${lignes[suivant][0]}` : cours >= 0 ? 'C\'est en cours' : reste ? 'La journée est à vous' : activites.length ? 'Terminus pour aujourd\'hui' : 'Rien de prévu aujourd\'hui'}</h2>
         <p>Jour {numero} sur {total}{weather ? `. Il fait ${weather.temp}°${weather.label ? `, ${weather.label.toLowerCase()}` : ''}, et ${weather.tempMax}° au plus chaud${pluie ? '. Prends de quoi t\'abriter' : ''}` : ''}.</p>
         {rdvDu(trip, jour.date) && <p className="q9-dansac"><b>Rendez-vous</b> {texteRdv(rdvDu(trip, jour.date))}.</p>}
+        {resas.length > 0 && <ul className="q9-resas-jour">{resas.map(r => <li key={r.id}><span><b>{[r.heure, r.titre].filter(Boolean).join(' ')}</b>{(r.lieu || r.note) && <small>{[r.lieu, r.note].filter(Boolean).join(', ')}</small>}</span><Reference r={r} /></li>)}</ul>}
         {activites.length > 0 && (
           <div className="q9-panneau">
             <div className="q9-panneau-tete" aria-hidden="true"><span>Heure</span><span>Destination</span><span>{String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}</span></div>

@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import Logo from './Logo'
 import Icon from './Icon'
 import Fenetre from './Fenetre'
+import Dupliquer from './Dupliquer'
+import { useEnLigne } from '../utils/horsLigne'
+import { resteAFaire } from '../utils/taches'
 import ShareModal from './ShareModal'
 import Rendezvous from './Rendezvous'
 import { Paysage } from './Paysage'
@@ -26,7 +29,7 @@ const PAGES = {
 const s = n => (n > 1 ? 's' : '')
 
 // Le grand titre et la phrase du haut, pour chaque écran
-function titres(tab, { trip, days, valise, depense, nom, valiseDe, mesDates }) {
+function titres(tab, { aFaire = 0, trip, days, valise, depense, nom, valiseDe, mesDates }) {
   if (PAGES[tab]) return PAGES[tab]
   if (!trip) return [nom ? `Bienvenue à bord, ${nom}` : 'Bienvenue à bord', 'Choisis une destination et des dates, ou donne un lien à l\'IA. Le décor, la photo et la météo suivent.']
   const lieu = trip.destination || trip.name
@@ -57,7 +60,7 @@ function titres(tab, { trip, days, valise, depense, nom, valiseDe, mesDates }) {
   const avant = ecart(today, mesDates?.[0] || trip.startDate), apres = ecart(mesDates?.at(-1) || trip.endDate || trip.startDate, today)
   const n = trip.voyageurs?.length || 1
   const vides = (trip.days || []).filter(d => d.date >= today && !d.activities?.some(a => !a.skipped)).length
-  const reste = [vides > 0 && `${enLettres(vides)} jour${s(vides)} à remplir`, manque > 0 && 'ta valise à finir'].filter(Boolean).join(' et ')
+  const reste = [vides > 0 && `${enLettres(vides)} jour${s(vides)} à remplir`, aFaire > 0 && `${enLettres(aFaire)} chose${s(aFaire)} à faire`, manque > 0 && 'ta valise à finir'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1')
   const phrase = reste ? `Il reste ${reste}.` : 'Tout est prêt.'
   if (apres > 0) return [`${lieu}, c'était bien`, apres === 1 ? 'Vous êtes rentrés hier.' : `Vous êtes rentrés il y a ${apres} jours.`]
   if (avant <= 0) return [`${lieu}, jour ${1 - avant}`, phrase]
@@ -88,7 +91,7 @@ function Billet({ trip, arrivee, onChange, mesDates, onPoinconner }) {
   )
 }
 
-function MesSejours({ trips, trip, uid, onClose, onSelect, onNew, onEdit, onDelete, onArchive }) {
+function MesSejours({ trips, trip, uid, onClose, onDupliquer, onSelect, onNew, onEdit, onDelete, onArchive }) {
   const rows = [...trips].sort((a, b) => !!a.archived - !!b.archived)
   const mine = t => t.ownerUid === uid
   const remove = async t => await demander(mine(t) ? `Supprimer « ${t.name} » pour tout le monde ? On ne peut pas revenir en arrière.` : `Quitter « ${t.name} » ? Le séjour reste chez les autres voyageurs.`) && onDelete(t.id)
@@ -103,6 +106,7 @@ function MesSejours({ trips, trip, uid, onClose, onSelect, onNew, onEdit, onDele
             </button>
             <div>
               <button className="btn" onClick={() => { onEdit(t); onClose() }} aria-label={`Modifier ${t.name}`}>Modifier</button>
+              {t.startDate && <button className="btn" onClick={() => onDupliquer(t)} aria-label={`Dupliquer ${t.name}`}>Dupliquer</button>}
               {t.archived && <button className="btn" onClick={() => onArchive(t.id, false)}>Désarchiver</button>}
               <button className="btn btn-danger" onClick={() => remove(t)} aria-label={`${mine(t) ? 'Supprimer' : 'Quitter'} ${t.name}`}>{mine(t) ? 'Supprimer' : 'Quitter'}</button>
             </div>
@@ -116,7 +120,7 @@ function MesSejours({ trips, trip, uid, onClose, onSelect, onNew, onEdit, onDele
 
 // La barre du haut, toujours visible : les séjours (le prochain d'abord, les passés ensuite) et le compte
 function Barre({ trips, trip, couleur, initiale, invitations, syncing, onAccueil, onSelect, onNew, onGerer, onCompte }) {
-  const liste = useRef(null)
+  const liste = useRef(null), enLigne = useEnLigne()
   const passe = t => !!t.endDate && t.endDate < getTodayStr()
   const rows = trips.filter(t => !t.archived || t.id === trip?.id).sort((a, b) =>
     passe(a) - passe(b) || (passe(a) ? -1 : 1) * (a.startDate || '9999').localeCompare(b.startDate || '9999'))
@@ -146,16 +150,17 @@ function Barre({ trips, trip, couleur, initiale, invitations, syncing, onAccueil
         </nav>
       )}
       <div className="q9-barre-compte">
-        {syncing && <small role="status">Enregistrement…</small>}
+        {!enLigne ? <small role="status" className="q9-coupe">Sans réseau</small> : syncing && <small role="status">Enregistrement…</small>}
         <button className="q9-moi" onClick={onCompte}><span aria-hidden="true">{initiale}</span>Mon compte{!!invitations && <i aria-label="Invitation reçue" />}</button>
       </div>
     </div>
   )
 }
 
-export default function TripHeader({ mesDates, arrivee, onChange, tab, setTab, train, trip, trips, days, valise, valiseDe, depense, uid, userName, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
-  onSelectTrip, onNewTrip, onEditTrip, onDeleteTrip, onUpdateTrip, onOpenVoyageurs, onSignOut, onAjouter, onPoinconner, meteo }) {
+export default function TripHeader({ monId, mesDates, arrivee, onChange, tab, setTab, train, trip, trips, days, valise, valiseDe, depense, uid, userName, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
+  onSelectTrip, onNewTrip, onCopie, onEditTrip, onDeleteTrip, onUpdateTrip, onOpenVoyageurs, onSignOut, onAjouter, onPoinconner, meteo }) {
   const [ouvert, setOuvert] = useState(null) // null | 'sejours' | 'compte' | 'partage'
+  const [copie, setCopie] = useState(null)
   const [c, setC] = useState(couleurs)
   useVisitPhotos(trips.filter(t => !t.archived || t.id === trip?.id).map(photoDest))
 
@@ -163,7 +168,7 @@ export default function TripHeader({ mesDates, arrivee, onChange, tab, setTab, t
   useEffect(() => { const id = setInterval(() => setC(couleurs()), 60000); return () => clearInterval(id) }, [])
 
   const page = !!PAGES[tab]
-  const [titre, phrase] = titres(tab, { trip, days, valise, depense, nom: userName, valiseDe, mesDates })
+  const [titre, phrase] = titres(tab, { trip, days, valise, depense, nom: userName, valiseDe, mesDates, aFaire: resteAFaire(trip, monId).length })
   const grand = tab === 'dashboard' && trip && !trip.options?.length
   const fermer = () => setOuvert(null)
   const va = t => { setTab(t); fermer() }
@@ -215,12 +220,13 @@ export default function TripHeader({ mesDates, arrivee, onChange, tab, setTab, t
       </header>
       {trip && <Voie tab={tab} setTab={setTab} train={train} couleur={c.near} />}
 
-      {ouvert === 'sejours' && <MesSejours trips={trips} trip={trip} uid={uid} onClose={fermer} onSelect={onSelectTrip} onNew={onNewTrip} onEdit={onEditTrip} onDelete={onDeleteTrip} onArchive={(id, archived) => onUpdateTrip(id, { archived })} />}
+      {ouvert === 'sejours' && <MesSejours onDupliquer={t => { setCopie(t); fermer() }} trips={trips} trip={trip} uid={uid} onClose={fermer} onSelect={onSelectTrip} onNew={onNewTrip} onEdit={onEditTrip} onDelete={onDeleteTrip} onArchive={(id, archived) => onUpdateTrip(id, { archived })} />}
       {ouvert === 'compte' && (
         <Fenetre titre={userName || 'Mon compte'} onClose={fermer}>
           {compte.map(([icon, nom, fn]) => <button key={icon} className="q9-entree" onClick={fn}><Icon name={icon} size={22} />{nom}</button>)}
         </Fenetre>
       )}
+      {copie && <Dupliquer trip={trips.find(t => t.id === copie.id) || copie} uid={uid} onClose={() => setCopie(null)} onCopie={(...a) => { onCopie(...a); setCopie(null) }} />}
       {ouvert === 'partage' && <ShareModal trip={trips.find(t => t.id === trip.id)} uid={uid} onClose={fermer} />}
     </>
   )

@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react'
 import { ChampDate, Choix, Coche } from './Champs'
 import Departs from './Departs'
 import { Train } from './Paysage'
-import Moment, { Jetons } from './Relecture'
+import Moment, { Depense, Jetons } from './Relecture'
 import { separe } from '../utils/separe'
-import { activitesDe, ajouteAuSejour, ajouteJours, bonJour, caleProgramme, construitSejour, departsPossibles, joursAvant, joursHors, lirePistes, lireSejour, liensDans, MAX_FICHIERS, nomsJours, prepareFichier, sejourAComparer } from '../utils/importSejour'
+import { aCompter, activitesDe, ajouteAuSejour, ajouteJours, bonJour, caleProgramme, construitSejour, departsPossibles, depensesALire, joursAvant, joursHors, lirePistes, lireSejour, liensDans, MAX_FICHIERS, montantDe, nomsJours, prepareFichier, sejourAComparer } from '../utils/importSejour'
 import { cap, ecart, jourSemaine, jourCourt, periode } from '../utils/texte'
 
 const euros = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })
@@ -47,7 +47,6 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
   const [lu, setLu] = useState(null)
   const [nom, setNom] = useState('')
   const [retire, setRetire] = useState(() => new Set())
-  const [budget, setBudget] = useState('perso')
   const liens = liensDans(adresse)
 
   const ajouteFichiers = async liste => {
@@ -69,7 +68,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
       // Une date très loin du séjour est sûrement mal lue : on ne la coche pas
       // Tous les moments dans une seule liste, avec leur jour, pour pouvoir les corriger
       const activites = (trip ? r.activites : r.jours.flatMap(j => j.activites.map(a => ({ ...a, jour: j.jour })))).map(marque)
-      setLu({ ...r, activites }); setRetire(new Set(trip ? activites.filter(a => joursHors(trip, a.date) > 7).map(a => a.cle) : []))
+      setLu({ ...r, activites, depenses: depensesALire({ ...r, activites }, trip, vid).map(marque) }); setRetire(new Set(trip ? activites.filter(a => joursHors(trip, a.date) > 7).map(a => a.cle) : []))
       if (!trip) { setNom(r.nom); const c = caleProgramme(debut, r); setMienne(debut); setRepere(debut); setSur(c.sur); setDebut(c.debut); setAvant(c.avant); setApres(null) }
       setEtat('relecture')
     } catch (e) { setErreur(e.message); setEtat('saisie') }
@@ -85,7 +84,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
 
   const enregistrer = () => {
     const activites = gardees.filter(a => a.titre.trim())
-    if (trip) return onSave(t => ajouteAuSejour(t, { ...lu, activites }, { garde: new Set(activites), budget, vid }))
+    if (trip) return onSave(t => ajouteAuSejour(t, { ...lu, activites }, { garde: new Set(activites), vid }))
     if (!debut) return setErreur('Choisis la date de ton départ.')
     if (!sur) { document.getElementById('q9-depart')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return setErreur('Confirme ton départ : touche la bonne date.') }
     if (avant && !nAvant) return setErreur(avant.date ? 'Tu arrives avant le programme : choisis une date plus tôt.' : 'Choisis le jour où tu arrives.')
@@ -96,6 +95,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
 
   const bascule = a => setRetire(r => { const n = new Set(r); n.has(a.cle) ? n.delete(a.cle) : n.add(a.cle); return n })
   const enleve = (cle, o) => setLu(l => ({ ...l, [cle]: l[cle].filter(x => x !== o) }))
+  const change = (d, c) => setLu(l => ({ ...l, depenses: l.depenses.map(x => (x.cle === d.cle ? { ...x, ...c } : x)) }))
   const remplace = (a, liste) => setLu(l => ({ ...l, activites: l.activites.flatMap(x => (x.cle === a.cle ? liste : [x])) }))
   const ajouteMoment = jour => setLu(l => ({ ...l, activites: [...l.activites, marque({ titre: '', emoji: '📌', type: 'autre', debut: '', fin: '', dureeMin: 0, distanceKm: 0, dplus: 0, difficulte: 'facile', prix: 0, resume: '', description: '', conseil: '', materiel: [], neuf: true, ...jour })] }))
   // Une heure corrigée peut changer l'ordre ; sans heure, le moment garde sa place
@@ -120,8 +120,8 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
   const groupes = !lu ? [] : trip
     ? [...new Set(lu.activites.map(a => a.date))].sort().map(d => ({ cle: d, ou: { date: d }, titre: cap(jourCourt(d)), activites: lu.activites.filter(a => a.date === d), hors: joursHors(trip, d) }))
     : tousJours.map(([n, titre]) => ({ cle: n, ou: { jour: n }, titre: [titre, (n < 1 ? avant?.lieu : n > lu.nbJours && apres?.lieu)].filter(Boolean).join(', '), libre: n < 1 || n > lu.nbJours, activites: lu.activites.filter(a => a.jour === n) }))
-  const prix = trip ? gardees.reduce((n, a) => n + a.prix, 0) : 0
-  const vide = trip && lu && !affaires && !lu.infos.length && !lu.adresse && !gardees.length
+  const comptees = aCompter(lu?.depenses), total = comptees.reduce((n, d) => n + montantDe(d.montant), 0)
+  const vide = trip && lu && !affaires && !lu.taches?.length && !lu.reservations?.length && !lu.infos.length && !lu.adresse && !gardees.length && !comptees.length
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && etat === 'saisie' && !texte && !fichiers.length && onClose()}
@@ -187,17 +187,15 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
                 <button type="button" className="q9-lien" onClick={() => ajouteMoment(j.ou)}>Ajouter un moment</button>
               </fieldset>
             ))}
-            {prix > 0 && (
-              <div className="form-group">
-                <label htmlFor="q9-budget">{euros(prix)} dans le budget</label>
-                <Choix id="q9-budget" etiquette="Budget" value={budget} onChange={e => setBudget(e.target.value)}>
-                  <option value="perso">Pour moi seulement</option>
-                  <option value="common">J'ai payé pour le groupe</option>
-                  <option value="">Ne pas compter</option>
-                </Choix>
-              </div>
-            )}
+            <fieldset className="q9-depenses">
+              <legend>{total > 0 ? `${euros(total)} dans le budget` : 'Budget'}</legend>
+              {lu.depenses.length > 0 && <p className="q9-note">Vérifie les montants, et choisis qui est concerné.</p>}
+              <ul>{lu.depenses.map(d => <Depense key={d.cle} d={d} onChange={c => change(d, c)} onSupprime={() => enleve('depenses', d)} />)}</ul>
+              <button type="button" className="q9-lien" onClick={() => setLu(l => ({ ...l, depenses: [...l.depenses, marque({ titre: '', montant: '', categorie: 'autre', date: '', ref: '', pour: 'perso', garde: true, neuf: true })] }))}>Ajouter une dépense</button>
+            </fieldset>
             {(lu.adresse || !trip) && <div className="form-group"><label htmlFor="q9-logement">Logement</label><input id="q9-logement" value={lu.adresse} maxLength={200} onChange={e => setLu(l => ({ ...l, adresse: e.target.value }))} placeholder="Adresse, si tu la connais" /></div>}
+            <Jetons titre="Billets et réservations" liste={lu.reservations || []} nom={r => [r.titre, r.ref].filter(Boolean).join(', ')} onRetire={r => enleve('reservations', r)} />
+            <Jetons titre="À faire avant de partir" liste={lu.taches || []} nom={t => t.texte} onRetire={t => enleve('taches', t)} />
             <Jetons titre={trip ? 'Dans tes bagages' : 'Dans ta valise'} liste={lu.valise} nom={o => o.texte} onRetire={o => enleve('valise', o)} />
             <Jetons titre="Dans le sac à dos" liste={lu.sac} nom={o => o.texte} onRetire={o => enleve('sac', o)} />
             {trip ? lu.infos.map((b, i) => <p key={i} className="q9-lignes-info"><b>{b.titre}</b><br />{b.contenu}<br /><button type="button" className="q9-lien" onClick={() => enleve('infos', b)}>Ne pas garder</button></p>)

@@ -1,3 +1,4 @@
+import { annulable } from '../utils/dire'
 import { useState } from 'react'
 import Icon from './Icon'
 import { Choix, Coche } from './Champs'
@@ -51,7 +52,7 @@ export default function Valise({ items, voyageurs, suggestions, onToggle, onAdd,
                     i.qty > 1 && ['En enlever un', () => onUpdateQty(i.id, i.qty - 1), 'moins'],
                     onMoveToSac && ['Passer dans le sac à dos', () => { onMoveToSac(i); onRemove(i.id) }, 'sac'],
                     i.consumable && onConsume && [i.consumed ? 'Pas encore consommé' : 'Marquer comme consommé', () => onConsume(i.id), 'valide'],
-                    ['Supprimer', () => onRemove(i.id), 'corbeille'],
+                    ['Supprimer', () => annulable(`« ${i.text} » supprimé`, () => onRemove(i.id)), 'corbeille'],
                   ]} />
               ))}
             </ul>

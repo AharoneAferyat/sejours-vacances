@@ -1,11 +1,11 @@
-import { avertir } from '../utils/dire'
+import { avertir, brancheRetour } from '../utils/dire'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { genId, getTodayStr } from '../utils'
 import { merge3, same } from '../utils/merge'
 import {
   onAuthChange, accountInfo, signOutUser, refreshAccount, loadUser, saveUser, migrateOldTrips,
   subscribeToTrips, createTrip, saveTrip, deleteTripCloud, leaveTrip, removeMember, inviteEmail, tripContent,
-  subscribeToInvitations,
+  subscribeToInvitations, envoieInvitation,
 } from '../firebase'
 
 const ADMIN_UIDS = ['lecSvR1xE5Ni17pngVfODqJ0XBs1']
@@ -55,6 +55,15 @@ function fixTrips(trips) {
 
 const fixTrip = t => fixTrips([t])[0]
 
+// Ce qui n'a pas pu partir faute de réseau reste sur l'appareil, même si la page est fermée
+const CLE = 'q9_attente'
+function attente(uid, liste) {
+  try { liste ? localStorage.setItem(CLE, JSON.stringify({ uid, liste })) : localStorage.removeItem(CLE) } catch (e) { console.warn('En attente :', e.message) }
+}
+function enAttente(uid) {
+  try { const a = JSON.parse(localStorage.getItem(CLE) || 'null'); return a?.uid === uid ? a.liste : [] } catch { return [] }
+}
+
 export function useStore() {
   const [user, setUser] = useState(null) // { uid, email, name, emailVerified }
   const [authLoading, setAuthLoading] = useState(true)
@@ -100,8 +109,11 @@ export function useStore() {
       const base = received.current.get(t.id)
       return base ? saveTrip(t.id, base, t, fixTrip) : createTrip(uid, t)
     }))
+    const garde = changed.map(t => ({ id: t.id, base: received.current.has(t.id) ? tripContent(received.current.get(t.id)) : null, local: tripContent(t) }))
+    attente(uid, garde)
     let ok = true
     try { await saving.current } catch (e) { ok = false; console.warn('Enregistrement :', e.code || e) }
+    if (ok) attente(uid, null)
     saving.current = null
     setSyncing(false)
     setSaveError(!ok)
@@ -114,6 +126,19 @@ export function useStore() {
     clearTimeout(timer.current)
     timer.current = setTimeout(save, 700)
   }, [apply, save])
+
+  // « Annuler » : remet ce que l'action a enlevé, sans toucher à ce que les autres ont changé depuis
+  useEffect(() => brancheRetour(action => {
+    const avant = current.current.trips
+    action()
+    const apres = current.current.trips
+    const touches = avant.filter(t => { const n = apres.find(x => x.id === t.id); return n && n !== t && !same(tripContent(n), tripContent(t)) })
+    if (!touches.length) return null
+    return () => update(s => ({ ...s, trips: s.trips.map(t => {
+      const a = touches.find(x => x.id === t.id)
+      return a ? { ...t, ...merge3(tripContent(apres.find(x => x.id === t.id)), tripContent(a), tripContent(t)) } : t
+    }) }))
+  }), [update])
 
   // Ne pas perdre la dernière modification en quittant la page
   useEffect(() => {
@@ -133,15 +158,25 @@ export function useStore() {
     setLoadError(false)
 
     const start = async () => {
-      const mine = await loadUser(uid)
+      // Sans réseau, on continue avec la copie gardée sur l'appareil
+      const mine = await loadUser(uid).catch(e => { if (e.code !== 'unavailable') throw e; return null })
       let activeTripId = mine?.activeTripId || null
       if (mine?.trips?.length && !mine.migratedAt) activeTripId = await migrateOldTrips(uid, user.email, mine)
-      await saveUser(uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, lastLoginAt: user.lastLoginAt, ...(mine?.createdAt ? {} : { createdAt: user.accountCreatedAt || Date.now() }) })
+      if (mine || navigator.onLine) saveUser(uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, lastLoginAt: user.lastLoginAt, ...(mine?.createdAt ? {} : { createdAt: user.accountCreatedAt || Date.now() }) }).catch(e => console.warn('Compte :', e.code))
       if (cancelled) return
       apply({ ...EMPTY, activeTripId, notes: mine?.notes || [] })
 
+      let reprise = enAttente(uid)
       stop = subscribeToTrips(uid, docs => {
         const s = current.current
+        // Les changements faits sans réseau lors d'une visite précédente reviennent, puis partent
+        const repris = reprise.filter(a => docs.some(d => d.id === a.id) || !a.base)
+        if (repris.length) {
+          reprise = reprise.filter(a => !repris.includes(a))
+          s.trips = [...s.trips, ...repris.filter(a => !s.trips.some(t => t.id === a.id)).map(a => fixTrip({ ...a.local, id: a.id, ...(!a.base && { ownerUid: uid, memberUids: [uid], invitedEmails: [] }) }))]
+          repris.forEach(a => { if (a.base) received.current.set(a.id, fixTrip({ ...a.base, id: a.id })) })
+          clearTimeout(timer.current); timer.current = setTimeout(save, 700)
+        }
         const incoming = docs.map(d => {
           const fresh = fixTrip(d)
           const mineNow = s.trips.find(t => t.id === d.id)
@@ -183,14 +218,14 @@ export function useStore() {
   }, [save, apply])
 
   // ─── TRIPS ─────────────────────────────────────────────────────────────────
-  const addTrip = useCallback((trip, modele) => {
+  const addTrip = useCallback((trip, modele, invitedEmails = []) => {
     const vid = 'v_' + Date.now()
     const fullTrip = {
-      ...trip,
-      ownerUid: uid, memberUids: [uid], invitedEmails: [],
+      ...trip, expenses: (trip.expenses || []).map(e => ({ ...e, payerId: e.payerId || vid })),
+      ownerUid: uid, memberUids: [uid], invitedEmails,
       voyageurs: [{ id: vid, name: user?.name?.split(' ')[0] || DEFAULT_VOYAGEUR_NAME, email: user?.email || null, uid }],
       activeVoyageurId: vid,
-      voyageurData: { [vid]: modele ? { valise: modele.valise, sac: modele.sac } : makeVoyageurData() },
+      voyageurData: { [vid]: modele ? { valise: modele.valise, sac: modele.sac, depenses: modele.depenses || [] } : makeVoyageurData() },
     }
     update(s => ({ ...s, trips: [...s.trips, fullTrip], activeTripId: fullTrip.id }))
   }, [update, uid, user])
@@ -340,7 +375,7 @@ export function useStore() {
   // Avec un e-mail, la personne reçoit aussi l'invitation dans son compte
   const inviteToTrip = useCallback(async (tripId, email, days) => {
     const e = email.trim().toLowerCase()
-    try { await inviteEmail(tripId, e, days); return true } catch (err) { console.warn('Invitation :', err.code); return false }
+    try { await inviteEmail(tripId, e, days); return (await envoieInvitation(tripId, e)) ? 'envoye' : true } catch (err) { console.warn('Invitation :', err.code); return false }
   }, [])
 
   const removeVoyageur = useCallback((tripId, vid) => {

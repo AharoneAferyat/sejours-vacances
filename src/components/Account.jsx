@@ -1,8 +1,13 @@
-import { useState } from 'react'
-import { deleteAccount, usesPassword } from '../firebase'
+import { useEffect, useState } from 'react'
+import { Coche } from './Champs'
+import { deleteAccount, loadUser, mailsPrets, saveUser, usesPassword } from '../firebase'
 import Invitations, { ConfirmEmail } from './Invitations'
 
 export default function Account({ user, invitations, trips, onAccepted, onSignOut }) {
+  const [rappels, setRappels] = useState(true)
+  const [mails, setMails] = useState(false)
+  useEffect(() => { mailsPrets().then(setMails) }, [])
+  useEffect(() => { loadUser(user.uid).then(u => setRappels(u?.rappels !== false)).catch(() => {}) }, [user.uid])
   const [closing, setClosing] = useState(false)
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -30,6 +35,11 @@ export default function Account({ user, invitations, trips, onAccepted, onSignOu
         {invitations.length ? <Invitations user={user} invitations={invitations} onAccepted={onAccepted} />
           : <p>Aucune invitation en attente. Pour t'inviter, un ami entre ton e-mail ({user.email}) dans son séjour.</p>}
       </div>
+      {mails && <div className="info-card">
+        <h3>Rappels par e-mail</h3>
+        <Coche on={rappels} onChange={on => { setRappels(on); saveUser(user.uid, { rappels: on }).catch(() => setRappels(!on)) }}>Me prévenir une semaine avant et la veille du départ</Coche>
+        {!user.emailVerified && <p>Confirme d'abord ton e-mail pour les recevoir.</p>}
+      </div>}
       <div className="info-card">
         <h3>Supprimer mon compte</h3>
         <p>Ton compte et tes réglages seront effacés pour toujours.</p>

@@ -45,6 +45,32 @@ export default function Moment({ a, garde, jours, metAJour, avecPrix, onGarde, o
   )
 }
 
+// Une somme lue sur un billet ou une facture : montant à vérifier, pour soi ou pour le groupe
+export function Depense({ d, onChange, onSupprime }) {
+  const nom = d.titre || 'cette dépense'
+  return (
+    <li className="q9-depense">
+      <div className="q9-depense-nom">
+        {d.neuf ? <input value={d.titre} maxLength={90} autoFocus aria-label="Nom de la dépense" placeholder="Logement" onChange={e => onChange({ titre: e.target.value })} />
+          : <Coche on={d.garde} onChange={garde => onChange({ garde })}>
+            <b>{d.titre}</b>
+            {d.deja ? <small>Déjà dans ton budget</small> : !d.montant && <small className="q9-remplace">Le prix n'est pas écrit : ajoute-le si tu le connais</small>}
+          </Coche>}
+        {d.neuf && <button type="button" className="q9-rond" aria-label={`Enlever ${nom}`} onClick={onSupprime}><Icon name="croix" /></button>}
+      </div>
+      {d.garde && (
+        <div className="q9-depense-prix">
+          <label><input value={d.montant} inputMode="decimal" maxLength={9} aria-label={`Montant de ${nom} en euros`} placeholder="0" onChange={e => onChange({ montant: e.target.value.replace(/[^\d,.]/g, '') })} /> €</label>
+          <Choix etiquette={`${nom}, pour qui`} value={d.pour} onChange={e => onChange({ pour: e.target.value })}>
+            <option value="perso">Pour moi</option>
+            <option value="common">Pour le groupe</option>
+          </Choix>
+        </div>
+      )}
+    </li>
+  )
+}
+
 // Des petites choses à garder ou à enlever d'un geste : affaires, infos
 export function Jetons({ titre, liste, nom, onRetire }) {
   return liste.length > 0 && (

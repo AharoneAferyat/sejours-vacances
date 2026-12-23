@@ -7,6 +7,9 @@ import './landing.css'
 import './theme.css'
 import './appli.css'
 import './champs.css'
+import { installe } from './utils/horsLigne'
+
+installe()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

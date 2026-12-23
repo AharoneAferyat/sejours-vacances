@@ -1,4 +1,4 @@
-import { avertir, demander } from './utils/dire'
+import { annulable, avertir, demander } from './utils/dire'
 import { useState, useEffect, useRef } from 'react'
 import { useStore } from './hooks/useStore'
 import { getTodayStr, dateToStr, genId, formatDate, displayToISO } from './utils'
@@ -25,6 +25,7 @@ import Budget from './components/Budget'
 import GlobalBudget from './components/GlobalBudget'
 import AIRandoSearch from './components/AIRandoSearch'
 import { ChampDate } from './components/Champs'
+import { useEnLigne } from './utils/horsLigne'
 import { rdvDu } from './utils/rendezvous'
 import { rangeEtapes } from './utils/importSejour'
 import { separe } from './utils/separe'
@@ -60,6 +61,7 @@ export default function App() {
     return recu ? liensDans(recu)[0] || null : null
   })
   const [ajoutOuvert, setAjoutOuvert] = useState(false)
+  const enLigne = useEnLigne()
   const [showTripForm, setShowTripForm] = useState(false)
   const [editingTrip, setEditingTrip] = useState(null)
   const [showVoyageurs, setShowVoyageurs] = useState(false)
@@ -371,6 +373,7 @@ export default function App() {
   return (
     <div className="q9 q9-appli">
       <TripHeader
+        monId={monId} onCopie={(sejour, bagages, emails) => { store.addTrip(sejour, bagages, emails); setTab('dashboard'); window.scrollTo(0, 0) }}
         arrivee={trip && (moiLa ? datesOf(moiLa, trip) : tripDates(trip))[0]} onChange={fn => isAdminManaging ? adminUpdateTripLocal(fn(trip)) : store.updateTrip(trip.id, fn)}
         mesDates={moiLa && isPartial(moiLa, trip) ? datesOf(moiLa, trip) : null}
         tab={tab} setTab={setTab} train={train} trip={normalizedTrip} trips={trips} days={destDays} depense={depense}
@@ -390,7 +393,8 @@ export default function App() {
       <main key={tab} className={`q9-glisse${train.retour ? ' retour' : ''}`}>
           <div className="q9-avis">
             {trip && !['admin', 'compte', 'globalbudget', 'faq'].includes(tab) && <DangerAlert weather={tomorrowWeather} destination={destName || trip.name} />}
-            {store.saveError && <p className="q9-alerte" role="alert">Tes derniers changements ne sont pas encore enregistrés. On réessaie automatiquement, garde cette page ouverte.</p>}
+            {!enLigne ? <p className="q9-horsligne" role="status"><b>Sans réseau.</b> Tu vois la dernière version gardée sur cet appareil. {store.saveError ? 'Tes changements partiront au retour du réseau.' : 'Tu peux continuer, tout partira au retour du réseau.'}</p>
+              : store.saveError && <p className="q9-alerte" role="alert">Tes derniers changements ne sont pas encore enregistrés. On réessaie automatiquement.</p>}
             {tab === 'dashboard' && !isAdminManaging && <>
               <Invitations user={me} invitations={store.invitations} onAccepted={openTrip} />
               <ConfirmEmail user={me} />
@@ -461,10 +465,10 @@ export default function App() {
               <DayCard
                 key={day.id} day={day} rdv={rdvDu(trip, day.date)} couleur={day === premierVide ? 'q9-rouge' : ['', 'q9-bleu', 'q9-soleil'][i % 3]} absent={(trip.voyageurs || []).filter(v => !isThere(v, day.date, trip)).map(v => v.name)} isToday={day.date === today}
                 onValidateDay={() => doValidateDay(trip.id, day.id)}
-                onDeleteDay={() => { if (isMultiDest) { saveDestDays(destDays.filter(d => d.id !== day.id)) } else store.deleteDay(trip.id, day.id) }}
+                onDeleteDay={() => annulable('Jour supprimé', () => { if (isMultiDest) { saveDestDays(destDays.filter(d => d.id !== day.id)) } else store.deleteDay(trip.id, day.id) })}
                 onAddActivity={(dayId, act) => doAddActivity(trip.id, dayId, act)}
                 onUpdateActivity={(dayId, actId, ch) => doUpdateActivity(trip.id, dayId, actId, ch)}
-                onDeleteActivity={(dayId, actId) => doDeleteActivity(trip.id, dayId, actId)}
+                onDeleteActivity={(dayId, actId) => annulable('Activité supprimée', () => { doDeleteActivity(trip.id, dayId, actId) })}
                 onSplitActivity={(dayId, act) => {
                   const coupe = days => days.map(d => (d.id === dayId ? { ...d, activities: d.activities.flatMap(a => (a.id === act.id ? separe(a) : [a])) } : d))
                   if (isMultiDest) saveDestDays(coupe(destDays)); else if (isAdminManaging) adminUpdateTripLocal({ days: coupe(trip.days) }); else store.updateTrip(trip.id, t => ({ days: coupe(t.days) }))
@@ -487,7 +491,7 @@ export default function App() {
 
         {/* INFOS */}
         {tab === 'infos' && trip && (
-            <InfosTab onAjouter={() => setAjoutOuvert(true)} onEditTrip={() => setEditingTrip(trip)} trip={{...trip, destination: destName, accommodation: destAccommodation, accommodationPhone: activeDest?.accommodationPhone || trip.accommodationPhone, startDate: activeDest?.startDate || trip.startDate, endDate: activeDest?.endDate || trip.endDate, lat: destLat, lon: destLon, days: destDays}} onUpdateTrip={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
+            <InfosTab moi={monId} onChange={fn => isAdminManaging ? adminUpdateTripLocal(fn(trip)) : store.updateTrip(trip.id, fn)} onAjouter={() => setAjoutOuvert(true)} onEditTrip={() => setEditingTrip(trip)} trip={{...trip, destination: destName, accommodation: destAccommodation, accommodationPhone: activeDest?.accommodationPhone || trip.accommodationPhone, startDate: activeDest?.startDate || trip.startDate, endDate: activeDest?.endDate || trip.endDate, lat: destLat, lon: destLon, days: destDays}} onUpdateTrip={(changes) => isAdminManaging ? adminUpdateTripLocal(changes) : store.updateTrip(trip.id, changes)} />
         )}
 
         {/* BUDGET */}

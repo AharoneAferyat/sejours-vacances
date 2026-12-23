@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { genId } from '../utils'
+import { annulable } from '../utils/dire'
 
 const IDEES = ['Crème solaire', 'Trousse de secours', 'Jeu de cartes', 'Enceinte', 'Multiprise', 'Batterie externe', 'Ouvre-bouteille', 'Sacs poubelle']
 
@@ -31,7 +32,7 @@ export default function PourLeGroupe({ objets, voyageurs, moi, onChange }) {
                 <li key={o.id} className={qui ? 'pris' : undefined}>
                   <span><b>{o.text}</b><small>{qui ? (qui.id === moi ? 'Tu t\'en charges' : `${qui.name} s'en charge`) : 'Personne pour l\'instant'}</small></span>
                   {!qui ? <button className="q9-btn" onClick={() => attribue(o.id, moi)}>Je prends</button> : <button className="q9-lien" onClick={() => attribue(o.id, '')} aria-label={`Libérer ${o.text}`}>Libérer</button>}
-                  <button className="q9-lien" onClick={() => onChange(l => l.filter(x => x.id !== o.id))} aria-label={`Supprimer ${o.text}`}>Supprimer</button>
+                  <button className="q9-lien" onClick={() => annulable(`« ${o.text} » supprimé`, () => onChange(l => l.filter(x => x.id !== o.id)))} aria-label={`Supprimer ${o.text}`}>Supprimer</button>
                 </li>
               )
             })}

@@ -1,3 +1,4 @@
+import { annulable } from '../utils/dire'
 import { useState } from 'react'
 import Affaire, { AjoutAffaire, Avancee } from './Affaire'
 
@@ -36,7 +37,7 @@ export default function SacADos({ baseItems, days, voyageurs, activeVoyageurId, 
             {base.map(i => (
               <Affaire key={i.id} item={i} onToggle={() => onToggle(i.id)} tags={[i.consumable && 'Consommable']} actions={[
                 onMoveToValise && ['Passer dans la valise', () => { onMoveToValise(i); onRemove(i.id) }, 'valise'],
-                ['Supprimer', () => onRemove(i.id), 'corbeille'],
+                ['Supprimer', () => annulable(`« ${i.text} » supprimé`, () => onRemove(i.id)), 'corbeille'],
               ]} />
             ))}
           </ul>
@@ -48,7 +49,7 @@ export default function SacADos({ baseItems, days, voyageurs, activeVoyageurId, 
         <>
           <p>{jour.activities?.length > 0 ? `Au programme : ${jour.activities.map(a => a.title).join(', ')}.` : 'Rien de prévu ce jour-là pour le moment.'}</p>
           {extras.length > 0
-            ? <ul>{extras.map(i => <Affaire key={i.id} item={i} onToggle={() => change(extras.map(x => (x.id === i.id ? { ...x, done: !x.done } : x)))} actions={[['Supprimer', () => change(extras.filter(x => x.id !== i.id)), 'corbeille']]} />)}</ul>
+            ? <ul>{extras.map(i => <Affaire key={i.id} item={i} onToggle={() => change(extras.map(x => (x.id === i.id ? { ...x, done: !x.done } : x)))} actions={[['Supprimer', () => annulable(`« ${i.text} » supprimé`, () => change(extras.filter(x => x.id !== i.id))), 'corbeille']]} />)}</ul>
             : <p className="q9-vide-liste">Rien en plus ce jour-là : le sac de tous les jours suffit.</p>}
           {conseils.length > 0 && <div className="q9-pour-sorties"><b>Conseillé pour cette sortie</b><div className="q9-idees">{conseils.map((g, i) => <button key={g} onClick={() => change([...extras, nouveau(g, i)])}>+ {g}</button>)}</div></div>}
         </>

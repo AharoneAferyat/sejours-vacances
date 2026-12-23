@@ -1,5 +1,6 @@
-import { avertir, demander } from '../utils/dire'
+import { annulable, avertir, demander } from '../utils/dire'
 import { useState } from 'react'
+import Reservations from './Reservations'
 import { cap, jourCourt } from '../utils/texte'
 
 const ICONS = ['📋','🏕','🚄','📞','🗺','🛡','🚌','🍽','💊','🏥','💰','🔑','⚠️','📸','🎒','🌤','🏊','⛷','🦌','🌿','🏔','🌊','🎯','📍','🗓','💡']
@@ -56,7 +57,7 @@ function renderContent(text) {
 }
 
 
-export default function InfosTab({ trip, onUpdateTrip, onEditTrip, onAjouter }) {
+export default function InfosTab({ trip, moi, onChange, onUpdateTrip, onEditTrip, onAjouter }) {
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState(null)
 
@@ -100,6 +101,8 @@ export default function InfosTab({ trip, onUpdateTrip, onEditTrip, onAjouter }) 
         </div>
       </section>
 
+      <Reservations trip={trip} moi={moi} onChange={onChange} onAjouter={onAjouter} />
+
       <section>
         <div className="q9-in">
           <h2>Bon à savoir</h2>
@@ -111,7 +114,7 @@ export default function InfosTab({ trip, onUpdateTrip, onEditTrip, onAjouter }) 
                 <article key={block.id}>
                   <h3>{block.icon} {block.title}</h3>
                   <div>{renderContent(block.content)}</div>
-                  <p className="q9-outils"><button className="q9-lien" onClick={() => setEditingId(block.id)}>Modifier</button><button className="q9-lien" onClick={async () => await demander(`Supprimer « ${block.title} » ?`) && del(block.id)}>Supprimer</button></p>
+                  <p className="q9-outils"><button className="q9-lien" onClick={() => setEditingId(block.id)}>Modifier</button><button className="q9-lien" onClick={async () => await demander(`Supprimer « ${block.title} » ?`) && annulable('Info supprimée', () => del(block.id))}>Supprimer</button></p>
                 </article>
               )))}
             {adding && <BlockForm onSave={add} onClose={() => setAdding(false)} />}

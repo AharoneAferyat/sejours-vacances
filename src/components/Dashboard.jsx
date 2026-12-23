@@ -6,6 +6,8 @@ import { safeUrl } from '../utils/safe'
 import { isOrganizer, isThere } from '../utils/presence'
 import { cap, ecart, enLettres, euros, jourMois, jourNumero, jourSemaine, nombre } from '../utils/texte'
 import { addPhoto as savePhoto, removePhoto as deletePhoto, subscribeToPhotos } from '../firebase'
+import Taches from './Taches'
+import { estFaite } from '../utils/taches'
 import InvitePanel from './InvitePanel'
 import WeatherStrip from './WeatherStrip'
 import Logo from './Logo'
@@ -248,7 +250,7 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
           </div>
         </section>
       ) : jour?.date === today && avant <= 0 ? (
-        <JourJ trip={trip} jour={jour} numero={days.indexOf(jour) + 1} total={days.length} sac={sac} onOpen={ouvrir} onAjouter={onAjouter} onPlanning={() => setTab('planning')} />
+        <JourJ trip={trip} moi={monId} jour={jour} numero={days.indexOf(jour) + 1} total={days.length} sac={sac} onOpen={ouvrir} onAjouter={onAjouter} onPlanning={() => setTab('planning')} />
       ) : jour && (
         <section>
           <div className="q9-in q9-duo q9-haut q9-jour-duo">
@@ -265,6 +267,8 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
           </div>
         </section>
       )}
+
+      {!fini && !trip.options?.length && (avant === null || avant > 0 || (trip.taches || []).some(t => !estFaite(t, monId))) && <Taches trip={trip} moi={monId} onChange={onChange} />}
 
       {!fini && days.length > 0 && (
         <section className="q9-rouge">

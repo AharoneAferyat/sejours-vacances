@@ -118,6 +118,28 @@ export const rangeEtapes = l => {
   return { destinations, ...bornes({ destinations }) }
 }
 
+// ─── Dépenses lues dans les billets et les factures ───────────────────────────
+export const montantDe = v => Math.round((parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')) || 0) * 100) / 100
+const motsDe = t => (t || '').toLowerCase().match(/[\p{L}\d]{4,}/gu) || []
+const depensesDe = (trip, vid) => [...(trip.expenses || []).filter(e => !e.settled), ...(trip.voyageurData?.[vid]?.depenses || [])]
+
+// Prêtes à relire. Celle qui est déjà dans le budget reste visible, mais décochée, comme celle d'une date très loin du séjour.
+export function depensesALire(lu, trip, vid) {
+  // Si l'IA n'a donné que le prix d'une activité à ajouter, on part de là
+  const lues = lu.depenses?.length || !trip ? lu.depenses || [] : lu.activites.filter(a => a.prix > 0).map(a => ({ titre: a.titre, montant: a.prix, categorie: { voyage: 'transport', repas: 'repas' }[a.type] || 'activites', date: a.date, ref: '' }))
+  const libres = trip ? depensesDe(trip, vid) : []
+  return lues.map(d => {
+    const i = !d.montant ? -1 : libres.findIndex(e => Math.abs(montantDe(e.amount) - d.montant) < 0.01 && ((d.ref && e.ref === d.ref) || (d.date && e.date === d.date) || motsDe(e.label).some(m => motsDe(d.titre).includes(m))))
+    if (i >= 0) libres.splice(i, 1) // deux billets au même prix : une seule dépense connue n'en cache qu'un
+    return { ...d, montant: d.montant ? (Number.isInteger(d.montant) ? String(d.montant) : d.montant.toFixed(2)).replace('.', ',') : '', pour: 'perso', garde: i < 0 && !(trip && d.date && joursHors(trip, d.date) > 7), deja: i >= 0 }
+  })
+}
+export const aCompter = l => (l || []).filter(d => d.garde && d.titre.trim() && montantDe(d.montant) > 0)
+const noteDepenses = (l, jours, vid) => aCompter(l).map(d => {
+  const jour = jours.find(j => j.date === d.date)
+  return { id: genId('exp'), label: d.titre.trim(), amount: montantDe(d.montant), category: d.categorie, type: d.pour, payerId: vid, participants: [], dayId: jour?.id || '', date: d.date || '', ref: d.ref || '', createdAt: Date.now(), activityId: jour?.activities.find(a => montantDe(a.price) === montantDe(d.montant))?.id || '' }
+})
+
 // `avant`, `apres` : { date, lieu } si la personne arrive plus tôt ou repart plus tard. Avec un lieu, c'est une étape à part.
 // Dans `s.jours`, le jour 1 est le début du programme : la veille est le jour 0.
 // Le séjour lu par l'IA, au format de Quai 9.
@@ -143,24 +165,30 @@ export function construitSejour(s, { nom, debut, lien, avant, apres }) {
       lieuB && etape(lieuB, tous.slice(n0 + s.nbJours), '#7C3AED'),
     ].filter(Boolean),
   } : {}
+  // Le voyageur n'existe pas encore : addTrip met son nom sur ce qui est payé pour le groupe
+  const depenses = noteDepenses(s.depenses, tous, '')
   return {
     trip: {
       id: genId('trip'), name: nom.trim() || s.nom, subtitle: s.sousTitre, destination: s.ville || s.nom, accommodation: s.adresse, accommodationPhone: s.telephone,
-      startDate: tous[0].date, endDate: tous.at(-1).date, color: '#185FA5', lat: null, lon: null, days: jours, infoBlocks: infos, ...etapes,
+      startDate: tous[0].date, endDate: tous.at(-1).date, color: '#185FA5', lat: null, lon: null, days: jours, infoBlocks: infos, taches: (s.taches || []).map(nouvelleTache(debut)), resas: (s.reservations || []).map(nouvelleResa), expenses: depenses.filter(e => e.type === 'common'), ...etapes,
     },
-    bagages: { valise: objets(s.valise), sac: objets(s.sac) },
+    bagages: { valise: objets(s.valise), sac: objets(s.sac), depenses: depenses.filter(e => e.type === 'perso') },
   }
 }
+
+// Une date écrite, sinon un délai avant le départ
+const nouvelleTache = depart => t => ({ id: genId('tache'), texte: t.texte, vid: t.chacun ? 'chacun' : '', pour: t.pour || (t.joursAvant && depart ? ajouteJours(depart, -t.joursAvant) : ''), fait: false })
+const nouvelleResa = r => ({ id: genId('resa'), type: r.type, titre: r.titre, ref: r.ref, date: r.date || '', heure: r.heure, lieu: r.lieu, note: r.note, lien: '', vid: '' })
 
 const loinDe = ({ startDate, endDate }, date) => (date < startDate ? ecart(date, startDate) : date > endDate ? ecart(endDate, date) : 0)
 export const joursHors = (trip, date) => loinDe(bornes(trip), date)
 
 // Range l'ajout dans le séjour et renvoie seulement ce qui change.
-// `garde` : activités cochées. `budget` : '' (rien), 'perso' ou 'common'. `vid` : le voyageur qui ajoute.
-export function ajouteAuSejour(trip, ajout, { garde, budget, vid }) {
+// `garde` : activités cochées. `ajout.depenses` : relues par la personne. `vid` : le voyageur qui ajoute.
+export function ajouteAuSejour(trip, ajout, { garde, vid }) {
   const multi = trip.destinations?.length > 0
   const etapes = etapesDe(trip).map(e => ({ ...e, days: (e.days || []).map(d => ({ ...d, activities: [...(d.activities || [])] })) }))
-  const connues = activitesDe(trip), depenses = []
+  const connues = activitesDe(trip)
 
   for (const a of ajout.activites.filter(x => garde.has(x))) {
     // Un billet la veille du départ : on ajoute les jours manquants à l'étape la plus proche
@@ -188,7 +216,6 @@ export function ajouteAuSejour(trip, ajout, { garde, budget, vid }) {
     const bonOrdre = rang === null || !act.startTime || jour.activities.every((x, i) => !x.startTime || (i < rang ? x.startTime <= act.startTime : x.startTime >= act.startTime))
     const place = ancienne?.date === a.date && bonOrdre ? rang : act.startTime ? jour.activities.findIndex(x => x.startTime && x.startTime > act.startTime) : -1
     jour.activities.splice(place < 0 ? jour.activities.length : place, 0, act)
-    if (budget && a.prix) depenses.push({ id: genId('exp'), label: act.title, amount: a.prix, category: a.type === 'voyage' ? 'transport' : a.type === 'repas' ? 'repas' : 'activites', type: budget, payerId: vid, participants: [], dayId: jour.id, date: jour.date, createdAt: Date.now(), activityId: act.id })
   }
 
   const changes = { ...bornes({ destinations: etapes }), ...(multi ? { destinations: etapes } : { days: etapes[0].days }) }
@@ -201,13 +228,24 @@ export function ajouteAuSejour(trip, ajout, { garde, budget, vid }) {
   } else if (ajout.adresse && !etapes.some(e => e.accommodation === ajout.adresse)) infos.push(nouvelleInfo({ icone: '🏠', titre: 'Autre adresse', contenu: [ajout.adresse, ajout.telephone].filter(Boolean).join('\n') }))
   if (infos.length) changes.infoBlocks = [...(trip.infoBlocks || []), ...infos]
 
+  const connus = new Set((trip.taches || []).map(t => t.texte.toLowerCase()))
+  const taches = (ajout.taches || []).filter(t => !connus.has(t.texte.toLowerCase())).map(nouvelleTache(bornes(trip).startDate))
+  if (taches.length) changes.taches = [...(trip.taches || []), ...taches]
+  // Le même billet donné deux fois met à jour la réservation au lieu d'en créer une autre
+  const resas = [...(trip.resas || [])]
+  for (const r of (ajout.reservations || []).map(nouvelleResa)) {
+    const i = r.ref ? resas.findIndex(x => x.ref === r.ref && (x.titre.toLowerCase() === r.titre.toLowerCase() || (r.date && x.date === r.date))) : -1
+    if (i < 0) resas.push(r); else resas[i] = { ...resas[i], ...Object.fromEntries(Object.entries(r).filter(([k, v]) => v && k !== 'id')) }
+  }
+  if (ajout.reservations?.length) changes.resas = resas
+
   const mien = trip.voyageurData?.[vid] || {}
   const sansDoublon = (deja = [], l) => [...deja, ...objets(l).filter(o => !deja.some(d => d.text?.toLowerCase() === o.text.toLowerCase()))]
-  const perso = budget === 'perso' ? depenses : []
+  const depenses = noteDepenses(ajout.depenses, etapes.flatMap(e => e.days), vid), perso = depenses.filter(e => e.type === 'perso'), communes = depenses.filter(e => e.type === 'common')
   if (vid && (ajout.valise.length || ajout.sac.length || perso.length)) {
     changes.voyageurData = { ...trip.voyageurData, [vid]: { ...mien, valise: sansDoublon(mien.valise, ajout.valise), sac: sansDoublon(mien.sac, ajout.sac), depenses: [...(mien.depenses || []), ...perso] } }
   }
-  if (budget === 'common' && depenses.length) changes.expenses = [...(trip.expenses || []), ...depenses]
+  if (communes.length) changes.expenses = [...(trip.expenses || []), ...communes]
   return changes
 }
 

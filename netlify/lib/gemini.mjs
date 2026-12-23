@@ -6,8 +6,12 @@ const RAPIDE = { model: 'gemini-3.5-flash-lite' }
 const SECOURS = { model: 'gemini-3.8-flash', reflexion: 'low' }
 // Nom que Google fait pointer lui-même vers son dernier modèle Flash
 const DERNIER = { model: 'gemini-flash-latest' }
-export const POUR_CHERCHER = [PRECIS, RAPIDE, SECOURS, DERNIER]
-export const POUR_LIRE = [PRECIS, SECOURS, RAPIDE, DERNIER]
+const SECOURS_2 = { model: 'gemini-3.6-flash', reflexion: 'low' }
+const RAPIDE_2 = { model: 'gemini-3.1-flash-lite' }
+// Offre gratuite relevée le 23/12/2026, par jour : 20 demandes pour Helium, 3.8 et 3.6 Flash, 500 pour chaque Flash-Lite.
+// Les modèles précis sont donc gardés pour lire les pages et les billets.
+export const POUR_CHERCHER = [RAPIDE, RAPIDE_2, PRECIS, DERNIER]
+export const POUR_LIRE = [PRECIS, SECOURS, SECOURS_2, RAPIDE, RAPIDE_2, DERNIER]
 
 export const geminiKeys = () => [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2, process.env.GEMINI_API_KEY_3].filter(Boolean)
 
@@ -104,6 +108,8 @@ export async function askGemini({ models, keys = geminiKeys(), prompt, fichiers 
       const result = await tryModel(m, key, { prompt, fichiers, lirePage, maxTokens, attente: Math.min(attente, reste) })
       if (result.parsed) return { data: result.parsed, errors }
       errors.push(`${m.model}: ${result.error}`)
+      // Deux modèles n'ont pas pu ouvrir la page : insister userait le quota pour rien
+      if (errors.filter(e => e.endsWith('page_illisible')).length > 1) return { errors }
       if (['CLE', 'VERIFICATION'].includes(result.error)) { refusees.add(key); continue }
       if (result.error !== 'quota' && !result.error.startsWith('HTTP')) break
     }

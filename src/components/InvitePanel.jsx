@@ -17,6 +17,7 @@ export default function InvitePanel({ trip, uid, onInvite, onChange }) {
   const [email, setEmail] = useState('')
   const [days, setDays] = useState(null)
   const [sent, setSent] = useState(null)
+  const [parti, setParti] = useState(false)
   const [error, setError] = useState('')
   const [links, setLinks] = useState([])
   const [open, setOpen] = useState(null)
@@ -34,7 +35,8 @@ export default function InvitePanel({ trip, uid, onInvite, onChange }) {
     e.preventDefault()
     const to = email.trim().toLowerCase()
     setError('')
-    if (await onInvite(trip.id, to, days)) { setSent(to); setEmail('') } else setError("L'invitation n'est pas partie. Réessaie dans un instant.")
+    const fait = await onInvite(trip.id, to, days)
+    if (fait) { setSent(to); setParti(fait === 'envoye'); setEmail('') } else setError("L'invitation n'est pas partie. Réessaie dans un instant.")
   }
   const create = async () => {
     setError('')
@@ -58,7 +60,7 @@ export default function InvitePanel({ trip, uid, onInvite, onChange }) {
           <button className="btn btn-primary">Inviter</button>
         </div>
       </form>
-      {sent && <p role="status">{sent} est invité. Quai 9 n'envoie pas d'e-mail : <a href={mail}>préviens cette personne</a>.</p>}
+      {sent && <p role="status">{sent} est invité{parti ? '. Un e-mail vient de partir.' : <>. L'invitation l'attend dans son compte : <a href={mail}>préviens cette personne</a>.</>}</p>}
       {error && <p role="alert" style={{ color: 'var(--red)' }}>{error}</p>}
       {(trip.invitedEmails || []).map(e => (
         <div key={e} className="q9-ligne"><span>{e}<small>En attente{invitedDaysOf(trip, e) && `, ${presenceText(invitedDaysOf(trip, e))}`}</small></span><button className="btn" onClick={() => uninviteEmail(trip.id, e)}>Annuler</button></div>

@@ -29,6 +29,12 @@ Application web de planification de séjours & randonnées entre amis — React 
 - `UNSPLASH_ACCESS_KEY` — clé Unsplash (photos des destinations)
 - `NODE_VERSION` : à supprimer si elle vaut 18. Node 22 est réglé dans `netlify.toml`
 
+Pour les e-mails (facultatif, le site marche sans) :
+- `GMAIL_ADRESSE` : l'adresse Gmail du site
+- `GMAIL_MOT_DE_PASSE` : un « mot de passe d'application » de cette adresse (validation en deux étapes obligatoire), pas son vrai mot de passe
+- `FIREBASE_COMPTE` : tout le contenu du fichier JSON créé dans Firebase → Paramètres du projet → Comptes de service → Générer une nouvelle clé privée. Cette clé ouvre toutes les données : jamais dans GitHub ni dans un message
+- Après avoir ajouté les variables, relancer un déploiement
+
 ## Admin
 - **Un seul admin** : UID `lecSvR1xE5Ni17pngVfODqJ0XBs1`
 - Accès admin via « Mon compte » en haut à droite, puis « Administration »
@@ -296,6 +302,15 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **v5.3** : l'IA travaille en arrière-plan (plus d'erreur 504). `import` et `gemini` rangent la demande dans Netlify Blobs, `ia-background` la traite (15 minutes au plus), le site vient chercher le résultat avec `ia-suite` (`utils/demandeIA.js`). Les fichiers sont effacés dès la fin du traitement, au plus tard à la première demande faite après une heure.
 
 - **v5.4** : plus aucun élément au style du navigateur. `Champs.jsx` dessine la date (`ChampDate`), l'heure (`ChampHeure`), les listes (`Choix`, s'écrit comme `<select>`), les cases (`Coche`) et les menus (`Menu`) ; styles dans `champs.css`. Pour poser une question ou afficher un message, utiliser `demander` et `avertir` (`utils/dire.js`), jamais `confirm` ni `alert`. Valise, sac et météo redessinés. Le rayon et les options d'une affaire ajoutée sont maintenant enregistrés.
+- **v6** :
+  - **À faire avant de partir** (`Taches.jsx`, `utils/taches.js`) : `trip.taches: [{ id, texte, vid, pour, fait, faitPar }]`, `vid: 'chacun'` si tout le monde doit le faire. Page Séjour, jusqu'au départ. L'IA en remplit le début.
+  - **Billets et réservations** (`Reservations.jsx`, `utils/resas.js`) : `trip.resas`, page Infos et écran du jour J. Les fichiers ne sont pas gardés.
+  - **Sans réseau** : `public/sw.js` garde le site, Firestore garde les séjours (`persistentLocalCache`), et ce qui n'a pas pu partir reste dans `localStorage` (`q9_attente`). Tout est effacé à la déconnexion.
+  - **E-mails** : `rappels.mjs` (chaque jour vers 17 h, une semaine avant et la veille du premier jour de chacun) et `invitation.mjs`. L'adresse vient du compte Firebase, jamais du séjour. Chacun peut les couper dans « Mes informations ». Sans les variables, rien ne part et rien n'est affiché.
+  - **Dupliquer** (`Dupliquer.jsx`, `utils/copie.js`) dans « Gérer ».
+  - **Annuler une suppression** : `annulable(message, action)` dans `utils/dire.js`. À utiliser pour toute suppression.
+  - **Dépenses lues par l'IA** : `depenses` dans la réponse (création et ajout), relues ligne par ligne (`Depense` dans `Relecture.jsx`), pour soi (`voyageurData[vid].depenses`) ou pour le groupe (`expenses`). Le total payé seulement, jamais le détail ni les bons d'achat. Les doublons sont repérés par le site (`depensesALire`), donc un document peut être redonné sans risque.
+  - **IA** : les modèles précis (20 demandes par jour chacun) servent à lire les pages et les billets, les légers (500 par jour) à chercher des activités.
 - **v5.4, IA** : la relecture (`Relecture.jsx`) permet de modifier, séparer, déplacer, ajouter ou supprimer un moment, et d'enlever une affaire ou une info. « Séparer » existe aussi dans le planning (`utils/separe.js`). Titres de séjour concis (« Ski - Val d'Isère »), une activité par séance.
 
 ---
@@ -314,10 +329,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - [ ] QR codes : scan et parcours complet d'invitation
 
 ### Améliorations futures
-- [ ] Liste « À faire avant de partir » (qui, pour quand)
-- [ ] Billets et réservations rangés au même endroit
-- [ ] Ouverture sans réseau
-- [ ] E-mails automatiques et rappels la veille
+- [ ] Brancher l'adresse Gmail des e-mails (tout est prêt, voir les variables Netlify)
 - [ ] Envoi automatique dans un salon Discord
 - [ ] Mode hors-ligne (le site s'installe déjà sur l'écran d'accueil)
 - [ ] Export PDF (budget, séjour complet)

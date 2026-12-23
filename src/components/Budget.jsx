@@ -1,5 +1,5 @@
 import { Choix, Coche } from './Champs'
-import { avertir, demander } from '../utils/dire'
+import { annulable, avertir, demander } from '../utils/dire'
 import { useState } from 'react'
 import { isThere, isPartial } from '../utils/presence'
 import { sharesOf, calcBalances } from '../utils/budget'
@@ -7,6 +7,8 @@ import { cap, euros, jourCourt } from '../utils/texte'
 
 const R = 16, SP = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 }
 const CAT_LABELS = { transport: 'Transport', repas: 'Repas', activites: 'Activités', hebergement: 'Hébergement', courses: 'Courses', autre: 'Autre' }
+// Au centime près dans les listes, pour s'y retrouver avec ses factures
+const centimes = n => (+n || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(+n) ? 0 : 2 })
 const montant = e => parseFloat(e.amount) || 0
 const somme = list => list.reduce((t, e) => t + montant(e), 0)
 
@@ -141,8 +143,7 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
   }
   const supprimer = async e => {
     if (!await demander(e.settled ? 'Annuler ce remboursement ?' : 'Supprimer cette dépense ?')) return
-    if (e.type === 'common') onUpdate({ expenses: toutes.filter(x => x.id !== e.id) })
-    else savePerso(perso.filter(x => x.id !== e.id))
+    annulable(e.settled ? 'Remboursement annulé' : 'Dépense supprimée', () => (e.type === 'common' ? onUpdate({ expenses: toutes.filter(x => x.id !== e.id) }) : savePerso(perso.filter(x => x.id !== e.id))))
   }
   const regler = d => ajouter({ id: 'exp_settle_' + Date.now(), label: `${d.from.name} a remboursé ${d.to.name}`, amount: d.amount, category: 'autre', type: 'common', payerId: d.from.id, participants: [d.to.id], dayId: '', date: '', settled: true, createdAt: Date.now() })
 
@@ -207,7 +208,7 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
             <ul className="q9-lignes">
               {liste.map(e => (
                 <li key={e.id}>
-                  <b>{e.label}</b><b>{euros(e.amount)}</b>
+                  <b>{e.label}</b><b>{centimes(e.amount)}</b>
                   <span>{e.type === 'common' ? `Payé par ${nom(e.payerId)}` : 'Pour toi seul'}, {CAT_LABELS[e.category] || 'Autre'}{e.date ? `, ${jourCourt(e.date)}` : ''}</span>
                   <span className="q9-outils"><button className="q9-lien" onClick={() => setEditing(e)} aria-label={`Modifier ${e.label}`}>Modifier</button><button className="q9-lien" onClick={() => supprimer(e)} aria-label={`Supprimer ${e.label}`}>Supprimer</button></span>
                 </li>

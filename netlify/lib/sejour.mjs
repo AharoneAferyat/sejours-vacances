@@ -14,11 +14,23 @@ const REGLES = `- Écris en français simple, avec des phrases courtes.
 - Deux séances dans la journée font deux activités séparées, « Cours de ski, séance 1 » et « Cours de ski, séance 2 ». N'écris jamais « (2 séances) » dans un titre.
 - Si la page dit matin et après-midi sans heure, écris-le dans le résumé de chaque séance.
 - Un billet ou un trajet devient une activité de type "voyage". Titre : « Train Paris → Chambéry ». Description : numéro, voiture, place, gare, correspondances et référence de réservation si elles sont écrites. Une activité par trajet (aller et retour séparés).
-- Ne recopie jamais un numéro de carte bancaire, de pièce d'identité, ni un mot de passe.
+- reservations : seulement ce qui est déjà réservé d'après un billet ou une confirmation, une par trajet, nuitée ou activité. Une page qui présente une offre n'est pas une réservation. Un trajet réservé va aussi dans le programme.
+- taches : ce que les voyageurs doivent faire avant de partir d'après ce que tu lis (solde à payer, certificat à envoyer, matériel non fourni à louer, trajet non compris à réserver). 8 au maximum, rien d'évident comme « faire sa valise ». pour : seulement une date écrite. joursAvant : seulement un délai écrit, par exemple 30 pour « solde un mois avant ».
+- depenses : chaque somme payée ou à payer d'après un billet, une facture, une confirmation ou le texte de la personne. Lis tous les documents, un par un, et n'oublie aucun prix. Une ligne par achat :
+  - montant = le total vraiment payé, réductions et aides déduites, taxes et assurance comprises. Jamais le détail en plus du total.
+  - Un aller-retour vendu ensemble ne fait qu'une ligne, à la date de l'aller. Ignore un billet à 0 €. Le même achat vu dans deux documents ne compte qu'une fois.
+  - Un bon d'achat ou une carte cadeau n'est pas une dépense : il sert à payer un billet.
+  - Ignore les options proposées et non achetées, les remboursements possibles, les prix « à partir de » et ceux d'une page qui présente une offre.
+  - Si un trajet ou un logement est réservé sans que son prix soit écrit, fais la ligne avec montant null.
+  - date : celle du trajet ou du premier jour de la prestation, pas celle du paiement.
+- Ne recopie jamais un numéro de carte bancaire, de pièce d'identité, un mot de passe, ni le code d'un bon d'achat.
 - valise : ce qu'il faut emporter pour le séjour. sac : ce qui sert pendant la journée d'activité. Ne liste jamais ce qui est fourni.`
 
 const ACTIVITE = `{"titre":"court","emoji":"un emoji","type":"rando|voyage|repas|visite|sport|repos|autre","debut":"HH:MM ou null","fin":"HH:MM ou null","dureeMin":0,"distanceKm":0,"dplus":0,"difficulte":"facile|moyen|sportif|repos","prix":0,"resume":"8 mots maximum","description":"2 ou 3 phrases","conseil":"ou null","materiel":[]`
-const RESTE = `"valise":[{"texte":"","categorie":"vetements|toilette|tech|rando|nourriture|autre"}],"sac":[{"texte":"","categorie":"idem"}],
+const RESTE = `"taches":[{"texte":"commence par un verbe, 8 mots maximum","pour":"AAAA-MM-JJ ou null","joursAvant":nombre de jours avant le début ou null,"chacun":true si chaque voyageur doit le faire}],
+"reservations":[{"type":"transport|logement|activite|autre","titre":"court","ref":"référence écrite ou vide","date":"AAAA-MM-JJ ou null","heure":"HH:MM ou null","lieu":"gare ou adresse","note":"voiture, place, conditions"}],
+"depenses":[{"titre":"court : Bus Paris → Chambéry","montant":12.5 ou null,"categorie":"transport|repas|activites|hebergement|courses|autre","date":"AAAA-MM-JJ ou null","ref":"référence écrite ou vide"}],
+"valise":[{"texte":"","categorie":"vetements|toilette|tech|rando|nourriture|autre"}],"sac":[{"texte":"","categorie":"idem"}],
 "infos":[{"icone":"un emoji","titre":"","contenu":""}]`
 const fourni = texte => (texte ? `\nTexte fourni :\n"""\n${texte}\n"""` : '')
 
@@ -56,7 +68,8 @@ Infos déjà notées : ${sejour.infos.join(', ') || 'aucune'}.
 
 Règles :
 ${REGLES}
-- Donne seulement ce qui est nouveau. Ne répète pas ce qui est déjà au programme ou déjà noté.
+- Pour activites, taches, valise, sac et infos, donne seulement ce qui est nouveau. Ne répète pas ce qui est déjà au programme ou déjà noté.
+- Pour depenses et reservations, donne tout ce que les documents contiennent, même si le trajet ou l'activité est déjà au programme : le site retire les doublons.
 - Si le document précise ou change une activité déjà au programme, mets son numéro dans "remplace". Sinon 0.
 - Chaque activité a une date complète. Si l'année manque, prends celle du séjour. Si la date est introuvable, mets la chose dans infos.
 - Exception : un programme organisé jour par jour, sans date écrite. Place son jour 1 sur le premier jour du séjour qui tombe le bon jour de la semaine (celui que la page impose), ou sur le premier jour du séjour si rien n'est imposé.
@@ -88,6 +101,18 @@ const triActivite = a => ({
 const triObjets = v => liste(v, 40).map(x => ({ texte: mot(x?.texte ?? x, 90), categorie: parmi(x?.categorie, ['vetements', 'toilette', 'tech', 'rando', 'nourriture'], 'autre') })).filter(x => x.texte)
 const triInfos = v => liste(v, 12).map(b => ({ icone: mot(b?.icone, 8) || '📋', titre: mot(b?.titre, 80), contenu: mot(b?.contenu, 1500) })).filter(b => b.titre && b.contenu)
 
+const triTaches = v => liste(v, 8).map(t => ({ texte: mot(t?.texte, 120), pour: jourValable(mot(t?.pour, 10)), joursAvant: t?.joursAvant ? Math.round(nombre(t.joursAvant, 365)) : null, chacun: t?.chacun === true })).filter(t => t.texte)
+const triResas = v => liste(v, 20).map(r => ({
+  type: parmi(r?.type, ['transport', 'logement', 'activite'], 'autre'), titre: mot(r?.titre, 90), ref: mot(r?.ref, 60),
+  date: jourValable(mot(r?.date, 10)), heure: heure(r?.heure), lieu: mot(r?.lieu), note: mot(r?.note, 300),
+})).filter(r => r.titre)
+
+// `montant` vaut null quand le document ne donne pas le prix : la personne le complète
+const triDepenses = v => liste(v, 30).map(d => ({
+  titre: mot(d?.titre, 90), montant: Math.min(99999, Math.round((Number(d?.montant) || 0) * 100) / 100) || null,
+  categorie: parmi(d?.categorie, ['transport', 'repas', 'activites', 'hebergement', 'courses'], 'autre'), date: jourValable(mot(d?.date, 10)), ref: mot(d?.ref, 60),
+})).filter((d, i) => d.titre && !(d.montant < 0) && v[i].montant !== 0)
+
 // Ne garde que ce que Quai 9 sait afficher. Renvoie null si on n'y trouve pas de séjour.
 export function trierSejour(r) {
   if (!r || r.sejour === false) return null
@@ -102,7 +127,7 @@ export function trierSejour(r) {
     debut: jourValable(mot(r.debut, 10)), departs: [...new Set(liste(r.departs, 60).map(d => jourValable(mot(d, 10))).filter(Boolean))].sort().slice(0, 40),
     joursArrivee: SEMAINE.filter(j => liste(r.joursArrivee, 7).some(x => mot(x, 10).toLowerCase() === j)),
     nbJours: Math.min(31, Math.max(1, Math.round(Number(r.nbJours)) || 1, ...jours.map(j => j.jour))),
-    jours, valise: triObjets(r.valise), sac: triObjets(r.sac), infos,
+    jours, valise: triObjets(r.valise), sac: triObjets(r.sac), infos, taches: triTaches(r.taches), reservations: triResas(r.reservations), depenses: triDepenses(r.depenses),
   }
 }
 
@@ -113,8 +138,8 @@ export function trierAjout(r, nbActivites) {
     const n = Math.round(Number(a?.remplace)) || 0
     return { ...triActivite(a), date: jourValable(mot(a?.date, 10)), remplace: n >= 1 && n <= nbActivites ? n : 0 }
   }).filter(a => a.titre && a.date)
-  const ajout = { activites, adresse: mot(r.adresse), telephone: mot(r.telephone, 30), valise: triObjets(r.valise), sac: triObjets(r.sac), infos: triInfos(r.infos) }
-  return activites.length || ajout.adresse || ajout.valise.length || ajout.sac.length || ajout.infos.length ? ajout : null
+  const ajout = { activites, adresse: mot(r.adresse), telephone: mot(r.telephone, 30), valise: triObjets(r.valise), sac: triObjets(r.sac), infos: triInfos(r.infos), taches: triTaches(r.taches), reservations: triResas(r.reservations), depenses: triDepenses(r.depenses) }
+  return activites.length || ajout.adresse || ajout.valise.length || ajout.sac.length || ajout.infos.length || ajout.taches.length || ajout.reservations.length || ajout.depenses.length ? ajout : null
 }
 
 // Résumé du séjour envoyé par le site, pour que l'IA ne répète pas ce qui existe

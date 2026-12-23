@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import {
   initializeFirestore, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, onSnapshot, collection, query, where,
+  persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence,
   runTransaction, writeBatch, arrayUnion, arrayRemove, increment,
 } from 'firebase/firestore'
 import {
@@ -20,7 +21,11 @@ const firebaseConfig = {
 }
 
 const app = initializeApp(firebaseConfig)
-export const db = initializeFirestore(app, { ignoreUndefinedProperties: true })
+export const db = initializeFirestore(app, {
+  ignoreUndefinedProperties: true,
+  // Les séjours restent lisibles sans réseau
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+})
 export const auth = getAuth(app)
 auth.languageCode = 'fr'
 
@@ -66,7 +71,15 @@ export const signUpWithEmail = (name, email, password) => attempt(async () => {
 export const signInWithEmail = (email, password) => attempt(async () => (await signInWithEmailAndPassword(auth, email.trim(), password)).user)
 export const resetPassword = email => attempt(() => sendPasswordResetEmail(auth, email.trim()))
 export const resendVerification = () => attempt(() => sendEmailVerification(auth.currentUser))
-export const signOutUser = () => signOut(auth)
+// En partant, on efface la copie des séjours gardée sur l'appareil : quelqu'un d'autre peut s'en servir
+export async function signOutUser() {
+  await signOut(auth)
+  await effaceCopie()
+}
+async function effaceCopie() {
+  try { await terminate(db); await clearIndexedDbPersistence(db) } catch (e) { console.warn('Copie locale :', e.code) }
+  window.location.replace('/')
+}
 
 // Prévient à la connexion, à la déconnexion, et quand le compte change (prénom, e-mail confirmé)
 export const onAuthChange = callback => onIdTokenChanged(auth, callback)
@@ -100,6 +113,7 @@ export const deleteAccount = password => attempt(async () => {
   }
   await deleteDoc(userRef(user.uid))
   await deleteUser(user)
+  await effaceCopie()
 })
 
 // ─── MES RÉGLAGES (séjour ouvert, notes) ───────────────────────────────────
@@ -220,6 +234,17 @@ export const inviteEmail = (tripId, email, days = null) => runTransaction(db, as
   tx.update(tripRef(tripId), { invitedEmails: arrayUnion(e), invitedDays: days ? [...others, { email: e, days }] : others, updatedAt: Date.now() })
 })
 export const invitedDaysOf = (trip, email) => trip.invitedDays?.find(i => i.email === cleanEmail(email))?.days || null
+// Les e-mails du site sont-ils en service ? (adresse Gmail branchée sur Netlify)
+let prets = null
+export const mailsPrets = () => (prets ||= fetch('/.netlify/functions/invitation').then(r => r.json()).then(r => r.pret === true).catch(() => { prets = null; return false }))
+
+// Demande au site d'envoyer l'invitation par e-mail. Renvoie false si l'envoi n'est pas en service.
+export async function envoieInvitation(tripId, email) {
+  try {
+    const r = await fetch('/.netlify/functions/invitation', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` }, body: JSON.stringify({ sejour: tripId, email: cleanEmail(email) }) })
+    return r.ok && (await r.json()).envoye === true
+  } catch { return false }
+}
 export const uninviteEmail = (tripId, email) => updateDoc(tripRef(tripId), { invitedEmails: arrayRemove(cleanEmail(email)), updatedAt: Date.now() })
 export const removeMember = (tripId, uid) => leaveTrip(tripId, uid)
 

@@ -31,11 +31,11 @@ export default function Annonces() {
   const [question, setQuestion] = useState(null)
   const [annonce, setAnnonce] = useState(null)
   useEffect(() => branche(x => (x.reponse ? setQuestion(avant => { avant?.reponse(false); return x }) : setAnnonce(x))), [])
-  useEffect(() => { if (!annonce) return; const t = setTimeout(() => setAnnonce(null), 3000 + annonce.message.length * 55); return () => clearTimeout(t) }, [annonce])
+  useEffect(() => { if (!annonce) return; const t = setTimeout(() => setAnnonce(null), (annonce.retour ? 6000 : 3000) + annonce.message.length * 55); return () => clearTimeout(t) }, [annonce])
   return (
     <>
       {question && <Question q={question} fin={r => { question.reponse(r); setQuestion(null) }} />}
-      <div className="q9-annonce" role="alert">{annonce && <p key={annonce.id}>{annonce.message}<button aria-label="Fermer le message" onClick={() => setAnnonce(null)}>OK</button></p>}</div>
+      <div className="q9-annonce" role="alert">{annonce && <p key={annonce.id}>{annonce.message}{annonce.retour ? <button onClick={() => { annonce.retour(); setAnnonce(null) }}>Annuler</button> : <button aria-label="Fermer le message" onClick={() => setAnnonce(null)}>OK</button>}</p>}</div>
     </>
   )
 }
