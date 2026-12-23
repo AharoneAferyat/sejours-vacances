@@ -19,14 +19,14 @@ function Modifier({ tache, voyageurs, moi, fin, onSave, onClose }) {
   return (
     <Fenetre titre="À faire" onClose={onClose} fermer="Annuler">
       <form onSubmit={e => { e.preventDefault(); if (t.texte.trim()) onSave({ ...t, texte: t.texte.trim() }) }}>
-        <div className="form-group"><label htmlFor="tache-texte">Quoi ?</label><input id="tache-texte" value={t.texte} maxLength={120} onChange={e => change({ texte: e.target.value })} /></div>
-        <div className="form-group"><label htmlFor="tache-qui">Qui s'en occupe ?</label>
+        <div className="form-group"><label htmlFor="tache-texte">Quoi ?</label><input id="tache-texte" value={t.texte} maxLength={120} onChange={e => change({ texte: e.target.value })} /></div>
+        <div className="form-group"><label htmlFor="tache-qui">Qui s'en occupe ?</label>
           <Choix id="tache-qui" etiquette="Qui s'en occupe" value={t.vid || ''} onChange={e => change({ vid: e.target.value })}>
             <option value="">Personne pour l'instant</option>
             {voyageurs.map(v => <option key={v.id} value={v.id}>{v.id === moi ? 'Moi' : v.name}</option>)}
             {voyageurs.length > 1 && <option value="chacun">Chacun doit le faire</option>}
           </Choix></div>
-        <div className="form-group"><label htmlFor="tache-pour">Pour quand ? (facultatif)</label><ChampDate id="tache-pour" etiquette="Pour quand" value={t.pour || ''} au={fin} onChange={e => change({ pour: e.target.value })} />
+        <div className="form-group"><label htmlFor="tache-pour">Pour quand ? (facultatif)</label><ChampDate id="tache-pour" etiquette="Pour quand" value={t.pour || ''} au={fin} onChange={e => change({ pour: e.target.value })} />
           {t.pour && <button type="button" className="q9-lien" onClick={() => change({ pour: '' })}>Sans date</button>}</div>
         <button className="q9-btn q9-jaune" style={{ width: '100%' }}>Enregistrer</button>
       </form>
@@ -47,7 +47,7 @@ export default function Taches({ trip, moi, onChange }) {
   const reste = taches.filter(t => !estFaite(t, moi)).length
   const retard = taches.some(t => !estFaite(t, moi) && t.pour && t.pour < getTodayStr())
   const qui = t => {
-    if (t.vid === 'chacun') { const n = voyageurs.filter(v => t.faitPar?.[v.id]).length; return `Chacun : ${n} sur ${voyageurs.length} ${n > 1 ? 'ont' : 'a'} fini` }
+    if (t.vid === 'chacun') { const n = voyageurs.filter(v => t.faitPar?.[v.id]).length; return `Chacun : ${n} sur ${voyageurs.length} ${n > 1 ? 'ont' : 'a'} fini` }
     const v = voyageurs.find(x => x.id === t.vid)
     return v ? (v.id === moi ? "Tu t'en occupes" : `${v.name} s'en occupe`) : "Personne pour l'instant"
   }
@@ -57,7 +57,7 @@ export default function Taches({ trip, moi, onChange }) {
       <div className="q9-in q9-duo q9-haut">
         <div>
           <h2>À faire avant de partir</h2>
-          <p>{!taches.length ? 'Réserver, payer, louer : notez ici ce qui ne doit pas être oublié.' : reste ? `Il reste ${enLettres(reste)} chose${reste > 1 ? 's' : ''} à faire${retard ? ', et une date est passée' : ''}.` : 'Tout est fait, vous pouvez partir tranquilles.'}</p>
+          <p>{!taches.length ? 'Réserver, payer, louer : notez ici ce qui ne doit pas être oublié.' : reste ? `Il reste ${reste === 1 ? 'une' : enLettres(reste)} chose${reste > 1 ? 's' : ''} à faire${retard ? ', et une date est passée' : ''}.` : 'Tout est fait, vous pouvez partir tranquilles.'}</p>
           <div className="q9-idees">{IDEES.filter(t => !deja.has(t.toLowerCase())).slice(0, taches.length ? 3 : 5).map(t => <button key={t} onClick={() => ajoute(t)}>+ {t}</button>)}</div>
         </div>
         <div className="q9-carte">

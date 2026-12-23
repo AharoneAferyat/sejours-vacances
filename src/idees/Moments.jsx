@@ -64,7 +64,7 @@ function Dernier({ trip, vid, onChange }) {
       <div className="q9-in q9-duo q9-haut">
         <div>
           <h2>{jour === getTodayStr() ? 'On remballe' : 'Demain, on rentre'}</h2>
-          <p>{reste ? `${enLettres(reste).replace(/^./, c => c.toUpperCase())} chose${s(reste)} à vérifier avant de fermer la porte.` : 'Tout est vérifié, bon retour !'}</p>
+          <p>{reste ? `${reste === 1 ? 'Une' : enLettres(reste).replace(/^./, c => c.toUpperCase())} chose${s(reste)} à vérifier avant de fermer la porte.` : 'Tout est vérifié, bon retour !'}</p>
           {resas.length > 0 && <ul><Billets resas={resas} /></ul>}
         </div>
         <div className="q9-carte">

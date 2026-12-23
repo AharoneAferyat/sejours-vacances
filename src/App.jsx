@@ -50,7 +50,7 @@ import Courses from './idees/Courses'
 import Carnet from './idees/Carnet'
 import Legal from './idees/Legal'
 import { messagesDe } from './idees/Commentaires'
-import { DessinSac } from './components/Paysage'
+import Bagage from './idees/Bagage'
 
 
 // Ce navigateur a-t-il déjà été connecté ? (évite d'afficher la page d'accueil une seconde aux habitués)
@@ -263,7 +263,7 @@ function Appli({ store, inscrire, onExemple }) {
         (Math.min(a.title.length, activity.title.length) > 9 && (a.title.toLowerCase().includes(activity.title.toLowerCase()) || activity.title.toLowerCase().includes(a.title.toLowerCase())))
       )
       if (duplicate) {
-        if (!await demander(`Ajouter quand même ? « ${duplicate.title} » est déjà prévu ce jour-là.`)) return
+        if (!await demander(`Ajouter quand même ? « ${duplicate.title} » est déjà prévu ce jour-là.`)) return
       }
     }
 
@@ -276,7 +276,7 @@ function Appli({ store, inscrire, onExemple }) {
   // ─── CHANGER LE SÉJOUR ────────────────────────────────────────────────────
   // Tout passe par ici, pour l'organisateur, un invité ou l'admin. `changes` : un objet, ou une fonction du séjour.
   const enregistre = (id, changes) => (isAdminManaging ? admin.modifie(id, changes) : store.updateTrip(id, changes))
-  const clos = () => avertir(uid === trip.ownerUid ? 'Ce séjour est clos. Rouvre-le pour le changer.' : 'Ce séjour est clos : seul son organisateur peut le rouvrir.')
+  const clos = () => avertir(uid === trip.ownerUid ? 'Ce séjour est clos. Rouvre-le pour le changer.' : 'Ce séjour est clos : seul son organisateur peut le rouvrir.')
   const modifie = changes => (trip.closed ? clos() : enregistre(trip.id, changes))
   // Les comptes restent ouverts après la clôture : les remboursements arrivent souvent plus tard
   const modifieComptes = changes => enregistre(trip.id, changes)
@@ -334,7 +334,7 @@ function Appli({ store, inscrire, onExemple }) {
       if (isMultiDest) return avertir("Ce jour n'est dans aucune étape. Change d'abord les dates du séjour.")
       const avant = date < trip.startDate, n = avant ? ecart(date, trip.startDate) : ecart(trip.endDate, date)
       if (n > 30) return avertir('Cette date est trop loin du séjour.')
-      if (!await demander(`Allonger le séjour ? Le ${jourMois(date)} est ${avant ? 'avant son début' : 'après sa fin'}. Le séjour ${avant ? 'commencera' : 'finira'} ce jour-là.`)) return
+      if (!await demander(`Allonger le séjour ? Le ${jourMois(date)} est ${avant ? 'avant son début' : 'après sa fin'}. Le séjour ${avant ? 'commencera' : 'finira'} ce jour-là.`)) return
     }
     programme(t => deplace(t, dayId, actId, date))
   }
@@ -381,13 +381,13 @@ function Appli({ store, inscrire, onExemple }) {
             {OPTIONS.surPlace && trip && !trip.options?.length && tab === 'planning' && <Alertes trip={trip} vid={monId} />}
             {!enLigne ? <p className="q9-horsligne" role="status"><b>Sans réseau.</b> Tu vois la dernière version gardée sur cet appareil. {store.saveError ? 'Tes changements partiront au retour du réseau.' : 'Tu peux continuer, tout partira au retour du réseau.'}</p>
               : store.saveError && <p className="q9-alerte" role="alert">Tes derniers changements ne sont pas encore enregistrés. On réessaie automatiquement.</p>}
-            {store.isAdmin && store.verrou === false && tab === 'dashboard' && !isAdminManaging && <p className="q9-alerte" role="status"><b>À faire :</b> publie les nouvelles règles Firebase. Tant que ce n'est pas fait, les billets « pour moi » restent lisibles par le groupe.</p>}
+            {store.isAdmin && store.verrou === false && tab === 'dashboard' && !isAdminManaging && <p className="q9-alerte" role="status"><b>À faire :</b> publie les nouvelles règles Firebase. Tant que ce n'est pas fait, les billets « pour moi » restent lisibles par le groupe.</p>}
             {tab === 'dashboard' && !isAdminManaging && <>
               <Invitations user={me} invitations={store.invitations} onAccepted={openTrip} />
               <ConfirmEmail user={me} />
             </>}
           {trip?.closed && !['admin', 'compte', 'globalbudget', 'faq', 'carnet', 'legal'].includes(tab) && <p className="q9-alerte q9-clos" role="status"><span><b>Séjour clos.</b> On peut encore le lire, régler les comptes et ajouter des photos.</span>{(uid === trip.ownerUid) && <button className="q9-lien" onClick={() => enregistre(trip.id, { closed: false })}>Rouvrir le séjour</button>}</p>}
-          {isAdminManaging && <p className="q9-modeadmin" role="status"><span><b>Mode admin</b>Tu changes les séjours de {admin.nom || admin.email}. Ses billets, infos et dépenses « pour moi » restent cachés.</span><button className="q9-btn q9-jaune" onClick={() => { admin.quitte(); setTab('admin') }}>Quitter</button></p>}
+          {isAdminManaging && <p className="q9-modeadmin" role="status"><span><b>Mode admin</b>Tu changes les séjours de {admin.nom || admin.email}. Ses billets, infos et dépenses « pour moi » restent cachés.</span><button className="q9-btn q9-jaune" onClick={() => { admin.quitte(); setTab('admin') }}>Quitter</button></p>}
           </div>
 
           {/* ADMIN — inline, avec header+sidebar visibles */}
@@ -465,7 +465,7 @@ function Appli({ store, inscrire, onExemple }) {
         {/* BAGAGES */}
         {tab === 'bagages' && trip && <>
           <section className="q9-soleil"><div className="q9-in q9-duo q9-haut">
-            <div>
+            <div className="q9-suit">
               <h2>La valise</h2>
               <p>Une valise par voyageur. Coche ce qui est dedans.</p>
               {tripVoyageurs.length > 1 && (
@@ -473,7 +473,7 @@ function Appli({ store, inscrire, onExemple }) {
                   {tripVoyageurs.map(v => <button key={v.id} aria-pressed={v.id === vid} onClick={() => isAdminManaging ? setAdminVid(v.id) : store.setActiveVoyageur(trip.id, v.id)}>{v.name}</button>)}
                 </div>
               )}
-              <DessinSac />
+              <Bagage type="valise" cle={trip.id + vid} items={affaires.valise} autre={affaires.sac} />
             </div>
             <div className="q9-carte">
             {OPTIONS.meteoValise && <MeteoValise key={'m' + trip.id + vid} trip={trip} vid={vid} onChange={surTout} />}
@@ -496,7 +496,7 @@ function Appli({ store, inscrire, onExemple }) {
             onChange={fn => modifie(t => ({ partage: fn(t.partage || []) }))} />
           {OPTIONS.courses && <Courses key={'c' + trip.id} prives={!isAdminManaging && store.verrou === true} courses={trip.courses || []} onChange={fn => modifie(t => ({ courses: fn(t.courses || []) }))} onBudget={() => setTab('budget')} />}
           <section><div className="q9-in q9-duo q9-haut">
-            <div><h2>Le sac à dos</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p></div>
+            <div className="q9-suit"><h2>Le sac à dos</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p><Bagage type="sac" cle={trip.id + vid} items={affaires.sac} autre={affaires.valise} /></div>
             <div className="q9-carte cadre">
             <Doublons ou="sac" affaires={affaires} onChange={surTout} />
             <SacADos
@@ -601,7 +601,7 @@ function Appli({ store, inscrire, onExemple }) {
                 {autres.length + enAttente.length > 0 && (
                   <div className="form-group">
                     <label className="q9-coche"><input type="checkbox" name="tous" defaultChecked /><span>Tout le monde vient à cette étape</span></label>
-                    <small>Décoche si tu y vas sans les autres : ils gardent leurs jours et ne paient pas pour les tiens.</small>
+                    <small>Décoche si tu y vas sans les autres : ils gardent leurs jours et ne paient pas pour les tiens.</small>
                   </div>
                 )}
                 <div className="form-group"><label>Hébergement</label><input name="accommodation" placeholder="Adresse ou nom" /></div>
@@ -628,7 +628,7 @@ function Appli({ store, inscrire, onExemple }) {
           voyageurs={tripVoyageurs}
           canInvite={peutInviter} moi={monId} lecteur={lecteur} uid={uid} admin={isAdminManaging} onDroits={d => modifie({ droits: d })}
           onConfier={async v => {
-            try { await confieSejour(trip.id, trip.ownerUid, v.uid); avertir(`${v.name} organise maintenant ce séjour.`); setShowVoyageurs(false) } catch (e) { console.warn('Confier :', e.code); avertir(e.code === 'permission-denied' ? "Ça demande les dernières règles Firebase. L'administrateur du site doit les publier." : "Ça n'a pas marché. Réessaie dans un instant.") }
+            try { await confieSejour(trip.id, trip.ownerUid, v.uid); avertir(`${v.name} organise maintenant ce séjour.`); setShowVoyageurs(false) } catch (e) { console.warn('Confier :', e.code); avertir(e.code === 'permission-denied' ? "Ça demande les dernières règles Firebase. L'administrateur du site doit les publier." : "Ça n'a pas marché. Réessaie dans un instant.") }
           }}
           onAdd={(name, email, days) => {
             const e = email?.trim().toLowerCase()
@@ -640,8 +640,8 @@ function Appli({ store, inscrire, onExemple }) {
             const v = trip.voyageurs.find(x => x.id === vId)
             modifie(t => retire(t, vId, garde))
             if (trip.closed || !peutInviter) return
-            if (v.uid) removeMember(trip.id, v.uid).catch(e => console.warn('Retrait :', e.code))
-            else if (v.email && trip.invitedEmails?.includes(v.email.toLowerCase())) uninviteEmail(trip.id, v.email).catch(e => console.warn('Retrait :', e.code))
+            if (v.uid) removeMember(trip.id, v.uid).catch(e => console.warn('Retrait :', e.code))
+            else if (v.email && trip.invitedEmails?.includes(v.email.toLowerCase())) uninviteEmail(trip.id, v.email).catch(e => console.warn('Retrait :', e.code))
           }}
           onUpdateEmail={(vId, email) => {
             const e = email.trim().toLowerCase()

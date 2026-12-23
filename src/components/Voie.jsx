@@ -61,7 +61,7 @@ export function TrainDuPont({ c, train, actif }) {
     <div className="q9-pont" aria-hidden="true">
       <div className={`q9-roule${train.tire ? ' tire' : ''}`} style={{ '--gare': train.gare }}>
         <div className="q9-prise" {...(actif ? train.poignee : { style: { cursor: 'default' } })}>
-          {actif && jamaisTire() && !train.tire && <span className="q9-bulle">Fais-moi rouler !</span>}
+          {actif && jamaisTire() && !train.tire && <span className="q9-bulle">Fais-moi rouler !</span>}
           <svg className={train.retour ? 'retour' : ''} viewBox="452 262 382 48"><Train c={c} /></svg>
         </div>
       </div>
@@ -79,7 +79,7 @@ export default function Voie({ tab, setTab, train, couleur }) {
         ))}
         <li className={`q9-roule${train.tire ? ' tire' : ''}`} style={{ '--gare': train.gare }} aria-hidden="true">
           <div className="q9-prise" {...train.poignee}>
-            {jamaisTire() && !train.tire && <span className="q9-bulle">Fais-moi rouler !</span>}
+            {jamaisTire() && !train.tire && <span className="q9-bulle">Fais-moi rouler !</span>}
             <svg className={train.retour ? 'retour' : ''} viewBox="0 0 52 22">
               <path d="M2 20V5Q2 2 5 2H34C43 2 48 10 50 20Z" fill="#ffc552" stroke={couleur} strokeWidth="2" />
               <path d="M7 7H14V12H7ZM18 7H25V12H18ZM29 7H35C38 7 41 9 42 12H29Z" fill={couleur} />

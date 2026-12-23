@@ -22,7 +22,7 @@ export default function MeteoValise({ trip, vid, onChange }) {
   return (
     <div className="q9-meteo-valise">
       <h3>{phrase}</h3>
-      <p>{manque.length ? 'Il te manque peut-être :' : 'Ta valise est prête pour ce temps-là.'}{reserve && <small>{reserve}</small>}</p>
+      <p>{manque.length ? 'Il te manque peut-être :' : 'Ta valise est prête pour ce temps-là.'}{reserve && <small>{reserve}</small>}</p>
       {manque.length > 0 && <>
         <div className="q9-idees">{manque.map(a => <button key={a.id} onClick={() => ajoute([a])}>+ {a.text}</button>)}</div>
         <div className="q9-actions">
@@ -39,5 +39,5 @@ export function MeteoEnBref({ trip, vid }) {
   const { conseil } = useMeteo(trip, vid)
   if (!conseil?.manque.length) return null
   const l = conseil.manque.map(a => a.text.toLowerCase())
-  return <p><b>{conseil.phrase}</b> Pense à : {l.slice(0, 3).join(', ')}{l.length > 3 ? `, et ${l.length - 3} autre${l.length > 4 ? 's' : ''} chose${l.length > 4 ? 's' : ''}` : ''}.</p>
+  return <p><b>{conseil.phrase}</b> Pense à : {l.slice(0, 3).join(', ')}{l.length > 3 ? `, et ${l.length - 3} autre${l.length > 4 ? 's' : ''} chose${l.length > 4 ? 's' : ''}` : ''}.</p>
 }

@@ -26,8 +26,8 @@ function Retirer({ v, trip, compte, onRemove }) {
   const e = paye.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
   return (
     <div className="q9-retirer" role="group" aria-label={`Retirer ${v.name}`}>
-      <b>Retirer {v.name} du séjour ?</b>
-      <p>{[compte && v.uid && 'Il n\'y aura plus accès.', 'Sa valise est effacée.', paye > 0 && `${v.name} a payé ${e} pour le groupe : ses remboursements restent dans les comptes.`, partage > 0 && `${partage > 1 ? `${partage} dépenses sont partagées` : 'Une dépense est partagée'} avec ${v.name}.`].filter(Boolean).join(' ').replace("Il n'y aura plus accès.", `${v.name} n'y aura plus accès.`)}</p>
+      <b>Retirer {v.name} du séjour ?</b>
+      <p>{[compte && v.uid && 'Il n\'y aura plus accès.', 'Sa valise est effacée.', paye > 0 && `${v.name} a payé ${e} pour le groupe : ses remboursements restent dans les comptes.`, partage > 0 && `${partage > 1 ? `${partage} dépenses sont partagées` : 'Une dépense est partagée'} avec ${v.name}.`].filter(Boolean).join(' ').replace("Il n'y aura plus accès.", `${v.name} n'y aura plus accès.`)}</p>
       <div className="q9-actions">
         {partage > 0 ? <>
           <button className="btn btn-danger" onClick={() => onRemove(true)}>Retirer, sa part lui reste</button>
@@ -132,7 +132,7 @@ export default function VoyageursModal({ moi, uid, admin, lecteur, onDroits, onC
                   </div>
 
                   {v.uid ? <p style={{ fontSize: '.85rem' }}>Est à bord avec son compte{v.email ? ` (${v.email})` : ''}.</p>
-                    : v.email && trip.invitedEmails?.includes(v.email.toLowerCase()) ? <p style={{ fontSize: '.85rem' }}>Invitation en attente : {v.email}</p>
+                    : v.email && trip.invitedEmails?.includes(v.email.toLowerCase()) ? <p style={{ fontSize: '.85rem' }}>Invitation en attente : {v.email}</p>
                     : v.email && canInvite ? <p style={{ fontSize: '.85rem' }}>L'invitation envoyée à {v.email} a été annulée ou refusée. <button className="btn" onClick={() => onUpdateEmail(v.id, v.email)}>Inviter à nouveau</button></p>
                     : canInvite ? <AddEmailInline onAdd={email => onUpdateEmail(v.id, email)} />
                     : <p style={{ fontSize: '.85rem' }}>N'a pas encore de compte. L'organisateur peut l'inviter.</p>}
@@ -149,16 +149,16 @@ export default function VoyageursModal({ moi, uid, admin, lecteur, onDroits, onC
           <div style={{ background: 'var(--green-light)', borderRadius: 10, padding: '.9rem', marginBottom: '.75rem', border: '1px solid rgba(15,110,86,.2)' }}>
             <div style={{ fontWeight: 600, fontSize: '.85rem', marginBottom: '.75rem', color: 'var(--green)' }}>Nouveau voyageur</div>
             <div className="form-group">
-              <p style={{ fontSize: '.95rem', marginBottom: 10 }}>Pas besoin de compte : un enfant, ou un ami pas encore inscrit, compte quand même dans les partages. S'il s'inscrit plus tard, il retrouvera sa place.</p>
+              <p style={{ fontSize: '.95rem', marginBottom: 10 }}>Pas besoin de compte : un enfant, ou un ami pas encore inscrit, compte quand même dans les partages. S'il s'inscrit plus tard, il retrouvera sa place.</p>
               <label>Prénom *</label>
               <input value={name} onChange={e => setName(e.target.value)} placeholder="ex: Sarah, Papa…"
                 onKeyDown={e => e.key === 'Enter' && handleAdd()} autoFocus />
             </div>
             {canInvite && <div className="form-group">
-              <label>E-mail (facultatif) : l'invitation arrive dans son compte</label>
+              <label>E-mail (facultatif) : l'invitation arrive dans son compte</label>
               <input value={email} onChange={e => setEmail(e.target.value)} placeholder="prenom@exemple.com" type="email" />
             </div>}
-            <DayPicker trip={trip} value={newDays} onChange={setNewDays} label="Pour quels jours ?" />
+            <DayPicker trip={trip} value={newDays} onChange={setNewDays} label="Pour quels jours ?" />
             <div style={{ display: 'flex', gap: '.4rem' }}>
               <button className="btn" onClick={() => { setAdding(false); setName(''); setEmail(''); setNewDays(null) }}>Annuler</button>
               <button className="btn btn-primary" onClick={handleAdd}>Ajouter</button>

@@ -105,7 +105,7 @@ export function ChampDate({ id, name, value, onChange, du, au, ouvre, vide = 'Ch
   const [ouvert, setOuvert] = useState(false)
   const ref = useRef(null)
   const v = value ?? libre
-  const texte = v && jour(v).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+  const texte = v && jour(v).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
   return (
     <>
       <button type="button" ref={ref} id={id} className={`q9-saisie${v ? '' : ' vide'}`} data-date={v || ''} aria-haspopup="dialog" aria-expanded={ouvert} aria-label={etiquette && `${etiquette} : ${texte || vide}`} onClick={() => setOuvert(true)}>

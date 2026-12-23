@@ -50,7 +50,7 @@ export default function AdminPanel({ uid, onOuvrir }) {
   const [cherche, setCherche] = useState('')
   const [ouverts, setOuverts] = useState({})
 
-  const charge = () => getAllUsersWithTrips().then(setTout, e => { console.warn('Administration :', e.code); setTout('erreur') })
+  const charge = () => getAllUsersWithTrips().then(setTout, e => { console.warn('Administration :', e.code); setTout('erreur') })
   useEffect(() => { charge() }, [])
 
   if (!tout) return <p role="status">Je charge les comptes…</p>
@@ -59,7 +59,7 @@ export default function AdminPanel({ uid, onOuvrir }) {
   const { users, trips } = tout, mot = sansAccent(cherche.trim()), chef = t => users.find(u => u.uid === t.ownerUid)
   const agit = async (question, action) => {
     if (!await demander(question)) return
-    try { await action() } catch (e) { console.warn('Administration :', e.code); avertir("Ça n'a pas marché. Réessaie dans un instant.") }
+    try { await action() } catch (e) { console.warn('Administration :', e.code); avertir("Ça n'a pas marché. Réessaie dans un instant.") }
     charge()
   }
   const effaceSejour = t => agit(`Supprimer « ${t.name} » pour ${t.voyageurs?.length > 1 ? `ses ${t.voyageurs.length} voyageurs` : 'son voyageur'} ? On ne peut pas revenir en arrière.`, () => deleteTripCloud(t.id, t.ownerUid))
@@ -76,7 +76,7 @@ export default function AdminPanel({ uid, onOuvrir }) {
           <button aria-pressed={vue === 'comptes'} onClick={() => setVue('comptes')}>{users.length} compte{s(users.length)}</button>
           <button aria-pressed={vue === 'sejours'} onClick={() => setVue('sejours')}>{trips.length} séjour{s(trips.length)}</button>
         </div>
-        <input className="q9-champ" type="search" aria-label="Rechercher" placeholder="Un prénom, un e-mail, un séjour" value={cherche} onChange={e => setCherche(e.target.value)} />
+        <input className="q9-champ" type="search" aria-label="Rechercher" placeholder="Prénom, e-mail, séjour" value={cherche} onChange={e => setCherche(e.target.value)} />
       </div>
 
       {vue === 'comptes' ? (
@@ -92,7 +92,7 @@ export default function AdminPanel({ uid, onOuvrir }) {
                   <Icon name={ouverts[u.uid] ? 'moins' : 'bas'} size={22} />
                 </button>
                 {ouverts[u.uid] && <>
-                  {jamaisRevenu && <p>{essai ? "Ancien essai sans compte, d'avant la connexion Google." : "Pas revenu depuis la nouvelle version : son nom et son e-mail s'afficheront à sa prochaine connexion."}{u.oldTrips.length > 0 && ` Anciens séjours : ${u.oldTrips.map(t => t.name || t.destination || 'sans nom').join(', ')}.`}</p>}
+                  {jamaisRevenu && <p>{essai ? "Ancien essai sans compte, d'avant la connexion Google." : "Pas revenu depuis la nouvelle version : son nom et son e-mail s'afficheront à sa prochaine connexion."}{u.oldTrips.length > 0 && ` Anciens séjours : ${u.oldTrips.map(t => t.name || t.destination || 'sans nom').join(', ')}.`}</p>}
                   <ul className="q9-admin-sejours">{u.trips.map(t => <Sejour key={t.id} t={t} role={t.ownerUid === u.uid ? 'organise' : `invité par ${chef(t) ? identite(chef(t)).nom : 'un compte supprimé'}`} onOuvrir={() => onOuvrir(u, t.id)} onSupprimer={() => effaceSejour(t)} />)}</ul>
                   <p className="q9-admin-pied"><small>{[PROVIDERS[u.provider] && `Connexion par ${PROVIDERS[u.provider]}`, u.joinedAt && `inscrit le ${le(u.joinedAt)}`, `identifiant ${u.uid}`].filter(Boolean).join(', ')}</small>
                     {u.uid !== uid && <button className="q9-lien" onClick={() => effaceCompte(u)}>Supprimer ce compte</button>}</p>

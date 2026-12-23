@@ -44,7 +44,7 @@ export default function Bilan({ trip, moi, photos, onClose }) {
       <div className="q9-bilan-photos">
         {[{ id: 'paysage', data: paysage }, ...photos].map((p, i) => <button key={p.id} aria-pressed={photo === p.data} aria-label={i ? `Photo ${i} du séjour` : 'Le paysage'} onClick={() => setPhoto(p.data)}><img src={p.data} alt="" /></button>)}
       </div>
-      {!photos.length && <p>Ajoute des photos dans « Voir les photos » pour en mettre une à toi.</p>}
+      {!photos.length && <p>Ajoute des photos dans « Voir les photos » pour en mettre une à toi.</p>}
       {moments.length > 0 && <><h3>Les meilleurs moments</h3><p>{max === 3 ? 'Trois' : 'Deux'} au maximum sur l'image.</p><div className="q9-idees">{moments.map(m => <button key={m} aria-pressed={choix.slice(0, max).includes(m)} onClick={() => bascule(m)}>{m}</button>)}</div></>}
       {trip.voyageurs?.length > 1 && <div className="q9-bilan-noms"><Coche on={prenoms} onChange={setPrenoms}>Écrire les prénoms des autres</Coche></div>}
     </Fenetre>

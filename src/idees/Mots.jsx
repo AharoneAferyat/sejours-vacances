@@ -18,7 +18,7 @@ function Ecrire({ trip, moi, onChange, onClose }) {
   return (
     <Fenetre titre="Un mot pour tout le monde" onClose={onClose} fermer="Annuler">
       <form onSubmit={enregistre}>
-        <div className="form-group"><label htmlFor="mot">Il reste affiché en haut du séjour.</label><textarea id="mot" rows={4} maxLength={400} value={texte} onChange={e => setTexte(e.target.value)} placeholder="Rendez-vous à 7 h devant la gare. Pensez à vos papiers !" /></div>
+        <div className="form-group"><label htmlFor="mot">Il reste affiché en haut du séjour.</label><textarea id="mot" rows={4} maxLength={400} value={texte} onChange={e => setTexte(e.target.value)} placeholder="Rendez-vous à 7 h devant la gare. Pensez à vos papiers !" /></div>
         <button className="q9-btn q9-jaune" style={{ width: '100%' }} disabled={!texte.trim()}>Épingler</button>
       </form>
     </Fenetre>
@@ -38,7 +38,7 @@ function Demander({ moi, onChange, onClose }) {
   return (
     <Fenetre titre="Demander au groupe" onClose={onClose} fermer="Annuler">
       <form onSubmit={envoie}>
-        <div className="form-group"><label htmlFor="sond-q">La question</label><input id="sond-q" maxLength={100} value={question} onChange={e => setQuestion(e.target.value)} placeholder="On mange où samedi ?" /></div>
+        <div className="form-group"><label htmlFor="sond-q">La question</label><input id="sond-q" maxLength={100} value={question} onChange={e => setQuestion(e.target.value)} placeholder="On mange où samedi ?" /></div>
         <div className="form-group"><label htmlFor="sond-0">Les réponses</label>
           {choix.map((c, i) => <input key={i} id={`sond-${i}`} aria-label={`Réponse ${i + 1}`} style={{ marginBottom: 8 }} maxLength={60} value={c} onChange={e => setChoix(l => l.map((x, k) => (k === i ? e.target.value : x)))} placeholder={['Au refuge', 'À la maison'][i] || 'Une autre réponse'} />)}
           {choix.length < 6 && <button type="button" className="q9-lien" onClick={() => setChoix(l => [...l, ''])}>Ajouter une réponse</button>}</div>
@@ -60,7 +60,7 @@ function Sondage({ q, gens, moi, chef, onChange }) {
         return <li key={c.id}><button disabled={q.clos} aria-pressed={q.votes?.[moi] === c.id} onClick={() => maj(x => ({ votes: { ...x.votes, [moi]: x.votes?.[moi] === c.id ? null : c.id } }))}>
           <i style={{ width: `${gens.length ? pour.length / gens.length * 100 : 0}%` }} /><span><b>{c.texte}</b>{pour.length > 0 && <small>{pour.join(', ')}</small>}</span><b>{pour.length}</b></button></li>
       })}</ul>
-      <p aria-live="polite">{q.clos ? (max && gagne.length === 1 ? `C'est décidé : ${gagne[0].texte}.` : 'Terminé, à égalité.') : la.length === gens.length ? 'Tout le monde a répondu.' : `${la.length} réponse${s(la.length)} sur ${gens.length}.`}</p>
+      <p aria-live="polite">{q.clos ? (max && gagne.length === 1 ? `C'est décidé : ${gagne[0].texte}.` : 'Terminé, à égalité.') : la.length === gens.length ? 'Tout le monde a répondu.' : `${la.length} réponse${s(la.length)} sur ${gens.length}.`}</p>
       {(chef || q.de === moi) && <p className="q9-outils"><button className="q9-lien" onClick={() => maj(x => ({ clos: !x.clos }))}>{q.clos ? 'Reprendre le vote' : 'Terminer'}</button><button className="q9-lien" onClick={() => annulable('Question supprimée', () => onChange(t => ({ sondages: t.sondages.filter(x => x.id !== q.id) })))}>Supprimer</button></p>}
     </div>
   )

@@ -30,7 +30,7 @@ export default function Account({ user, invitations, trips, onAccepted, onSignOu
       <div className="info-card">
         <h3>{user.name || 'Voyageur'}</h3>
         <p>{user.email}</p>
-        {OPTIONS.prenoms && <Prenom key={user.name} label="Ton prénom, vu par les autres voyageurs" valeur={user.name} onSave={nom => changePrenom(user.uid, nom, trips.map(t => t.id)).then(() => avertir('Ton prénom est changé dans tous tes séjours.'), e => { console.warn('Prénom :', e.code); return false })} />}
+        {OPTIONS.prenoms && <Prenom key={user.name} label="Ton prénom, vu par les autres voyageurs" valeur={user.name} onSave={nom => changePrenom(user.uid, nom, trips.map(t => t.id)).then(() => avertir('Ton prénom est changé dans tous tes séjours.'), e => { console.warn('Prénom :', e.code); return false })} />}
         <button className="btn" onClick={onSignOut}>Se déconnecter</button>
       </div>
       <ConfirmEmail user={user} />
@@ -53,7 +53,7 @@ export default function Account({ user, invitations, trips, onAccepted, onSignOu
         <h3>Supprimer mon compte</h3>
         <p>Ton compte et tes réglages seront effacés pour toujours.</p>
         {alone.length > 0 && <p>{alone.length > 1 ? 'Ces séjours, où tu es seul, seront supprimés' : 'Ce séjour, où tu es seul, sera supprimé'} : {alone.map(t => t.name).join(', ')}.</p>}
-        {shared.length > 0 && <p>{shared.length > 1 ? 'Ces séjours continuent' : 'Ce séjour continue'} pour tes amis : {shared.map(t => t.name).join(', ')}. Ton prénom y reste, sans ton e-mail. Si tu l'organises, un ami devient l'organisateur.</p>}
+        {shared.length > 0 && <p>{shared.length > 1 ? 'Ces séjours continuent' : 'Ce séjour continue'} pour tes amis : {shared.map(t => t.name).join(', ')}. Ton prénom y reste, sans ton e-mail. Si tu l'organises, un ami devient l'organisateur.</p>}
         {!closing ? <button className="btn btn-danger" onClick={() => setClosing(true)}>Supprimer mon compte</button> : (
           <form onSubmit={remove} className="form-group">
             {usesPassword() && <><label htmlFor="mdp-suppr">Ton mot de passe, pour confirmer</label>

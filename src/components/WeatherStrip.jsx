@@ -41,7 +41,7 @@ export default function WeatherStrip({ lat, lon }) {
       <ul tabIndex={0} aria-label="Prévisions heure par heure">
         {suite.map((h, i) => <li key={i} className={h.isNow ? 'la' : undefined}><span>{h.isNow ? 'Là' : `${h.h} h`}</span><Ciel code={h.wc} nuit={nuit(h.h)} /><b>{h.temp}°</b></li>)}
       </ul>
-      {weather.hasStorm && <p className="q9-alerte">Orages prévus : prudence en montagne.</p>}
+      {weather.hasStorm && <p className="q9-alerte">Orages prévus : prudence en montagne.</p>}
     </div>
   )
 }

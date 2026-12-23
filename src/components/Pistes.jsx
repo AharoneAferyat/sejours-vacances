@@ -57,8 +57,8 @@ export default function Pistes({ trip, uid, monId, onChange }) {
   return (
     <section className="q9-soleil">
       <div className="q9-in">
-        <h2>On part où ?</h2>
-        <p>Vote pour tout ce qui te plaît. {organise ? 'Invite tes amis plus bas : ils votent aussi, et tu tranches.' : 'L\'organisateur tranche à la fin.'}</p>
+        <h2>On part où ?</h2>
+        <p>Vote pour tout ce qui te plaît. {organise ? 'Invite tes amis plus bas : ils votent aussi, et tu tranches.' : 'L\'organisateur tranche à la fin.'}</p>
         <ul className="q9-pistes">
           {pistes.map(p => {
             const s = p.sejour, v = voteurs(trip, p.id), pour = v.includes(uid), lieu = s.ville || s.nom

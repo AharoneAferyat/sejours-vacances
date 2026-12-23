@@ -34,7 +34,7 @@ export default function Moment({ a, garde, jours, metAJour, avecPrix, onGarde, o
             {jours ? <Choix id={id + 'j'} etiquette="Jour" value={a.jour} onChange={e => onChange({ jour: +e.target.value })}>{jours.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Choix>
               : <ChampDate id={id + 'j'} etiquette="Jour" value={a.date} onChange={e => e.target.value && onChange({ date: e.target.value })} />}
           </div>
-          <div className="form-group"><label htmlFor={id + 'q'}>Pour qui ?</label><PourQui id={id + 'q'} nom={a.titre} value={a.pour} onChange={pour => onChange({ pour })} /></div>
+          <div className="form-group"><label htmlFor={id + 'q'}>Pour qui ?</label><PourQui id={id + 'q'} nom={a.titre} value={a.pour} onChange={pour => onChange({ pour })} /></div>
           <div className="form-group"><label htmlFor={id + 'r'}>En quelques mots</label><input id={id + 'r'} value={a.resume} maxLength={120} onChange={e => onChange({ resume: e.target.value })} /></div>
           <div className="q9-actions">
             <button type="button" className="btn" onClick={onSepare}><Icon name="separer" size={18} />Séparer en {enLettres(combien(a.titre))}</button>
@@ -81,7 +81,7 @@ export function Depense({ d, onChange, onSupprime }) {
         {d.neuf ? <input value={d.titre} maxLength={90} autoFocus aria-label="Nom de la dépense" placeholder="Logement" onChange={e => onChange({ titre: e.target.value })} />
           : <Coche on={d.garde} onChange={garde => onChange({ garde })}>
             <b>{d.titre}</b>
-            {d.deja ? <small>Déjà dans ton budget</small> : !d.montant && <small className="q9-remplace">Le prix n'est pas écrit : ajoute-le si tu le connais</small>}
+            {d.deja ? <small>Déjà dans ton budget</small> : !d.montant && <small className="q9-remplace">Le prix n'est pas écrit : ajoute-le si tu le connais</small>}
           </Coche>}
         {d.neuf && <button type="button" className="q9-rond" aria-label={`Enlever ${nom}`} onClick={onSupprime}><Icon name="croix" /></button>}
       </div>

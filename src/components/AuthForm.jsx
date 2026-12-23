@@ -63,11 +63,11 @@ export default function AuthForm({ mode: first = 'signup', invite }) {
         {message && <p className={message.error ? 'q9-erreur' : 'q9-ok'} role="alert">{message.error || message.ok}</p>}
         <button className="q9-btn q9-jaune" disabled={busy}>{busy ? 'Un instant…' : { signup: 'Créer mon compte', login: 'Se connecter', reset: 'Recevoir le lien' }[mode]}</button>
       </form>
-      {mode === 'login' && <button type="button" className="q9-lien" onClick={() => go('reset')}>Mot de passe oublié ?</button>}
+      {mode === 'login' && <button type="button" className="q9-lien" onClick={() => go('reset')}>Mot de passe oublié ?</button>}
       {mode === 'reset' && <button type="button" className="q9-lien" onClick={() => go('login')}>Retour à la connexion</button>}
       {mode !== 'reset' && (
         <p className="q9-bascule">
-          {mode === 'signup' ? 'Tu as déjà un compte ?' : 'Première fois sur Quai 9 ?'}
+          {mode === 'signup' ? 'Tu as déjà un compte ?' : 'Première fois sur Quai 9 ?'}
           <button type="button" className="q9-btn" onClick={() => go(mode === 'signup' ? 'login' : 'signup')}>{mode === 'signup' ? 'Se connecter' : 'Créer un compte'}</button>
         </p>
       )}

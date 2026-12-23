@@ -20,7 +20,7 @@ export default function Discord({ trip, texte, onChange }) {
     <div className="q9-discord">
       {url ? <><button className="btn btn-primary" disabled={!texte.trim() || texte.length > 2000 || etat === 'Envoi…'} onClick={envoie}>Envoyer dans le salon</button><button className="q9-lien" onClick={() => { onChange({ discord: '' }); setEtat('') }}>Changer de salon</button></> : (
         <details><summary>Envoyer directement dans un salon</summary>
-          <p>Dans Discord : Modifier le salon, Intégrations, Webhooks, Nouveau webhook, puis « Copier l'URL ». Les voyageurs du séjour pourront s'en servir.</p>
+          <p>Dans Discord : Modifier le salon, Intégrations, Webhooks, Nouveau webhook, puis « Copier l'URL ». Les voyageurs du séjour pourront s'en servir.</p>
           <form className="add-row" onSubmit={relie}><input aria-label="Adresse du salon Discord" inputMode="url" value={adresse} onChange={e => setAdresse(e.target.value)} placeholder="https://discord.com/api/webhooks/…" /><button className="btn btn-primary">Relier</button></form></details>)}
       <p role="status">{etat}</p>
     </div>

@@ -86,9 +86,9 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
     const activites = gardees.filter(a => a.titre.trim())
     if (trip) return onSave(t => ajouteAuSejour(t, { ...lu, activites }, { garde: new Set(activites), vid }))
     if (!debut) return setErreur('Choisis la date de ton départ.')
-    if (!sur) { document.getElementById('q9-depart')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return setErreur('Confirme ton départ : touche la bonne date.') }
-    if (avant && !nAvant) return setErreur(avant.date ? 'Tu arrives avant le programme : choisis une date plus tôt.' : 'Choisis le jour où tu arrives.')
-    if (apres && !nApres) return setErreur(apres.date ? 'Tu restes après le programme : choisis une date plus tard.' : 'Choisis le jour où tu repars.')
+    if (!sur) { document.getElementById('q9-depart')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return setErreur('Confirme ton départ : touche la bonne date.') }
+    if (avant && !nAvant) return setErreur(avant.date ? 'Tu arrives avant le programme : choisis une date plus tôt.' : 'Choisis le jour où tu arrives.')
+    if (apres && !nApres) return setErreur(apres.date ? 'Tu restes après le programme : choisis une date plus tard.' : 'Choisis le jour où tu repars.')
     const { trip: nouveau, bagages } = construitSejour({ ...lu, jours: tousJours.map(([jour]) => ({ jour, activites: parHeure(activites.filter(a => a.jour === jour)) })) }, { nom, debut, lien: liens[0], avant, apres })
     onSave(nouveau, bagages, liens.slice(1).join(' '))
   }
@@ -111,7 +111,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
       <Departs sejour={lu} possibles={possibles} value={sur ? debut : ''} onChange={choisit} />
       <label htmlFor="q9-arrivee">{etat === 'saisie' ? "Date d'arrivée (si tu la connais)" : possibles.dates.length ? 'Ou une autre date' : 'Début du programme'}</label>
       <ChampDate id="q9-arrivee" etiquette={etat === 'saisie' ? "Date d'arrivée" : 'Début du programme'} value={debut} du={etat === 'relecture' && debut} au={etat === 'relecture' && fin} onChange={e => { if (etat === 'saisie') { setDebut(e.target.value); setErreur('') } else { choisit(e.target.value); setRepere(e.target.value) } }} />
-      {etat === 'saisie' && <small>Tu pars plus tôt que le programme ? Mets ta date à toi, je m'adapte.</small>}
+      {etat === 'saisie' && <small>Tu pars plus tôt que le programme ? Mets ta date à toi, je m'adapte.</small>}
     </div>
   )
   const affaires = lu ? lu.valise.length + lu.sac.length : 0
@@ -136,8 +136,8 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
         {etat === 'saisie' && (
           <>
             <p>{trip
-              ? 'Billet de train, réservation, e-mail, programme : l\'IA range chaque chose au bon jour. Reviens autant de fois que tu veux.'
-              : 'Un séjour UCPA, une agence, un club : l\'IA remplit le programme, la valise et les infos. Tu pourras compléter plus tard.'}</p>
+              ? 'Billet de train, réservation, e-mail, programme : l\'IA range chaque chose au bon jour. Reviens autant de fois que tu veux.'
+              : 'Un séjour UCPA, une agence, un club : l\'IA remplit le programme, la valise et les infos. Tu pourras compléter plus tard.'}</p>
             {!trip && champLien()}
             <div className="form-group">
               <span className="q9-etiquette">Billets, PDF, captures d'écran</span>
@@ -151,17 +151,17 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
             </div>
             <div className="form-group">
               <label htmlFor="q9-texte">Texte</label>
-              <textarea id="q9-texte" rows={trip ? 5 : 3} value={texte} onChange={e => { setTexte(e.target.value); setErreur('') }} placeholder={trip ? 'Colle un e-mail de confirmation, ou écris : « on dîne chez Paul mardi à 20 h »' : 'Programme reçu par e-mail, horaires de train…'} />
+              <textarea id="q9-texte" rows={trip ? 5 : 3} value={texte} onChange={e => { setTexte(e.target.value); setErreur('') }} placeholder={trip ? 'Colle un e-mail de confirmation, ou écris : « on dîne chez Paul mardi à 20 h »' : 'Programme reçu par e-mail, horaires de train…'} />
             </div>
             {trip && champLien()}
             {choixDate}
-            <small className="q9-note">Ce que tu donnes est envoyé à l'IA de Google. Les fichiers ne sont pas gardés par Quai 9 : garde tes billets. Avant d'enregistrer, tu choisis ce qui est pour toi et ce qui est pour le groupe.</small>
+            <small className="q9-note">Ce que tu donnes est envoyé à l'IA de Google. Les fichiers ne sont pas gardés par Quai 9 : garde tes billets. Avant d'enregistrer, tu choisis ce qui est pour toi et ce qui est pour le groupe.</small>
           </>
         )}
 
         {etat === 'relecture' && (
           <>
-            <p>Relis avant d'enregistrer : l'IA peut se tromper. Décoche ce que tu ne veux pas, touche le crayon pour corriger ou séparer.</p>
+            <p>Relis avant d'enregistrer : l'IA peut se tromper. Décoche ce que tu ne veux pas, touche le crayon pour corriger ou séparer.</p>
             {!trip && (
               <div className="form-group">
                 <label htmlFor="q9-nom">Nom du séjour</label>
@@ -169,13 +169,13 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
               </div>
             )}
             {choixDate}
-            {!trip && debut && <p className="q9-dates">{nAvant || nApres ? `Programme : ${periode(debut, fin).toLowerCase()}. Tout ton séjour : ${periode(nAvant ? avant.date : debut, nApres ? apres.date : fin).toLowerCase()}.` : periode(debut, fin)}</p>}
+            {!trip && debut && <p className="q9-dates">{nAvant || nApres ? `Programme : ${periode(debut, fin).toLowerCase()}. Tout ton séjour : ${periode(nAvant ? avant.date : debut, nApres ? apres.date : fin).toLowerCase()}.` : periode(debut, fin)}</p>}
             {!trip && debut && !bonJour(debut, lu) && <p className="q9-alerte">D'après la page, l'arrivée se fait {nomsJours(lu)}. Vérifie ta date.</p>}
             {!trip && debut && autour()}
             {groupes.map(j => (
               <fieldset key={j.cle}>
                 <legend>{j.titre}</legend>
-                {j.hors > 0 && <p className="q9-hors">{j.hors > 7 ? 'Cette date est loin de ton séjour. Elle est peut-être mal lue : corrige-la pour garder ce moment.' : 'Ce jour est en dehors du séjour. Je l\'ajoute au planning.'}</p>}
+                {j.hors > 0 && <p className="q9-hors">{j.hors > 7 ? 'Cette date est loin de ton séjour. Elle est peut-être mal lue : corrige-la pour garder ce moment.' : 'Ce jour est en dehors du séjour. Je l\'ajoute au planning.'}</p>}
                 <ul>
                   {j.activites.map(a => (
                     <Moment key={a.cle} a={a} garde={!retire.has(a.cle)} jours={trip ? null : tousJours} avecPrix={!!trip} metAJour={a.remplace && connues.find(x => x.id === a.remplace)?.title}
@@ -195,7 +195,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
               <button type="button" className="q9-lien" onClick={() => setLu(l => ({ ...l, depenses: [...l.depenses, marque({ titre: '', montant: '', categorie: 'autre', date: '', ref: '', pour: 'perso', garde: true, neuf: true })] }))}>Ajouter une dépense</button>
             </fieldset>
             {(lu.adresse || !trip) && <div className="form-group"><label htmlFor="q9-logement">Logement</label><input id="q9-logement" value={lu.adresse} maxLength={200} onChange={e => setLu(l => ({ ...l, adresse: e.target.value }))} placeholder="Adresse, si tu la connais" /></div>}
-            <ARanger titre="Billets et réservations" note="« Pour moi » : le groupe ne voit ni le billet, ni sa référence, ni son QR code." liste={lu.reservations || []} nom={r => r.titre} detail={r => [r.date && jourCourt(r.date), r.heure, r.ref].filter(Boolean).join(', ')} onChange={changeUn('reservations')} onRetire={r => enleve('reservations', r)} />
+            <ARanger titre="Billets et réservations" note="« Pour moi » : le groupe ne voit ni le billet, ni sa référence, ni son QR code." liste={lu.reservations || []} nom={r => r.titre} detail={r => [r.date && jourCourt(r.date), r.heure, r.ref].filter(Boolean).join(', ')} onChange={changeUn('reservations')} onRetire={r => enleve('reservations', r)} />
             <Jetons titre="À faire avant de partir" liste={lu.taches || []} nom={t => t.texte} onRetire={t => enleve('taches', t)} />
             <Jetons titre={trip ? 'Dans tes bagages' : 'Dans ta valise'} liste={lu.valise} nom={o => o.texte} onRetire={o => enleve('valise', o)} />
             <Jetons titre="Dans le sac à dos" liste={lu.sac} nom={o => o.texte} onRetire={o => enleve('sac', o)} />
@@ -222,7 +222,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
         {v && (
           <div className="form-row">
             <div className="form-group"><label htmlFor={id}>{quand}</label><ChampDate id={id} etiquette={quand} value={v.date} ouvre={ouvre} onChange={e => { set({ ...v, date: e.target.value }); setErreur('') }} /></div>
-            <div className="form-group"><label htmlFor={id + '-lieu'}>Dans quelle ville ?</label><input id={id + '-lieu'} value={v.lieu} maxLength={60} onChange={e => set({ ...v, lieu: e.target.value })} placeholder="La même" /></div>
+            <div className="form-group"><label htmlFor={id + '-lieu'}>Dans quelle ville ?</label><input id={id + '-lieu'} value={v.lieu} maxLength={60} onChange={e => set({ ...v, lieu: e.target.value })} placeholder="La même" /></div>
           </div>
         )}
       </div>
@@ -231,7 +231,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
       <>
         {bloc('q9-avant', "J'arrive avant le programme", "J'arrive le", avant, setAvant, debut)}
         {bloc('q9-apres', 'Je reste après le programme', 'Je repars le', apres, setApres, fin)}
-        {(nAvant > 0 || nApres > 0) && <p className="q9-note">Des amis viennent seulement pour le programme ? En les invitant, choisis leurs jours{(avant?.lieu.trim() || apres?.lieu.trim()) ? ` ou l'étape « ${lu.ville || lu.nom} »` : ''}.</p>}
+        {(nAvant > 0 || nApres > 0) && <p className="q9-note">Des amis viennent seulement pour le programme ? En les invitant, choisis leurs jours{(avant?.lieu.trim() || apres?.lieu.trim()) ? ` ou l'étape « ${lu.ville || lu.nom} »` : ''}.</p>}
       </>
     )
   }
@@ -243,9 +243,9 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
         <input id="q9-lien" inputMode="url" autoComplete="off" value={adresse} onChange={e => { setAdresse(e.target.value); setErreur('') }} placeholder={trip ? 'https://…' : 'https://www.ucpa.com/sejour/…'} />
         {!trip && liens.length > 1 && (
           <div className="q9-hesite">
-            <p>Tu as collé {liens.length} liens. {liens.length > 2 ? 'Vous hésitez ?' : 'Vous hésitez entre les deux ?'}</p>
+            <p>Tu as collé {liens.length} liens. {liens.length > 2 ? 'Vous hésitez ?' : 'Vous hésitez entre les deux ?'}</p>
             <button className="q9-btn" onClick={comparer}>Comparer et voter entre amis</button>
-            <small>Sinon, continue : je prépare un séjour pour chaque lien, l'un après l'autre.</small>
+            <small>Sinon, continue : je prépare un séjour pour chaque lien, l'un après l'autre.</small>
           </div>
         )}
       </div>

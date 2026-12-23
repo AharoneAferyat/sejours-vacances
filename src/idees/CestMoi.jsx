@@ -15,7 +15,7 @@ export default function CestMoi({ trip, moi, uid, onChange }) {
   const range = () => { setFini(true); try { localStorage.setItem(cle(trip.id), '1') } catch { /* pas de mémoire : la question reviendra */ } }
   return (
     <section className="q9-bleu"><div className="q9-in">
-      <h2>Tu étais déjà dans la liste ?</h2>
+      <h2>Tu étais déjà dans la liste ?</h2>
       <p>On t'a peut-être ajouté avant ton arrivée. Touche ton prénom pour retrouver ta part des dépenses, tes jours et ta valise.</p>
       <div className="q9-actions">
         {libres.map(l => <button key={l.id} className="q9-btn q9-jaune" onClick={() => { range(); onChange(t => reunit(t, moi, l.id)); avertir(`C'est fait, tu es ${l.name}.`) }}>{l.name}, c'est moi</button>)}

@@ -113,7 +113,7 @@ function ActivityDetail({ lecture, messagesDe, onMessage, act, date, nbLa, auBud
           )}
 
           {/* Tip */}
-          {act.tip && <div className="tip" dangerouslySetInnerHTML={{ __html: '<b>Conseil :</b> ' + renderMd(act.tip) }} />}
+          {act.tip && <div className="tip" dangerouslySetInnerHTML={{ __html: '<b>Conseil :</b> ' + renderMd(act.tip) }} />}
 
           {messagesDe && <Commentaires act={act} voyageurs={voyageurs} moi={moi} onChange={onMessage} />}
 
@@ -129,7 +129,7 @@ function ActivityDetail({ lecture, messagesDe, onMessage, act, date, nbLa, auBud
             <button className="btn" onClick={() => setMoving(true)}><Icon name="planning" size={17} /> Déplacer</button>
             {!act.done && <button className="btn" onClick={onSeparer}><Icon name="separer" size={17} /> Séparer en {enLettres(combien(act.title))}</button>}
             <button className="btn btn-danger"
-              onClick={async () => await demander('Supprimer cette activité ?') && onDelete()} aria-label="Supprimer"><Icon name="corbeille" size={17} /></button>
+              onClick={async () => await demander('Supprimer cette activité ?') && onDelete()} aria-label="Supprimer"><Icon name="corbeille" size={17} /></button>
           </div>}
         </div>
       )}
@@ -177,7 +177,7 @@ export default function DayCard({ lecture, messagesDe, onMessage, day, voyageurs
           {isToday && <span className="q9-aujourdhui">Aujourd'hui</span>}
           <h2>{jourNumero(day.date)}</h2>
           <p>{visibles ? total || jourMois(day.date) : 'Rien de prévu pour le moment.'}</p>
-          {rdv && <p className="q9-absents">Rendez-vous : {texteRdv(rdv)}</p>}
+          {rdv && <p className="q9-absents">Rendez-vous : {texteRdv(rdv)}</p>}
           {absent?.length > 0 && <p className="q9-absents">Sans {absent.join(', ')}</p>}
           {!lecture && <><div className="q9-actions">
             <button className="q9-btn q9-jaune" onClick={() => setShowForm(true)}>Ajouter une activité</button>
@@ -185,7 +185,7 @@ export default function DayCard({ lecture, messagesDe, onMessage, day, voyageurs
           </div>
           <div className="q9-discret">
             {visibles > 0 && <button className="q9-lien" aria-pressed={!!day.validated} onClick={onValidateDay}>{day.validated ? 'Journée faite ✓' : 'Marquer comme faite'}</button>}
-            {(bord || day.activities.length > 0) && <button className="q9-lien" onClick={async () => await demander(bord ? `Supprimer ce jour ? Le séjour sera plus court d'une journée${day.activities.length ? ', et ses activités partent avec' : ''}.` : 'Vider cette journée ? Toutes ses activités seront supprimées, pour tout le monde.') && onDeleteDay()}>{bord ? 'Supprimer le jour' : 'Vider la journée'}</button>}
+            {(bord || day.activities.length > 0) && <button className="q9-lien" onClick={async () => await demander(bord ? `Supprimer ce jour ? Le séjour sera plus court d'une journée${day.activities.length ? ', et ses activités partent avec' : ''}.` : 'Vider cette journée ? Toutes ses activités seront supprimées, pour tout le monde.') && onDeleteDay()}>{bord ? 'Supprimer le jour' : 'Vider la journée'}</button>}
           </div></>}
         </div>
         {visibles > 0 && (

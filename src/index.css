@@ -122,7 +122,7 @@ body {
 .ext-link:hover { background: var(--accent); color: #fff; }
 
 /* ─── GEAR / TIP ─────────────────────────────────────────────────────────── */.gear-block { background: var(--amber-light); border-left: 3px solid var(--amber); border-radius: 0 10px 10px 0; padding: .55rem .85rem; font-size: .82rem; color: #7a4d0a; margin-bottom: .65rem; }
-.gear-block strong { display: block; margin-bottom: .2rem; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+.gear-block strong { display: block; margin-bottom: .2rem; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
 .gear-block ul { padding-left: .9rem; line-height: 1.85; }
 .tip { background: var(--accent-light); border-left: 3px solid var(--accent-2); border-radius: 0 10px 10px 0; padding: .55rem .85rem; font-size: .82rem; color: #1d1838; margin-bottom: .75rem; }
 .desc { font-size: .83rem; line-height: 1.7; color: var(--text); margin-bottom: .7rem; }

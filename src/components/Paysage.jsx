@@ -113,22 +113,6 @@ export function Paysage({ c, decor = 'montagne', ciel = null, children }) {
   )
 }
 
-export function DessinSac() {
-  return (
-    <svg className="q9-sac" role="img" aria-label="Un sac à dos de randonnée" viewBox="0 0 400 440">
-      <ellipse cx="205" cy="418" rx="150" ry="14" fill="#e09f22" />
-      <path d="M150 74C150 14 250 14 250 74" fill="none" stroke="#1d1838" strokeWidth="14" />
-      <rect x="84" y="52" width="232" height="52" rx="26" fill="#2f7fc4" /><circle cx="110" cy="78" r="14" fill="#bfe0f3" /><path d="M150 52V104M250 52V104" stroke="#1d1838" strokeWidth="10" />
-      <path d="M92 170C92 116 130 96 200 96C270 96 308 116 308 170V372C308 402 290 416 262 416H138C110 416 92 402 92 372Z" fill="#d13f1f" />
-      <path d="M250 100C290 108 308 130 308 170V372C308 402 290 416 262 416H236C262 330 268 200 250 100Z" fill="#a82f14" />
-      <path d="M84 176C84 120 130 96 200 96C270 96 316 120 316 176C316 214 270 226 200 226C130 226 84 214 84 176Z" fill="#ea6a45" />
-      <path d="M150 196V262M250 196V262" stroke="#1d1838" strokeWidth="12" /><rect x="138" y="244" width="24" height="22" rx="4" fill="#fff" /><rect x="238" y="244" width="24" height="22" rx="4" fill="#fff" />
-      <rect x="122" y="286" width="156" height="106" rx="18" fill="#ea6a45" /><path d="M136 312H264" stroke="#1d1838" strokeWidth="5" /><path d="M250 312V332" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
-      <path d="M308 262h26a10 10 0 0 1 10 10v112a14 14 0 0 1-14 14h-22Z" fill="#1c5f98" /><rect x="312" y="236" width="24" height="28" rx="5" fill="#fff" />
-    </svg>
-  )
-}
-
 export function Train({ c }) {
   return (
     <g className="q9-train">

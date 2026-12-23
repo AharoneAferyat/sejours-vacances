@@ -21,16 +21,10 @@ export default function GlobalBudget({ trips, uid, onClose, onOpen, inline = fal
     <div className={inline ? '' : 'modal-overlay'} onClick={e => !inline && e.target === e.currentTarget && onClose()}>
       <div className={inline ? '' : 'modal'} style={inline ? {} : { maxWidth: 480 }}>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.5rem', marginBottom: '1rem' }}>
-          <div style={{ background: 'var(--gray-light)', borderRadius: 'var(--radius)', padding: '.75rem .9rem' }}>
-            <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.25rem' }}>Ce que tu dépenses</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{fmt(grandTotal)}</div>
-          </div>
-          <div style={{ background: 'var(--gray-light)', borderRadius: 'var(--radius)', padding: '.75rem .9rem' }}>
-            <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.25rem' }}>Ton budget prévu</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{grandBudget > 0 ? fmt(grandBudget) : '—'}</div>
-          </div>
-        </div>
+        <dl className="q9-chiffres">
+          <div><dd>{fmt(grandTotal)}</dd><dt>Ce que tu dépenses</dt></div>
+          <div><dd>{grandBudget > 0 ? fmt(grandBudget) : '—'}</dd><dt>Ton budget prévu</dt></div>
+        </dl>
 
         <div style={{ fontFamily: 'var(--titre)', fontSize: '1.4rem', fontWeight: 800, lineHeight: 1.1, color: 'var(--text)', marginBottom: '.5rem' }}>
           Clique sur un séjour pour voir le détail
@@ -71,9 +65,7 @@ export default function GlobalBudget({ trips, uid, onClose, onOpen, inline = fal
           )
         })}
 
-        <div className="modal-actions">
-          {!inline && <button className="btn btn-primary" onClick={onClose}>Fermer</button>}
-        </div>
+        {!inline && <div className="modal-actions"><button className="btn btn-primary" onClick={onClose}>Fermer</button></div>}
       </div>
     </div>
   )

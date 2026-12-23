@@ -17,7 +17,7 @@ function FenetreRdv({ trip, date, onChange, onClose }) {
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <form className="modal q9-rdv" role="dialog" aria-modal="true" aria-label="Rendez-vous" style={{ maxWidth: 460 }} onSubmit={enregistre}>
-        <h2>On se retrouve où ?</h2>
+        <h2>On se retrouve où ?</h2>
         <p>{jours.length > 1 ? 'Un rendez-vous par jour d\'arrivée. Chacun voit le sien sur son billet.' : 'Le rendez-vous s\'affiche sur le billet de chacun.'}</p>
         {jours.map(([d, qui]) => (
           <fieldset key={d}>

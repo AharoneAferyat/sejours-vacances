@@ -23,7 +23,7 @@ function Modifier({ resa, voyageurs, moi, trip, onSave, onClose }) {
     try {
       const codes = (await (await import('../utils/codes')).lireCodes(f)).map(({ texte, ...c }) => c)
       codes.length ? setR(x => ({ ...x, codes })) : avertir("Je ne trouve pas de QR code dans ce fichier. Essaie avec le PDF du billet, ou une photo bien nette.")
-    } catch (x) { console.warn('Code :', x); avertir("Ce fichier ne passe pas. Essaie avec le PDF du billet, ou une photo bien nette.") }
+    } catch (x) { console.warn('Code :', x); avertir("Ce fichier ne passe pas. Essaie avec le PDF du billet, ou une photo bien nette.") }
     setLecture(false)
   }
   const qui = r.prive ? 'prive' : r.vid || ''
@@ -37,7 +37,7 @@ function Modifier({ resa, voyageurs, moi, trip, onSave, onClose }) {
     <Fenetre titre={resa.id ? 'Modifier la réservation' : 'Nouvelle réservation'} onClose={onClose} fermer="Annuler">
       <form onSubmit={enregistre}>
         <div className="form-row">
-          <div className="form-group"><label htmlFor="resa-titre">Nom</label><input id="resa-titre" maxLength={90} placeholder="Train Paris → Bourg" {...champ('titre')} /></div>
+          <div className="form-group"><label htmlFor="resa-titre">Nom</label><input id="resa-titre" maxLength={90} placeholder="Train aller" {...champ('titre')} /></div>
           <div className="form-group"><label htmlFor="resa-type">Type</label><Choix id="resa-type" etiquette="Type" {...champ('type')}>{TYPES_RESA.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Choix></div>
         </div>
         <div className="form-group"><label htmlFor="resa-ref">Référence</label><input id="resa-ref" maxLength={60} autoComplete="off" placeholder="QX7B2K" {...champ('ref')} /></div>
@@ -46,12 +46,12 @@ function Modifier({ resa, voyageurs, moi, trip, onSave, onClose }) {
           <div className="form-group"><label htmlFor="resa-heure">Heure</label><ChampHeure id="resa-heure" etiquette="Heure" {...champ('heure')} /></div>
         </div>
         <div className="form-group"><label htmlFor="resa-lieu">Adresse ou gare</label><input id="resa-lieu" maxLength={200} {...champ('lieu')} /></div>
-        <div className="form-group"><label htmlFor="resa-qui">Pour qui ?</label>
+        <div className="form-group"><label htmlFor="resa-qui">Pour qui ?</label>
           <Choix id="resa-qui" etiquette="Pour qui" value={qui} onChange={e => { const v = e.target.value; setR(x => ({ ...x, prive: v === 'prive', vid: v === 'prive' ? moi : v })) }}><option value="prive">Pour moi</option><option value="">Pour le groupe</option>{voyageurs.filter(v => v.id !== moi).map(v => <option key={v.id} value={v.id}>Pour {v.name}</option>)}</Choix>
           <small>{r.prive ? 'Toi seul peux voir ce billet.' : 'Tout le groupe voit ce billet et sa référence.'}</small>
         </div>
         <div className="form-row">
-          <div className="form-group"><label htmlFor="resa-place">Place</label><input id="resa-place" maxLength={40} placeholder="Voiture 12, place 45" {...champ('place')} /></div>
+          <div className="form-group"><label htmlFor="resa-place">Place</label><input id="resa-place" maxLength={40} placeholder="Voit. 12, pl. 45" {...champ('place')} /></div>
           <div className="form-group"><label htmlFor="resa-ligne">Ligne ou numéro</label><input id="resa-ligne" maxLength={40} placeholder="TGV 6421" {...champ('ligne')} /></div>
         </div>
         <div className="form-group">
@@ -85,7 +85,7 @@ export default function Reservations({ trip, moi, onChange, onAjouter }) {
     <section className="q9-soleil">
       <div className="q9-in">
         <h2>Billets et réservations</h2>
-        <p>{resas.length ? 'Un billet « pour toi seul » reste caché aux autres. Tout s\'ouvre sans réseau si le séjour a déjà été ouvert sur ton téléphone.' : 'Numéros de train, références, adresses : rangez-les ici, vous les aurez sous la main le jour J.'}</p>
+        <p>{resas.length ? 'Un billet « pour toi seul » reste caché aux autres. Tout s\'ouvre sans réseau si le séjour a déjà été ouvert sur ton téléphone.' : 'Numéros de train, références, adresses : rangez-les ici, vous les aurez sous la main le jour J.'}</p>
         {resas.length > 0 && <ul className="q9-resas">
           {resas.map(r => (
             <li key={r.id}>

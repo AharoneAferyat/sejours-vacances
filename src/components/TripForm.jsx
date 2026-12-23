@@ -67,7 +67,7 @@ export default function TripForm({ initial: brut, actuel, onSave, onClose, onImp
     if (extraDests.some(d => !d.name.trim() || !d.startDate || !d.endDate || d.endDate < d.startDate)) return avertir('Vérifie la ville et les dates de chaque étape')
 
     const validDates = new Set(getDaysBetween(form.startDate, form.endDate))
-    if (validDates.size > 400) return avertir('Vérifie les dates : le séjour dure plus d\'un an')
+    if (validDates.size > 400) return avertir('Vérifie les dates : le séjour dure plus d\'un an')
 
     // Pendant que la fenêtre était ouverte, quelqu'un a pu changer le programme : on part de la dernière version
     const vraies = actuel?.destinations?.length ? actuel.destinations : null, joursDe = (id, avant) => (vraies ? vraies.find(d => d.id === id)?.days : null) || avant || []
@@ -75,7 +75,7 @@ export default function TripForm({ initial: brut, actuel, onSave, onClose, onImp
     if (initial) {
       const garde = (l, d) => l.filter(j => !d || j.date < d.startDate || j.date > d.endDate)
       const partent = [...garde(premiers, form), ...existingDests.slice(1).flatMap(d => garde(joursDe(d.id, d.days), extraDests.find(x => x.id === d.id)))].flatMap(j => j.activities || [])
-      if (partent.length && !await demander(`Enregistrer ces dates ? ${partent.length > 1 ? `${partent.length} activités sont` : `« ${partent[0].title} » est`} en dehors, et ${partent.length > 1 ? 'seront supprimées' : 'sera supprimée'} du planning. Déplace-les d'abord si tu veux les garder.`)) return
+      if (partent.length && !await demander(`Enregistrer ces dates ? ${partent.length > 1 ? `${partent.length} activités sont` : `« ${partent[0].title} » est`} en dehors, et ${partent.length > 1 ? 'seront supprimées' : 'sera supprimée'} du planning. Déplace-les d'abord si tu veux les garder.`)) return
     }
 
     let days
@@ -123,7 +123,7 @@ export default function TripForm({ initial: brut, actuel, onSave, onClose, onImp
       <div className="modal" style={{ maxWidth: 540 }}>
         <h2>{initial ? 'Modifier le séjour' : 'Nouveau séjour'}</h2>
 
-        {!initial && <button className="q9-coller" onClick={onImport}><b>Séjour déjà organisé ?</b>Donne la page ou le PDF, l'IA remplit tout.</button>}
+        {!initial && <button className="q9-coller" onClick={onImport}><b>Séjour déjà organisé ?</b>Donne la page ou le PDF, l'IA remplit tout.</button>}
 
         <div className="form-group">
           <label>Nom du séjour *</label>
@@ -152,7 +152,7 @@ export default function TripForm({ initial: brut, actuel, onSave, onClose, onImp
         <div className="form-group">
           <label>Adresse hébergement</label>
           <input value={form.accommodation} onChange={e => set('accommodation', e.target.value)}
-            placeholder="ex: 116 Avenue Olympique, 73150 Val d'Isère" />
+            placeholder="ex: 116 Avenue Olympique" />
         </div>
 
         <div className="form-group">
@@ -167,7 +167,7 @@ export default function TripForm({ initial: brut, actuel, onSave, onClose, onImp
           </button>
           {form.lat && (
             <span style={{ fontSize: '.8rem', color: 'var(--green)', fontWeight: 500 }}>
-              Trouvé : {geoResult ? geoResult.split(',')[0] : `${form.lat?.toFixed(3)}, ${form.lon?.toFixed(3)}`}
+              Trouvé : {geoResult ? geoResult.split(',')[0] : `${form.lat?.toFixed(3)}, ${form.lon?.toFixed(3)}`}
             </span>
           )}
         </div>

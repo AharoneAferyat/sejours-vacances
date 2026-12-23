@@ -49,7 +49,7 @@ export default function Imprimer({ trip, moi, onClose }) {
         {infos.length > 0 && <section><h2>Bon à savoir</h2>{infos.map(b => <div key={b.id} className="q9-feuille-info"><h3>{b.title}</h3><p>{simple(b.content)}</p></div>)}</section>}
         {valise.length > 0 && <section><h2>Ma valise</h2>{cases(valise.map(o => ({ id: o.id, fait: o.done, nom: o.text })))}</section>}
         {achats.length > 0 && <section><h2>Mes achats</h2>{cases(achats.map(c => ({ id: c.id, nom: c.texte })))}</section>}
-        <footer>Urgences : 112. Programme fait avec Quai 9.</footer>
+        <footer>Urgences : 112. Programme fait avec Quai 9.</footer>
       </article>
     </div>, document.body)
 }

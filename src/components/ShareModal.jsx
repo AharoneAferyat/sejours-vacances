@@ -55,7 +55,7 @@ export default function ShareModal({ trip: raw, uid, onDiscord, onClose }) {
     setBusy(false)
   }
   const copy = async () => {
-    try { await navigator.clipboard.writeText(text); setNote(to === 'discord' ? 'Copié. Colle-le dans ton salon Discord.' : 'Copié. Tu peux le coller où tu veux.') } catch { setNote('Copie impossible : sélectionne le texte et copie-le à la main.') }
+    try { await navigator.clipboard.writeText(text); setNote(to === 'discord' ? 'Copié. Colle-le dans ton salon Discord.' : 'Copié. Tu peux le coller où tu veux.') } catch { setNote('Copie impossible : sélectionne le texte et copie-le à la main.') }
   }
   // Fermer la fenêtre de partage du téléphone n'est pas une erreur
   const share = data => navigator.share(data).catch(e => { if (e.name !== 'AbortError') setNote("Le partage n'a pas marché. Essaie de copier le message.") })
@@ -79,11 +79,11 @@ export default function ShareModal({ trip: raw, uid, onDiscord, onClose }) {
       <div className="modal q9-partage" style={{ maxWidth: 520 }}>
         <h2>Partager le séjour</h2>
         <fieldset className="q9-jours">
-          <legend>Quel message ?</legend>
+          <legend>Quel message ?</legend>
           {messages.map(m => <button type="button" key={m.id} aria-pressed={m.id === id} onClick={() => { setId(m.id); setNote('') }}>{m.nom}</button>)}
         </fieldset>
         <fieldset className="q9-jours">
-          <legend>Pour où ?</legend>
+          <legend>Pour où ?</legend>
           {PLATFORMS.map(p => <button type="button" key={p.id} aria-pressed={p.id === to} onClick={() => choosePlatform(p.id)}>{p.nom}</button>)}
         </fieldset>
         <label htmlFor="q9-message">Relis et change ce que tu veux avant d'envoyer</label>

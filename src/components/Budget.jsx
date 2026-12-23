@@ -103,7 +103,7 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
                 <button type="button" key={v.id} aria-pressed={form.participants.includes(v.id)} onClick={()=>toggleP(v.id)}>{v.name}</button>
               ))}
             </div>}
-            {voyageurs.length > 1 && <div className="form-group"><label htmlFor="dep-partage">Comment partager ?</label>
+            {voyageurs.length > 1 && <div className="form-group"><label htmlFor="dep-partage">Comment partager ?</label>
               <Choix id="dep-partage" etiquette="Comment partager" value={partage} onChange={e => changePartage(e.target.value)}>
                 <option value="egal">À parts égales</option>
                 {(voyageurs.some(v => isPartial(v, trip)) || form.byNights) && <option value="nuits">Selon les nuits de chacun</option>}
@@ -167,14 +167,14 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
     })
   }
   const supprimer = async e => {
-    if (!await demander(e.settled ? 'Annuler ce remboursement ?' : 'Supprimer cette dépense ?')) return
+    if (!await demander(e.settled ? 'Annuler ce remboursement ?' : 'Supprimer cette dépense ?')) return
     annulable(e.settled ? 'Remboursement annulé' : 'Dépense supprimée', () => (e.type === 'common' ? onUpdate({ expenses: toutes.filter(x => x.id !== e.id) }) : savePerso(perso.filter(x => x.id !== e.id))))
   }
   const regler = d => ajouter({ id: 'exp_settle_' + Date.now(), label: `${d.from.name} a remboursé ${d.to.name}`, amount: d.amount, category: 'autre', type: 'common', payerId: d.from.id, participants: [d.to.id], dayId: '', date: '', settled: true, createdAt: Date.now() })
 
   // Un petit mot tout prêt pour récupérer son argent
   const relance = async d => {
-    const text = `Salut ${d.from.name} ! Pour « ${trip.name} », il reste ${centimes(d.amount)} à me rembourser. Tu peux me les envoyer quand tu as un moment ? Merci !`
+    const text = `Salut ${d.from.name} ! Pour « ${trip.name} », il reste ${centimes(d.amount)} à me rembourser. Tu peux me les envoyer quand tu as un moment ? Merci !`
     try { if (navigator.share) return await navigator.share({ text }); await navigator.clipboard.writeText(text); avertir(`Message copié. Colle-le à ${d.from.name} où tu veux.`) } catch (e) { if (e.name !== 'AbortError') avertir(text) }
   }
   const liste = [...(filtre === 'perso' ? [] : communes), ...(filtre === 'communes' ? [] : perso)]
@@ -198,7 +198,7 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
             </label>
           </div>
           <div>
-            <h2>{!budget ? 'Quel est ton budget ?' : total > budget ? 'Ton budget est dépassé' : 'Ton budget tient'}</h2>
+            <h2>{!budget ? 'Quel est ton budget ?' : total > budget ? 'Ton budget est dépassé' : 'Ton budget tient'}</h2>
             <p>{total > 0 ? `${euros(cout.perso)} payés pour toi seul, et ${euros(cout.part)} pour ta part des dépenses du groupe (${euros(cout.groupe)} en tout). Chacun voit son propre total.` : 'Note chaque dépense, pour toi seul ou pour le groupe. Chacun voit son propre total.'}</p>
             <button className="q9-btn q9-jaune" onClick={() => setShowAdd(true)}>Ajouter une dépense</button>
           </div>

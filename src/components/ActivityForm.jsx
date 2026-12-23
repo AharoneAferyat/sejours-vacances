@@ -134,7 +134,7 @@ export default function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, a
 
         <div className="form-group">
           <label>Sous-titre</label>
-          <input value={form.subtitle} onChange={e => set('subtitle', e.target.value)} placeholder="ex: Forêt de mélèzes · chute d'eau" />
+          <input value={form.subtitle} onChange={e => set('subtitle', e.target.value)} placeholder="ex: Forêt et cascade" />
         </div>
 
         {/* HORAIRES */}
@@ -166,7 +166,7 @@ export default function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, a
 
 
         {(voyageurs.length > 1 || form.pour) && <div className="form-group">
-          <label htmlFor="act-qui">Pour qui ?</label>
+          <label htmlFor="act-qui">Pour qui ?</label>
           <Choix id="act-qui" etiquette="Pour qui" value={form.pour || ''} onChange={e => set('pour', e.target.value)}><option value="">Pour le groupe</option>{voyageurs.map(v => <option key={v.id} value={v.id}>{v.id === moi ? 'Pour moi' : `Pour ${v.name}`}</option>)}</Choix>
         </div>}
 
@@ -201,9 +201,9 @@ export default function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, a
         <div className="form-group">
           <label>Durée estimée</label>
           <div style={{ display: 'flex', gap: '.4rem', alignItems: 'center' }}>
-            <input type="number" min="0" value={form.durationH || ''} onChange={e => set('durationH', e.target.value)} placeholder="0" style={{ width: 60 }} />
+            <input type="number" min="0" value={form.durationH || ''} onChange={e => set('durationH', e.target.value)} placeholder="0" style={{ width: 72 }} />
             <span style={{ fontSize: '.82rem', color: 'var(--text-muted)' }}>h</span>
-            <input type="number" min="0" max="59" value={form.durationM || ''} onChange={e => set('durationM', e.target.value)} placeholder="00" style={{ width: 60 }} />
+            <input type="number" min="0" max="59" value={form.durationM || ''} onChange={e => set('durationM', e.target.value)} placeholder="00" style={{ width: 72 }} />
             <span style={{ fontSize: '.82rem', color: 'var(--text-muted)' }}>min</span>
           </div>
         </div>
@@ -243,7 +243,7 @@ export default function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, a
         <div className="form-group">
           <label>Liens (URL|Titre, séparés par virgules)</label>
           <input value={form.links} onChange={e => set('links', e.target.value)}
-            placeholder="https://alltrails.com/...|AllTrails, https://visorando.com/...|Visorando" />
+            placeholder="https://...|Nom du site" />
         </div>
 
         <div className="form-group">

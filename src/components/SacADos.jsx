@@ -48,10 +48,10 @@ export default function SacADos({ baseItems, days, voyageurs, activeVoyageurId, 
 
       {jour && (
         <>
-          <p>{jour.activities?.length > 0 ? `Au programme : ${jour.activities.map(a => a.title).join(', ')}.` : 'Rien de prévu ce jour-là pour le moment.'}</p>
+          <p>{jour.activities?.length > 0 ? `Au programme : ${jour.activities.map(a => a.title).join(', ')}.` : 'Rien de prévu ce jour-là pour le moment.'}</p>
           {extras.length > 0
             ? <ul>{extras.map(i => <Affaire key={i.id} item={i} onToggle={() => change(extras.map(x => (x.id === i.id ? { ...x, done: !x.done } : x)))} actions={[['Supprimer', () => annulable(`« ${i.text} » supprimé`, () => change(extras.filter(x => x.id !== i.id))), 'corbeille']]} />)}</ul>
-            : <p className="q9-vide-liste">Rien en plus ce jour-là : le sac de tous les jours suffit.</p>}
+            : <p className="q9-vide-liste">Rien en plus ce jour-là : le sac de tous les jours suffit.</p>}
           {conseils.length > 0 && <div className="q9-pour-sorties"><b>Conseillé pour cette sortie</b><div className="q9-idees">{conseils.map((g, i) => <button key={g} onClick={() => change([...extras, nouveau(g, i)])}>+ {g}</button>)}</div></div>}
         </>
       )}

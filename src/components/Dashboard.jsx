@@ -14,7 +14,7 @@ import WeatherStrip from './WeatherStrip'
 import Logo from './Logo'
 import JourJ from './JourJ'
 import Pistes from './Pistes'
-import { DessinSac } from './Paysage'
+import Bagage from '../idees/Bagage'
 import { OPTIONS } from '../options'
 import Mots from '../idees/Mots'
 import CestMoi from '../idees/CestMoi'
@@ -57,7 +57,7 @@ function ActivityModal({ act, dayLabel, onClose, onValidate, onSkip, onGoTo }) {
         {act.desc && <div style={{ fontSize: '.84rem', color: 'var(--text)', lineHeight: 1.55, marginBottom: '.65rem', padding: '.5rem .6rem', background: 'var(--bg)', borderRadius: 10 }}>{act.desc}</div>}
 
         {/* Tip */}
-        {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--amber)', background: 'var(--amber-light)', borderRadius: 10, padding: '.5rem .7rem', marginBottom: '.65rem' }}><b>Conseil :</b> {act.tip}</div>}
+        {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--amber)', background: 'var(--amber-light)', borderRadius: 10, padding: '.5rem .7rem', marginBottom: '.65rem' }}><b>Conseil :</b> {act.tip}</div>}
 
         {/* Links */}
         {(act.links || []).length > 0 && (
@@ -121,7 +121,7 @@ function SouvenirPhotos({ trip, uid, all }) {
   const addPhoto = async (dayId, e) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (exemple.actif) return avertir("C'est un exemple : ta photo n'est pas ajoutée.")
+    if (exemple.actif) return avertir("C'est un exemple : ta photo n'est pas ajoutée.")
     if (file.size > 10 * 1024 * 1024) return avertir('Photo trop lourde (max 10 Mo)')
     try {
       let data = await compressImage(file)
@@ -134,8 +134,8 @@ function SouvenirPhotos({ trip, uid, all }) {
   }
 
   const removePhoto = async photoId => {
-    if (exemple.actif) return avertir("C'est un exemple : les photos restent en place.")
-    if (!await demander('Supprimer cette photo ?')) return
+    if (exemple.actif) return avertir("C'est un exemple : les photos restent en place.")
+    if (!await demander('Supprimer cette photo ?')) return
     deletePhoto(trip.id, photoId).catch(() => avertir("La photo n'a pas pu être supprimée."))
   }
 
@@ -258,15 +258,15 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
           <div className="q9-in q9-duo q9-haut">
             <div>
               <h2>Vos souvenirs</h2>
-              <p>{[`${days.length} jour${days.length > 1 ? 's' : ''}`, `${nb} activité${nb > 1 ? 's' : ''}`, km > 0 && `${nombre(km)} km`, montee > 0 && `${montee} m de montée`].filter(Boolean).join(', ')}.</p>
+              <p>{[`${days.length} jour${days.length > 1 ? 's' : ''}`, `${nb} activité${nb > 1 ? 's' : ''}`, km > 0 && `${nombre(km)} km`, montee > 0 && `${montee} m de montée`].filter(Boolean).join(', ')}. Chacun peut ajouter ses photos.</p>
               <div className="q9-actions">
                 {OPTIONS.bilan && <button className="q9-btn q9-jaune" onClick={() => setBilan(true)}>Créer mon souvenir</button>}
                 <button className="q9-btn" onClick={() => setVoirPhotos(v => !v)}>{voirPhotos ? 'Masquer les photos' : `Voir les photos (${photos.length})`}</button>
-                {!trip.closed && trip.ownerUid === uid && <button className="q9-btn" onClick={async () => await demander('Clore ce séjour ? Plus personne ne pourra le changer, sauf les comptes et les photos. Tu pourras le rouvrir.') && onUpdateTrip(trip.id, { closed: true })}>Clore le séjour</button>}
-                {!trip.archived && !admin && <button className="q9-btn" onClick={async () => await demander('Archiver ce séjour ? Il est rangé chez toi seulement. Tu le retrouveras dans « Gérer », en haut.') && annulable('Séjour archivé', () => onUpdateTrip(trip.id, { archived: true }))}>Archiver</button>}
+                {!trip.closed && trip.ownerUid === uid && <button className="q9-btn" onClick={async () => await demander('Clore ce séjour ? Plus personne ne pourra le changer, sauf les comptes et les photos. Tu pourras le rouvrir.') && onUpdateTrip(trip.id, { closed: true })}>Clore le séjour</button>}
+                {!trip.archived && !admin && <button className="q9-btn" onClick={async () => await demander('Archiver ce séjour ? Il est rangé chez toi seulement. Tu le retrouveras dans « Gérer », en haut.') && annulable('Séjour archivé', () => onUpdateTrip(trip.id, { archived: true }))}>Archiver</button>}
               </div>
             </div>
-            {voirPhotos ? <SouvenirPhotos trip={trip} uid={uid} all={photos} /> : <p>Chacun peut ajouter ses photos, jour par jour.</p>}
+            {voirPhotos && <SouvenirPhotos trip={trip} uid={uid} all={photos} />}
           </div>
         </section>
       ) : jour?.date === today && avant <= 0 ? (
@@ -277,7 +277,7 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
             <div>
               <h2>{avant > 0 ? `Ça commence ${avant === 1 ? 'demain' : avant < 7 ? jourSemaine(jour.date) : `le ${jourMois(jour.date)}`}` : 'Aujourd\'hui'}</h2>
               <p>{jour.activities.length ? (avant > 0 ? 'Voici votre première journée.' : `${jourNumero(jour.date)}, jour ${days.indexOf(jour) + 1} sur ${days.length}.`) : 'Rien de prévu ce jour-là pour le moment.'}</p>
-              {prevues(demain).length > 0 && <p>Demain : {prevues(demain).map(a => a.title).join(', ')}.</p>}
+              {prevues(demain).length > 0 && <p>Demain : {prevues(demain).map(a => a.title).join(', ')}.</p>}
               <div className="q9-actions">
                 <button className="q9-btn q9-jaune" onClick={onAjouter}>Ajouter un billet, une info</button>
                 <button className="q9-btn" onClick={() => setTab('planning')}>{days.length > 1 ? `Voir les ${enLettres(days.length)} jours` : 'Voir le planning'}</button>
@@ -298,14 +298,14 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
         <section className="q9-rouge">
           <div className="q9-in q9-duo">
             <div>
-              <h2>{vide ? `${jourNumero(vide.date)} est encore vide` : 'Envie d\'autre chose ?'}</h2>
+              <h2>{vide ? `${jourNumero(vide.date)} est encore vide` : 'Envie d\'autre chose ?'}</h2>
               <p>Dis à l'IA ce que vous aimez. Elle propose des activités à {lieu}, tu gardes ce qui te plaît.</p>
               <form className="q9-envie" onSubmit={envoieEnvie}>
                 <input id="envie" aria-label="Ce que vous aimez" value={envie} onChange={e => setEnvie(e.target.value)} placeholder="Une sortie en famille" />
                 <button className="q9-btn q9-jaune">Chercher</button>
               </form>
             </div>
-            <div className="q9-chat"><ul>{ENVIES.map(([t, d]) => <li key={t}><span><b>{t}</b><small>{d}</small></span><button onClick={() => onAskAI(t)} aria-label={`Chercher : ${t}`}>Chercher</button></li>)}</ul></div>
+            <div className="q9-chat"><ul>{ENVIES.map(([t, d]) => <li key={t}><span><b>{t}</b><small>{d}</small></span><button onClick={() => onAskAI(t)} aria-label={`Chercher : ${t}`}>Chercher</button></li>)}</ul></div>
           </div>
         </section>
       )}
@@ -319,7 +319,7 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
           </div>
           <div>
             <h2>{!budget ? 'Ce que ça te coûte' : depense > budget ? 'Le budget est dépassé' : 'Le budget tient'}</h2>
-            <p>{!budget ? 'Note ce que chacun paie : Quai 9 calcule qui doit combien.' : depense > budget ? `Tu as dépensé ${euros(depense - budget)} de plus que prévu.` : fini ? `Il t'est resté ${euros(budget - depense)}.` : `Il te reste ${euros(budget - depense)} pour les repas et les sorties.`}</p>
+            <p>{!budget ? 'Note ce que chacun paie : Quai 9 calcule qui doit combien.' : depense > budget ? `Tu as dépensé ${euros(depense - budget)} de plus que prévu.` : fini ? `Il t'est resté ${euros(budget - depense)}.` : `Il te reste ${euros(budget - depense)} pour les repas et les sorties.`}</p>
             <button className="q9-btn" onClick={() => setTab('budget')}>Voir les comptes</button>
           </div>
         </div>
@@ -335,7 +335,7 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
               {OPTIONS.meteoValise && <MeteoEnBref trip={complet} vid={monId} />}
               <button className="q9-btn" onClick={() => setTab('bagages')}>Ouvrir les bagages</button>
             </div>
-            <DessinSac />
+            <Bagage type="valise" cle={trip.id + monId} items={valise} />
           </div>
         </section>
       )}

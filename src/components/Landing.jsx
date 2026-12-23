@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { OPTIONS } from '../options'
 import Legal from '../idees/Legal'
 import Logo from './Logo'
 import AuthForm from './AuthForm'
 import Film from './Film'
-import { Paysage, Train, DessinSac } from './Paysage'
+import Bagage from '../idees/Bagage'
+import { Paysage, Train } from './Paysage'
 import { decorDe } from '../utils/decor'
 import { CIELS, couleurs, moment } from '../utils/ciel'
 import { useVisitPhotos, visitPhoto } from '../utils/photos'
@@ -54,14 +55,21 @@ const PISTES = [
 ]
 const DETTES = [['Manon', '320 €'], ['Jo', '200 €'], ['Karim', '120 €']]
 const QUESTIONS = [
-  ['Ça marche sans réseau ?', "Oui. Une fois ton séjour ouvert sur ton téléphone, tu le retrouves dans le train ou en montagne. Tes changements partent quand le réseau revient."],
-  ["C'est payant ?", 'Non. Il suffit de créer un compte.'],
-  ['Mes amis doivent-ils avoir un compte ?', "Oui, un compte gratuit. Ils ouvrent ton lien ou scannent ton QR code, s'inscrivent, et le séjour les attend."],
-  ['Je peux demander un horaire sans tout relire ?', "Oui. Écris « à quelle heure est mon train ? » ou « je dois combien ? » : l'IA cherche dans ce qui est noté dans ton séjour et te répond."],
-  ['Mon séjour est déjà réservé, ça sert encore ?', "Oui. Donne à l'IA la page du séjour ou tes billets : elle prépare le planning et note les prix écrits, tu relis et tu corriges. Restent les valises et les amis à inviter."],
-  ["Un ami ne vient que deux jours, c'est possible ?", 'Oui. Choisis ses jours en l\'invitant : il ne paie que sa part de ces jours-là.'],
-  ["Peut-on se fier à l'IA ?", "Ce sont des idées, pas des certitudes. Vérifie les horaires et l'état des sentiers sur les sites officiels avant de partir."],
-  ['Qui voit mon séjour ?', 'Les personnes que tu invites. Tes billets et tes dépenses « Pour moi » leur restent cachés. La personne qui gère le site peut aussi y accéder, pour dépanner.'],
+  ['Ça marche sans réseau ?', "Oui. Une fois ton séjour ouvert sur ton téléphone, tu le retrouves dans le train ou en montagne. Tes changements partent quand le réseau revient."],
+  ["C'est payant ?", 'Non. Il suffit de créer un compte.'],
+  ['Mes amis doivent-ils avoir un compte ?', "Oui, un compte gratuit. Ils ouvrent ton lien ou scannent ton QR code, s'inscrivent, et le séjour les attend."],
+  ['Je peux demander un horaire sans tout relire ?', "Oui. Écris « à quelle heure est mon train ? » ou « je dois combien ? » : l'IA cherche dans ce qui est noté dans ton séjour et te répond."],
+  ['Mon séjour est déjà réservé, ça sert encore ?', "Oui. Donne à l'IA la page du séjour ou tes billets : elle prépare le planning et note les prix écrits, tu relis et tu corriges. Restent les valises et les amis à inviter."],
+  ["Un ami ne vient que deux jours, c'est possible ?", 'Oui. Choisis ses jours en l\'invitant : il ne paie que sa part de ces jours-là.'],
+  ["Peut-on se fier à l'IA ?", "Ce sont des idées, pas des certitudes. Vérifie les horaires et l'état des sentiers sur les sites officiels avant de partir."],
+  ['Qui voit mon séjour ?', 'Les personnes que tu invites. Tes billets et tes dépenses « Pour moi » leur restent cachés. La personne qui gère le site peut aussi y accéder, pour dépanner.'],
+]
+// Quatre temps, comme quatre gares sur la ligne
+const ARRETS = [
+  ['Crée le séjour', "Une destination et des dates, ou le lien d'un séjour déjà organisé. Le décor, la photo et la météo suivent."],
+  ["Laisse l'IA proposer", "Elle remplit les journées avec toi. Tu ajustes, elle ne repropose pas ce qui est déjà prévu."],
+  ['Invite tes amis', 'Par e-mail, par lien ou en leur montrant un QR code. Pour tout le séjour ou seulement quelques jours.'],
+  ['Poinçonne ton billet', 'Un trou par journée passée. Au retour, ta photo et tes chiffres font une image prête pour ta story.'],
 ]
 const SAC = ['Gourde', 'Veste de pluie', 'Crème solaire', 'Lampe frontale']
 
@@ -115,6 +123,8 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
 
   useEffect(() => { try { localStorage.setItem('q9_billet', billet.nom) } catch {} }, [billet])
 
+  const contenu = useMemo(() => SAC.map((text, i) => ({ id: text, text, done: sac[i] })), [sac])
+
   const inscription = () => setDialog('signup')
   const bascule = (setter, i) => setter(l => l.map((v, j) => (j === i ? !v : v)))
 
@@ -133,7 +143,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
           <div className="q9-duo">
             <div>
               <h1><span>Rendez-vous</span> quai&nbsp;9</h1>
-              <p className="q9-lead">De « on part où ? » au dernier souvenir : l'IA vous aide à bâtir le programme, et le budget, les valises et les invitations suivent au même endroit.</p>
+              <p className="q9-lead">De « on part où ? » au dernier souvenir : l'IA vous aide à bâtir le programme, et le budget, les valises et les invitations suivent au même endroit.</p>
               <div className="q9-actions">
                 <button className="q9-btn" onClick={inscription}>Créer un séjour</button>
                 <button className="q9-btn q9-vide" onClick={() => setDialog('code')}>J'ai un code</button>
@@ -169,17 +179,24 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
           <div>
             {Object.keys(CIELS).map(k => <button key={k} aria-pressed={k === heure} onClick={() => setHeure(k)}>{LABELS[k]}</button>)}
           </div>
-          {photo?.credit && <small>Photo : <a href={`${photo.creditUrl}?utm_source=quai9&utm_medium=referral`} target="_blank" rel="noreferrer">{photo.credit}</a> sur <a href="https://unsplash.com/?utm_source=quai9&utm_medium=referral" target="_blank" rel="noreferrer">Unsplash</a></small>}
+          {photo?.credit && <small>Photo : <a href={`${photo.creditUrl}?utm_source=quai9&utm_medium=referral`} target="_blank" rel="noreferrer">{photo.credit}</a> sur <a href="https://unsplash.com/?utm_source=quai9&utm_medium=referral" target="_blank" rel="noreferrer">Unsplash</a></small>}
         </div>
       </div>
+
+      <section className="q9-parcours">
+        <div className="q9-in">
+          <h2>Quatre arrêts, du départ au retour</h2>
+          <ol>{ARRETS.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>
+        </div>
+      </section>
 
       {onExemple && (
         <section className="q9-essai">
           <div className="q9-in q9-duo">
             <div>
               <h2>Monte à bord, sans compte</h2>
-              <p>Quatre amis, cinq jours à Annecy. Fais rouler le train d'un écran à l'autre, coche la valise, ajoute une activité : c'est le vrai site, et rien n'est enregistré.</p>
-              <p>Passe d'avant à après le départ : le séjour change avec toi.</p>
+              <p>Quatre amis, cinq jours à Annecy. Fais rouler le train d'un écran à l'autre, coche la valise, ajoute une activité : c'est le vrai site, et rien n'est enregistré.</p>
+              <p>Passe d'avant à après le départ : le séjour change avec toi.</p>
               <button className="q9-btn q9-jaune" onClick={onExemple}>Ouvrir le séjour exemple</button>
             </div>
             <div className="q9-telephone"><iframe src="/?exemple" title="Aperçu du séjour exemple" loading="lazy" /></div>
@@ -192,7 +209,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
           <div>
             <h2>L'IA prépare le programme avec toi</h2>
             <p>Dis-lui ce que vous aimez, ou laisse-la remplir toute la semaine. Elle propose des activités adaptées à ta destination, avec la durée, la distance et le matériel à prévoir.</p>
-            <p>Tu as déjà réservé ? Donne-lui la page du séjour, un billet de train ou une capture d'écran : elle range tout au bon jour, et tu relis avant d'enregistrer. Le QR code du billet reste prêt à montrer, même sans réseau.</p>
+            <p>Tu as déjà réservé ? Donne-lui la page du séjour, un billet de train ou une capture d'écran : elle range tout au bon jour, et tu relis avant d'enregistrer. Le QR code du billet reste prêt à montrer, même sans réseau.</p>
             <button className="q9-btn q9-jaune" onClick={inscription}>Essayer pour mon séjour</button>
           </div>
           <div className="q9-chat">
@@ -213,7 +230,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
       <section>
         <div className="q9-in q9-duo">
           <div>
-            <h2>Vous hésitez ? Votez</h2>
+            <h2>Vous hésitez ? Votez</h2>
             <p>Colle les liens des séjours qui vous tentent. L'IA lit les pages et les met côte à côte, chacun vote.</p>
             <p>Celui que vous choisissez devient votre séjour, avec son programme et sa liste de valise.</p>
           </div>
@@ -224,7 +241,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
                 return (
                   <li key={p.t} className={votes[i] ? 'on' : ''}>
                     <span><b>{p.t}</b><small>{p.d}</small><small>{pour.length} vote{pour.length > 1 ? 's' : ''} : {pour.join(', ')}</small></span>
-                    <button aria-pressed={votes[i]} aria-label={`Voter : ${p.t}`} onClick={() => bascule(setVotes, i)}>{votes[i] ? 'Voté' : 'Je vote'}</button>
+                    <button aria-pressed={votes[i]} aria-label={`Voter : ${p.t}`} onClick={() => bascule(setVotes, i)}>{votes[i] ? 'Voté' : 'Je vote'}</button>
                   </li>
                 )
               })}
@@ -237,7 +254,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
         <div className="q9-in q9-duo">
           <div>
             <h2>Le jour J, tout est affiché</h2>
-            <p>Chaque journée a son planning. Sur place, Quai 9 s'ouvre sur la suite : le prochain rendez-vous, le temps qu'il fait et ce qu'il faut mettre dans le sac. Les numéros de train et les réservations sont à portée de main, même sans réseau.</p>
+            <p>Chaque journée a son planning. Sur place, Quai 9 s'ouvre sur la suite : le prochain rendez-vous, le temps qu'il fait et ce qu'il faut mettre dans le sac. Les numéros de train et les réservations sont à portée de main, même sans réseau.</p>
           </div>
           <div className="q9-panneau">
             <div className="q9-panneau-tete" aria-hidden="true"><span>Heure</span><span>Destination</span><span>13:50</span></div>
@@ -255,7 +272,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
           <div>
             <h2>Qui doit combien, sans calculette</h2>
             <p>Chacun note ce qu'il paie. Quai 9 partage les dépenses et indique les remboursements à faire à la fin. Si Jo ne vient que deux jours, son partage en tient compte.</p>
-            <p>Vous n'avez pas payé le même prix ? Chacun voit son propre total. Tes billets et tes dépenses à toi restent cachés du groupe.</p>
+            <p>Vous n'avez pas payé le même prix ? Chacun voit son propre total. Tes billets et tes dépenses à toi restent cachés du groupe.</p>
           </div>
         </div>
       </section>
@@ -264,32 +281,26 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
         <div className="q9-in q9-duo">
           <div>
             <h2>Rien n'est resté sur le lit</h2>
-            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, une valise par voyageur, et un sac à dos qui change selon la sortie du jour. À dix jours du départ, la météo prévue dit ce qu'il manque. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
+            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, une valise par voyageur, et un sac à dos qui change selon la sortie du jour. À dix jours du départ, la météo prévue dit ce qu'il manque. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
             <div className="q9-liste">
               <b>Le sac de Manon pour mardi</b>
               {SAC.map((t, i) => <label key={t}><input type="checkbox" checked={sac[i]} onChange={() => bascule(setSac, i)} /><span>{t}</span></label>)}
             </div>
           </div>
-          <DessinSac />
+          <Bagage type="sac" items={contenu} />
         </div>
       </section>
 
       <section>
-        <div className="q9-in q9-duo q9-haut">
+        <div className="q9-in">
           <h2>Les questions qu'on se pose</h2>
-          <div className="q9-questions">{QUESTIONS.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+          <div className="q9-questions q9-deux">{[0, 1].map(c => <div key={c}>{QUESTIONS.filter((_, i) => i < QUESTIONS.length / 2 === !c).map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>)}</div>
         </div>
       </section>
 
       <section className="q9-nuit">
         <div className="q9-in">
-          <h2>Quatre arrêts, du départ au retour</h2>
-          <div className="q9-etapes">
-            <div><h3>Crée le séjour</h3><p>Une destination et des dates, ou le lien d'un séjour déjà organisé. Le décor, la photo et la météo suivent.</p></div>
-            <div><h3>Laisse l'IA proposer</h3><p>Elle remplit les journées avec toi. Tu ajustes, elle ne repropose pas ce qui est déjà prévu.</p></div>
-            <div><h3>Invite tes amis</h3><p>Par e-mail, par lien ou en leur montrant un QR code. Pour tout le séjour ou seulement quelques jours.</p></div>
-            <div><h3>Poinçonne ton billet</h3><p>Un trou par journée passée. Au retour, ta photo et tes chiffres font une image prête pour ta story.</p></div>
-          </div>
+          <h2>On part quand ?</h2>
           <button className="q9-btn q9-jaune" onClick={inscription}>Créer mon compte</button>
           <footer><Logo size={28} /><span>Organise tes séjours entre amis</span>{OPTIONS.legal && <button className="q9-lien" onClick={() => setDialog('legal')}>Confidentialité et mentions légales</button>}</footer>
         </div>
@@ -301,7 +312,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
       {(invited || dialog === 'signup' || dialog === 'login') && (
         <Dialog key={invited ? 'invitation' : dialog} label="Compte Quai 9" onClose={() => { setDialog(null); if (invited) onCancelInvite() }}>
           <AuthForm mode={dialog === 'login' ? 'login' : 'signup'}
-            invite={invited && (inviteName ? `Invitation : ${inviteName}` : 'Tu es invité dans un séjour')} />
+            invite={invited && (inviteName ? `Invitation : ${inviteName}` : 'Tu es invité dans un séjour')} />
         </Dialog>
       )}
     </div>

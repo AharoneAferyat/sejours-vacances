@@ -24,7 +24,7 @@ import { cap, ecart, enLettres, euros, jourCourt, jourMois, nombre, periode } fr
 const PAGES = {
   compte: ['Mon compte', 'Tes invitations et tes réglages'],
   globalbudget: ['Tous tes budgets', 'Séjour par séjour'],
-  faq: ['Besoin d\'aide ?', 'Le tour du site en une minute, ou la réponse à ta question.'],
+  faq: ['Besoin d\'aide ?', 'Le tour du site en une minute, ou la réponse à ta question.'],
   carnet: ['Mes voyages', 'Tous les billets que tu as poinçonnés'],
   legal: ['Tes données', 'Ce que Quai 9 garde, et ce que tu peux demander'],
   admin: ['Administration', 'Les comptes et les séjours du site'],
@@ -64,7 +64,7 @@ function titres(tab, { aFaire = 0, trip, days, valise, depense, nom, valiseDe, m
   const avant = ecart(today, mesDates?.[0] || trip.startDate), apres = ecart(mesDates?.at(-1) || trip.endDate || trip.startDate, today)
   const n = trip.voyageurs?.length || 1
   const vides = (trip.days || []).filter(d => d.date >= today && !d.activities?.some(a => !a.skipped)).length
-  const reste = [vides > 0 && `${enLettres(vides)} jour${s(vides)} à remplir`, aFaire > 0 && `${enLettres(aFaire)} chose${s(aFaire)} à faire`, manque > 0 && 'ta valise à finir'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1')
+  const reste = [vides > 0 && `${enLettres(vides)} jour${s(vides)} à remplir`, aFaire > 0 && `${aFaire === 1 ? 'une' : enLettres(aFaire)} chose${s(aFaire)} à faire`, manque > 0 && 'ta valise à finir'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1')
   const phrase = reste ? `Il reste ${reste}.` : 'Tout est prêt.'
   if (apres > 0) return [`${lieu}, c'était bien`, apres === 1 ? 'Vous êtes rentrés hier.' : `Vous êtes rentrés il y a ${apres} jours.`]
   if (avant <= 0) return [`${lieu}, jour ${1 - avant}`, phrase]
@@ -79,7 +79,7 @@ function Billet({ trip, arrivee, onChange, mesDates, onPoinconner }) {
   return (
     <div className="q9-billet perce">
       <div className="q9-bande"><span>Billet de séjour</span><span>Quai 9</span></div>
-      <div className="q9-photo"><img src={tripPhoto(trip)} alt="" /><strong>{trip.name}</strong>{termine && <em className="q9-tampon">Voyage terminé</em>}</div>
+      <div className="q9-photo"><img src={tripPhoto(trip)} alt="" /><strong className={trip.name.length > 22 ? 'long' : undefined}>{trip.name}</strong>{termine && <em className="q9-tampon">Voyage terminé</em>}</div>
       <dl>
         {du && <div><dt>Départ</dt><dd>{jourCourt(du)}</dd></div>}
         {au && <div><dt>Retour</dt><dd>{jourCourt(au)}</dd></div>}
@@ -98,7 +98,7 @@ function Billet({ trip, arrivee, onChange, mesDates, onPoinconner }) {
 function MesSejours({ trips, trip, uid, gestion, onClose, onDupliquer, onSelect, onNew, onEdit, onDelete, onArchive }) {
   const rows = [...trips].sort((a, b) => !!a.archived - !!b.archived)
   const mine = t => t.ownerUid === uid
-  const remove = async t => await demander(gestion && !mine(t) ? `Retirer cette personne de « ${t.name} » ? Le séjour continue pour les autres.` : mine(t) ? `Supprimer « ${t.name} » pour tout le monde ? On ne peut pas revenir en arrière.` : `Quitter « ${t.name} » ? Le séjour reste chez les autres voyageurs.`) && onDelete(t.id)
+  const remove = async t => await demander(gestion && !mine(t) ? `Retirer cette personne de « ${t.name} » ? Le séjour continue pour les autres.` : mine(t) ? `Supprimer « ${t.name} » pour tout le monde ? On ne peut pas revenir en arrière.` : `Quitter « ${t.name} » ? Le séjour reste chez les autres voyageurs.`) && onDelete(t.id)
   return (
     <Fenetre titre="Mes séjours" onClose={onClose}>
       <ul className="q9-sejours">
@@ -154,7 +154,7 @@ function Barre({ exemple, gestion, trips, trip, couleur, initiale, invitations, 
         </nav>
       )}
       <div className="q9-barre-compte">
-        {!enLigne ? <small role="status" className="q9-coupe">Sans réseau</small> : syncing && <small role="status">Enregistrement…</small>}
+        {!enLigne ? <small role="status" className="q9-coupe">Sans réseau</small> : syncing && <small role="status" className="q9-enregistre">Enregistrement…</small>}
         <button className="q9-moi" onClick={onCompte}><span aria-hidden="true">{initiale}</span>Mon compte{!!invitations && <i aria-label="Invitation reçue" />}</button>
       </div>
     </div>

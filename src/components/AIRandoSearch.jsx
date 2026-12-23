@@ -53,11 +53,11 @@ function ActivityCard({ act, days, targetDayId, selectedDayId, onSelectDay, onAd
       {open && (
         <div style={{ borderTop: '1px solid var(--border)', paddingTop: '.6rem', marginTop: '.4rem' }}>
           {act.desc && <div style={{ fontSize: '.8rem', color: 'var(--text)', marginBottom: '.4rem', lineHeight: 1.6 }}>{act.desc}</div>}
-          {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--text)', background: 'var(--green-light)', padding: '4px 8px', borderRadius: 6, marginBottom: '.5rem' }}><b>Conseil :</b> {act.tip}</div>}
-          {act.source && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontStyle: 'italic' }}>Source : {act.source}</div>}
+          {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--text)', background: 'var(--green-light)', padding: '4px 8px', borderRadius: 6, marginBottom: '.5rem' }}><b>Conseil :</b> {act.tip}</div>}
+          {act.source && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontStyle: 'italic' }}>Source : {act.source}</div>}
           {act.gear?.length > 0 && (
             <div style={{ fontSize: '.8rem', marginBottom: '.4rem' }}>
-              <strong>Matériel :</strong> {act.gear.join(', ')}
+              <strong>Matériel :</strong> {act.gear.join(', ')}
             </div>
           )}
           {!targetDayId && days?.length > 0 && (
@@ -125,8 +125,8 @@ function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, s
         </div>
 
         {act.desc && <div style={{ fontSize: '.8rem', color: 'var(--text)', lineHeight: 1.6, marginBottom: '.45rem' }}>{act.desc}</div>}
-        {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--text)', background: 'var(--green-light)', padding: '4px 8px', borderRadius: 6, marginBottom: '.5rem' }}><b>Conseil :</b> {act.tip}</div>}
-        {act.source && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontStyle: 'italic' }}>Source : {act.source}</div>}
+        {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--text)', background: 'var(--green-light)', padding: '4px 8px', borderRadius: 6, marginBottom: '.5rem' }}><b>Conseil :</b> {act.tip}</div>}
+        {act.source && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontStyle: 'italic' }}>Source : {act.source}</div>}
 
         {/* Boutons */}
         {!isAccepted && !isRefused && (
@@ -367,7 +367,7 @@ Réponds UNIQUEMENT avec un objet JSON:
             </p>
             <div style={{ display: 'flex', gap: '.5rem', marginBottom: '1rem' }}>
               <input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && search()}
-                placeholder="ex: rando facile avec enfants, spa, restaurant sympa, via ferrata..." className="q9-champ" style={{ flex: 1, minWidth: 0, maxWidth: "none" }}
+                placeholder="Rando, spa, resto" className="q9-champ" style={{ flex: 1, minWidth: 0, maxWidth: "none" }}
               />
               <button className="btn btn-primary" onClick={search} disabled={loading} style={{ whiteSpace: 'nowrap' }}>
                 {loading ? 'Je cherche…' : 'Chercher'}
