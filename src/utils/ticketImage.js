@@ -2,7 +2,7 @@ import { getTodayStr } from '.'
 import { estPoinconne } from './billet'
 import { visitPhoto } from './photos'
 
-const loadImage = url => new Promise(resolve => {
+export const loadImage = url => new Promise(resolve => {
   if (!url) return resolve(null)
   const img = new Image()
   img.crossOrigin = 'anonymous' // sans ça, le navigateur interdit d'enregistrer le dessin

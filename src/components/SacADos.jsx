@@ -1,5 +1,6 @@
 import { annulable } from '../utils/dire'
 import { useState } from 'react'
+import { sansDoublon } from '../utils/doublons'
 import Affaire, { AjoutAffaire, Avancee } from './Affaire'
 
 export default function SacADos({ baseItems, days, voyageurs, activeVoyageurId, onToggle, onAdd, onRemove, onUpdate, onMoveToValise }) {
@@ -12,7 +13,7 @@ export default function SacADos({ baseItems, days, voyageurs, activeVoyageurId, 
   const extras = jour?.sacExtras?.[activeVoyageurId] || []
   const change = l => onUpdate(jour.id, { sacExtras: { ...(jour.sacExtras || {}), [activeVoyageurId]: l } })
   const nouveau = (text, n = 0) => ({ id: 'se_' + Date.now() + n, text, done: false })
-  const conseils = [...new Set((jour?.activities || []).flatMap(a => a.gear || []))].filter(g => !extras.some(e => e.text.toLowerCase() === g.toLowerCase()))
+  const conseils = sansDoublon((jour?.activities || []).flatMap(a => a.gear || []), [...baseItems, ...extras].map(e => e.text))
 
   const ajoute = () => {
     if (!texte.trim()) return

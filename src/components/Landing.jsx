@@ -57,6 +57,7 @@ const QUESTIONS = [
   ['Ça marche sans réseau ?', "Oui. Une fois ton séjour ouvert sur ton téléphone, tu le retrouves dans le train ou en montagne. Tes changements partent quand le réseau revient."],
   ["C'est payant ?", 'Non. Il suffit de créer un compte.'],
   ['Mes amis doivent-ils avoir un compte ?', "Oui, un compte gratuit. Ils ouvrent ton lien ou scannent ton QR code, s'inscrivent, et le séjour les attend."],
+  ['Je peux demander un horaire sans tout relire ?', "Oui. Écris « à quelle heure est mon train ? » ou « je dois combien ? » : l'IA cherche dans ce qui est noté dans ton séjour et te répond."],
   ['Mon séjour est déjà réservé, ça sert encore ?', "Oui. Donne à l'IA la page du séjour ou tes billets : elle prépare le planning et note les prix écrits, tu relis et tu corriges. Restent les valises et les amis à inviter."],
   ["Un ami ne vient que deux jours, c'est possible ?", 'Oui. Choisis ses jours en l\'invitant : il ne paie que sa part de ces jours-là.'],
   ["Peut-on se fier à l'IA ?", "Ce sont des idées, pas des certitudes. Vérifie les horaires et l'état des sentiers sur les sites officiels avant de partir."],
@@ -246,7 +247,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
         <div className="q9-in q9-duo">
           <div>
             <h2>Rien n'est resté sur le lit</h2>
-            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, une valise par voyageur, et un sac à dos qui change selon la sortie du jour. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
+            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, une valise par voyageur, et un sac à dos qui change selon la sortie du jour. À dix jours du départ, la météo prévue dit ce qu'il manque. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
             <div className="q9-liste">
               <b>Le sac de Manon pour mardi</b>
               {SAC.map((t, i) => <label key={t}><input type="checkbox" checked={sac[i]} onChange={() => bascule(setSac, i)} /><span>{t}</span></label>)}
@@ -270,7 +271,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
             <div><h3>Crée le séjour</h3><p>Une destination et des dates, ou le lien d'un séjour déjà organisé. Le décor, la photo et la météo suivent.</p></div>
             <div><h3>Laisse l'IA proposer</h3><p>Elle remplit les journées avec toi. Tu ajustes, elle ne repropose pas ce qui est déjà prévu.</p></div>
             <div><h3>Invite tes amis</h3><p>Par e-mail, par lien ou en leur montrant un QR code. Pour tout le séjour ou seulement quelques jours.</p></div>
-            <div><h3>Poinçonne ton billet</h3><p>Un trou par journée passée. Au retour, le billet devient un souvenir à partager.</p></div>
+            <div><h3>Poinçonne ton billet</h3><p>Un trou par journée passée. Au retour, ta photo et tes chiffres font une image prête pour ta story.</p></div>
           </div>
           <button className="q9-btn q9-jaune" onClick={inscription}>Créer mon compte</button>
           <footer><Logo size={28} /><span>Organise tes séjours entre amis</span>{OPTIONS.legal && <button className="q9-lien" onClick={() => setDialog('legal')}>Confidentialité et mentions légales</button>}</footer>

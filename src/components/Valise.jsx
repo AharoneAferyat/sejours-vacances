@@ -1,6 +1,7 @@
 import { annulable } from '../utils/dire'
 import { useState } from 'react'
 import Icon from './Icon'
+import { pareil } from '../utils/doublons'
 import { Choix, Coche } from './Champs'
 import Affaire, { AjoutAffaire, Avancee } from './Affaire'
 
@@ -24,7 +25,7 @@ export default function Valise({ items, voyageurs, suggestions, onToggle, onAdd,
   const total = items.length, fait = items.filter(i => i.done).length
   const vus = items.filter(FILTRES[filtre])
   const connue = i => (CATEGORIES.some(c => c.id === i.category) ? i.category : 'autre')
-  const idees = (suggestions || []).filter(s => !items.some(i => i.text.toLowerCase() === s.toLowerCase())).slice(0, 6)
+  const idees = (suggestions || []).filter(s => !items.some(i => pareil(i.text, s))).slice(0, 6)
   const filtres = [['all', 'Tout'], ['todo', `À mettre (${total - fait})`], items.some(i => i.essential) && ['essential', 'Essentiels'], items.some(i => i.consumable) && ['consumable', 'Consommables']].filter(Boolean)
 
   const ajoute = () => {

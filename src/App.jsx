@@ -6,6 +6,9 @@ import { getTodayStr, dateToStr, genId } from './utils'
 import { deplace, enleveJour, estAuBord, insere, surJours } from './utils/jours'
 import { retire } from './utils/voyageurs'
 import { cap, ecart, jourMois } from './utils/texte'
+import Doublons from './components/Doublons'
+import MeteoValise from './idees/MeteoValise'
+import { sansDoublon } from './utils/doublons'
 import { same } from './utils/merge'
 import { validateShareCode, invitedDaysOf, removeMember, uninviteEmail, confieSejour } from './firebase'
 import TripHeader from './components/TripHeader'
@@ -35,7 +38,7 @@ import { useEnLigne } from './utils/horsLigne'
 import { rdvDu } from './utils/rendezvous'
 import { rangeEtapes } from './utils/importSejour'
 import { separe } from './utils/separe'
-import DangerAlert from './components/DangerAlert'
+import { Alertes } from './idees/SurPlace'
 import AdminPanel from './components/AdminPanel'
 import FAQ from './components/FAQ'
 import Landing from './components/Landing'
@@ -153,7 +156,7 @@ export default function App() {
   const vid = isAdminManaging ? (trip?.voyageurs?.some(v => v.id === adminVid) ? adminVid : (trip?.voyageurs?.find(v => v.uid === admin.uid) || trip?.voyageurs?.[0])?.id || null) : store.activeVoyageurId
 
   // ALL hooks must be called before any conditional returns (React rules of hooks)
-  const { weather: meteo, tomorrow: tomorrowWeather } = useWeather(destLat, destLon)
+  const { weather: meteo } = useWeather(destLat, destLon)
 
   // Arrivée par un lien d'invitation, sans être connecté : on affiche le nom du séjour
   useEffect(() => {
@@ -266,6 +269,7 @@ export default function App() {
   const surJour = (dayId, fn, change = programme) => change(t => surJours(t, l => l.map(d => (d.id === dayId ? fn({ ...d, activities: d.activities || [] }) : d))))
   const surActivite = (dayId, actId, fn, change) => surJour(dayId, d => ({ ...d, activities: d.activities.flatMap(a => (a.id === actId ? fn(a) : [a])) }), change)
   const surAffaires = (liste, fn) => modifie(t => ({ voyageurData: { ...t.voyageurData, [vid]: { ...t.voyageurData?.[vid], [liste]: fn(t.voyageurData?.[vid]?.[liste] || []) } } }))
+  const surTout = fn => modifie(t => ({ voyageurData: { ...t.voyageurData, [vid]: fn(t.voyageurData?.[vid] || {}) } }))
   const affaire = (liste, id, fn) => surAffaires(liste, l => l.map(i => (i.id === id ? { ...i, ...fn(i) } : i)))
 
   // « Ajouter au budget » : le prix est par personne, donc le total suit ceux qui sont là ce jour-là. Une activité ne compte qu'une fois.
@@ -343,7 +347,7 @@ export default function App() {
 
       <main key={tab} className={`q9-glisse${train.retour ? ' retour' : ''}`}>
           <div className="q9-avis">
-            {trip && !['admin', 'compte', 'globalbudget', 'faq', 'carnet', 'legal'].includes(tab) && <DangerAlert weather={tomorrowWeather} destination={destName || trip.name} />}
+            {OPTIONS.surPlace && trip && !trip.options?.length && tab === 'planning' && <Alertes trip={trip} vid={monId} />}
             {!enLigne ? <p className="q9-horsligne" role="status"><b>Sans réseau.</b> Tu vois la dernière version gardée sur cet appareil. {store.saveError ? 'Tes changements partiront au retour du réseau.' : 'Tu peux continuer, tout partira au retour du réseau.'}</p>
               : store.saveError && <p className="q9-alerte" role="alert">Tes derniers changements ne sont pas encore enregistrés. On réessaie automatiquement.</p>}
             {store.isAdmin && store.verrou === false && tab === 'dashboard' && !isAdminManaging && <p className="q9-alerte" role="status"><b>À faire :</b> publie les nouvelles règles Firebase. Tant que ce n'est pas fait, les billets « pour moi » restent lisibles par le groupe.</p>}
@@ -441,11 +445,13 @@ export default function App() {
               <DessinSac />
             </div>
             <div className="q9-carte">
+            {OPTIONS.meteoValise && <MeteoValise key={'m' + trip.id + vid} trip={trip} vid={vid} onChange={surTout} />}
+            <Doublons ou="valise" affaires={affaires} onChange={surTout} />
             <Valise
               items={affaires.valise || []}
               voyageurs={tripVoyageurs}
               activeVoyageurId={vid}
-              suggestions={destDays.flatMap(d => (d.activities||[]).flatMap(a => a.gear || [])).filter((g,i,a) => a.indexOf(g) === i)}
+              suggestions={sansDoublon(destDays.flatMap(d => (d.activities || []).flatMap(a => a.gear || [])), (affaires.sac || []).map(i => i.text))}
               onToggle={id => affaire('valise', id, i => ({ done: !i.done }))}
               onAdd={(text, cat, flags) => surAffaires('valise', l => [...l, { id: genId('vi'), text, done: false, qty: 1, category: cat || 'autre', essential: !!flags?.essential, consumable: !!flags?.consumable }])}
               onRemove={id => surAffaires('valise', l => l.filter(i => i.id !== id))}
@@ -461,6 +467,7 @@ export default function App() {
           <section><div className="q9-in q9-duo q9-haut">
             <div><h2>Le sac à dos</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p></div>
             <div className="q9-carte cadre">
+            <Doublons ou="sac" affaires={affaires} onChange={surTout} />
             <SacADos
               baseItems={affaires.sac || []}
               days={destDays}

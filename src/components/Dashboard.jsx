@@ -18,6 +18,11 @@ import { OPTIONS } from '../options'
 import Mots from '../idees/Mots'
 import CestMoi from '../idees/CestMoi'
 import Nouveautes from '../idees/Nouveautes'
+import { MeteoEnBref } from '../idees/MeteoValise'
+import Question from '../idees/Question'
+import Bilan from '../idees/Bilan'
+import SurPlace from '../idees/SurPlace'
+import Moments, { momentDe } from '../idees/Moments'
 
 /* ── Activity Detail Modal (from hype up) ── */
 function ActivityModal({ act, dayLabel, onClose, onValidate, onSkip, onGoTo }) {
@@ -209,6 +214,7 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
   const [envie, setEnvie] = useState('')
   const [voirPhotos, setVoirPhotos] = useState(false)
   const [photos, setPhotos] = useState([])
+  const [bilan, setBilan] = useState(false)
 
   const today = getTodayStr()
   const days = trip.days || []
@@ -239,15 +245,18 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
     <>
       {retrouve && <CestMoi key={'m' + trip.id} trip={complet} moi={monId} uid={uid} onChange={onChange} />}
       {OPTIONS.nouveautes && !admin && <Nouveautes key={trip.id} trip={complet} moi={monId} />}
+      {OPTIONS.surPlace && !fini && !trip.options?.length && <SurPlace key={'h' + trip.id} trip={trip} complet={complet} vid={monId} lieu={lieu} />}
       {(OPTIONS.message || OPTIONS.sondage) && !(trip.closed && !trip.message && !trip.sondages?.length) && <Mots trip={trip} moi={monId} chef={chef} onChange={onChange} />}
       {trip.options?.length > 0 && <Pistes trip={trip} uid={uid} monId={monId} onChange={onChange} />}
+      {OPTIONS.moments && <Moments trip={complet} vid={monId} fini={fini} photos={photos} setTab={setTab} onChange={onChange} onPhotos={() => { setVoirPhotos(true); setTimeout(() => document.getElementById('souvenirs')?.scrollIntoView({ behavior: 'smooth' }), 50) }} onBilan={OPTIONS.bilan && (() => setBilan(true))} />}
       {fini ? (
-        <section>
+        <section id="souvenirs">
           <div className="q9-in q9-duo q9-haut">
             <div>
               <h2>Vos souvenirs</h2>
               <p>{[`${days.length} jour${days.length > 1 ? 's' : ''}`, `${nb} activité${nb > 1 ? 's' : ''}`, km > 0 && `${nombre(km)} km`, montee > 0 && `${montee} m de montée`].filter(Boolean).join(', ')}.</p>
               <div className="q9-actions">
+                {OPTIONS.bilan && <button className="q9-btn q9-jaune" onClick={() => setBilan(true)}>Créer mon souvenir</button>}
                 <button className="q9-btn" onClick={() => setVoirPhotos(v => !v)}>{voirPhotos ? 'Masquer les photos' : `Voir les photos (${photos.length})`}</button>
                 {!trip.closed && trip.ownerUid === uid && <button className="q9-btn" onClick={async () => await demander('Clore ce séjour ? Plus personne ne pourra le changer, sauf les comptes et les photos. Tu pourras le rouvrir.') && onUpdateTrip(trip.id, { closed: true })}>Clore le séjour</button>}
                 {!trip.archived && !admin && <button className="q9-btn" onClick={async () => await demander('Archiver ce séjour ? Il est rangé chez toi seulement. Tu le retrouveras dans « Gérer », en haut.') && annulable('Séjour archivé', () => onUpdateTrip(trip.id, { archived: true }))}>Archiver</button>}
@@ -274,6 +283,10 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
           </div>
         </section>
       )}
+
+      {bilan && <Bilan trip={complet} moi={monId} photos={photos} onClose={() => setBilan(false)} />}
+
+      {OPTIONS.question && !trip.options?.length && days.length > 0 && <Question key={'q' + trip.id} trip={complet} moi={monId} setTab={setTab} />}
 
       {!fini && !trip.options?.length && (avant === null || avant > 0 || (trip.taches || []).some(t => !estFaite(t, monId))) && <Taches trip={trip} moi={monId} onChange={onChange} />}
 
@@ -308,12 +321,14 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
         </div>
       </section>}
 
-      {!fini && !trip.options?.length && (
+      {/* Une fois sur place, la valise de l'aller n'intéresse plus personne */}
+      {!fini && !trip.options?.length && !(OPTIONS.moments && ['sejour', 'dernier', 'retour'].includes(momentDe(complet, monId))) && (
         <section className="q9-soleil">
           <div className="q9-in q9-duo">
             <div>
               <h2>{!valise.length ? 'Ta valise est vide' : !manque.length ? 'Ta valise est prête' : manque.length === 1 ? 'Il manque une chose dans ta valise' : `Il manque ${enLettres(manque.length)} choses dans ta valise`}</h2>
               {manque.length > 0 && <div className="q9-liste">{manque.slice(0, 5).map(i => <label key={i.id}><input type="checkbox" checked={false} onChange={() => onToggleValise(i.id)} /><span>{i.text}</span></label>)}</div>}
+              {OPTIONS.meteoValise && <MeteoEnBref trip={complet} vid={monId} />}
               <button className="q9-btn" onClick={() => setTab('bagages')}>Ouvrir les bagages</button>
             </div>
             <DessinSac />
@@ -322,7 +337,7 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
       )}
 
       {!fini && !trip.options?.length && (
-        <section>
+        <section id="meteo">
           <div className="q9-in q9-duo q9-haut q9-jour-duo">
             <div><h2>Le temps à {lieu}</h2><p>Aujourd'hui, heure par heure.</p></div>
             <WeatherStrip lat={trip.lat} lon={trip.lon} locationName={lieu} />

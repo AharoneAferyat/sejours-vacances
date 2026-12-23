@@ -17,7 +17,8 @@ async function range(nom, max, req, r) {
 }
 async function gardeDabord(e, nom, max) {
   const la = await caches.match(e.request, { ignoreVary: true })
-  if (la) return la
+  // Une photo rangée sans droit de copie ne peut pas servir à dessiner une image : on la redemande
+  if (la && !(la.type === 'opaque' && e.request.mode === 'cors')) return la
   const r = await fetch(e.request)
   e.waitUntil(range(nom, max, e.request, r.clone()))
   return r

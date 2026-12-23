@@ -1,3 +1,4 @@
+import { sansDoublon } from '../utils/doublons'
 import { useEffect, useState } from 'react'
 import { avantHeure, resasDu } from '../utils/resas'
 import MonBillet from './MonBillet'
@@ -34,7 +35,7 @@ export default function JourJ({ trip, moi, jour, numero, total, sac, onOpen, onA
   const lignes = etats(activites, m)
   const suivant = lignes.findIndex(l => l[1] === 'suivant'), cours = lignes.findIndex(l => l[1] === 'cours')
   const reste = lignes.some(l => l[1] === '')
-  const affaires = [...new Map([...activites.filter(a => !a.done && !a.skipped).flatMap(a => a.gear || []), ...sac.filter(o => !o.done).map(o => o.text)].map(x => [x.toLowerCase(), x])).values()]
+  const affaires = sansDoublon([...sac.filter(o => !o.done).map(o => o.text), ...activites.filter(a => !a.done && !a.skipped).flatMap(a => a.gear || [])], sac.filter(o => o.done).map(o => o.text))
   const resas = resasDu(trip, jour.date, moi)
   const pluie = weather?.rainProb >= 50
 

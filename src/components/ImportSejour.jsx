@@ -64,7 +64,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
     if (!liens.length && !texte.trim() && !fichiers.length) return setErreur('Ajoute un fichier, un texte ou un lien pour commencer.')
     setErreur(''); setEtat('lecture')
     try {
-      const r = await lireSejour({ liens: trip ? liens : liens.slice(0, 1), texte: texte.trim(), debut, fichiers, trip })
+      const r = await lireSejour({ liens: trip ? liens : liens.slice(0, 1), texte: texte.trim(), debut, fichiers, trip, vid })
       // Une date très loin du séjour est sûrement mal lue : on ne la coche pas
       // Tous les moments dans une seule liste, avec leur jour, pour pouvoir les corriger
       const activites = (trip ? r.activites : r.jours.flatMap(j => j.activites.map(a => ({ ...a, jour: j.jour })))).map(marque)

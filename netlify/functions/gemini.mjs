@@ -2,7 +2,7 @@ import { connectedUser, DAILY_LIMIT, json, underDailyLimit } from '../lib/limits
 import { geminiKeys } from '../lib/gemini.mjs'
 import { lance } from '../lib/travaux.mjs'
 
-const MAX_PROMPT = 12000
+const MAX_PROMPT = 32000 // une question sur un séjour emporte ses notes
 
 export default async function handler(req) {
   if (req.method !== 'POST') return json({ error: 'Method Not Allowed' }, 405)

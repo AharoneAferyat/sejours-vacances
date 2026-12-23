@@ -1,3 +1,4 @@
+import { sansDoublon } from './doublons'
 import { demandeIA } from './demandeIA'
 import { formatDate, genId, getDaysBetween } from '.'
 import { ecart, jourSemaine } from './texte'
@@ -63,23 +64,30 @@ const bornes = trip => {
   return { startDate: l.map(e => e.startDate).filter(Boolean).sort()[0], endDate: l.map(e => e.endDate).filter(Boolean).sort().at(-1) }
 }
 
-const contexte = trip => ({
+const contexte = (trip, vid) => ({
   nom: trip.name, lieu: etapesDe(trip).map(e => (trip.destinations?.length ? e.name : e.destination)).filter(Boolean).join(', '), debut: bornes(trip).startDate, fin: bornes(trip).endDate,
   activites: activitesDe(trip).slice(0, 150).map(a => [a.date, a.startTime, a.title].filter(Boolean).join(' ')),
   infos: (trip.infoBlocks || []).map(b => b.title),
+  valise: (trip.voyageurData?.[vid]?.valise || []).map(i => i.text), sac: (trip.voyageurData?.[vid]?.sac || []).map(i => i.text),
 })
 
 // Sans `trip` : un nouveau séjour. Avec `trip` : seulement ce qu'il faut y ajouter.
-export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip }) {
+export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip, vid }) {
   if (fichiers.reduce((n, f) => n + f.octets, 0) > MAX_OCTETS) throw new Error(ERREURS.TROP_LOURD)
-  const r = await demandeIA('import', { liens, texte, debut, fichiers: fichiers.map(({ type, data }) => ({ type, data })), sejour: trip && contexte(trip) })
+  const r = await demandeIA('import', { liens, texte, debut, fichiers: fichiers.map(({ type, data }) => ({ type, data })), sejour: trip && contexte(trip, vid) })
   if (!r.ok) throw new Error(ERREURS[r.error] || panneIA(r.error))
   if (r.pagesFermees) avertir(`Je n'ai pas pu ouvrir ${r.pagesFermees.length > 1 ? 'certains liens' : 'le lien'}. J'ai utilisé le reste, vérifie qu'il ne manque rien.`)
   const lu = trip ? r.ajout : r.sejour
   if (fichiers.length && lu.reservations?.length) lu.reservations = (await import('./codes')).relieCodes(lu.reservations, await Promise.all(fichiers.map(f => f.codes || [])))
   // Dans le doute, un billet est pour moi et le reste pour le groupe
   lu.reservations = (lu.reservations || []).map(x => ({ ...x, pour: x.pour || (x.type === 'logement' ? 'groupe' : 'moi') }))
+  // Une seule de chaque, valise et sac compris : l'IA répète parfois la même affaire avec d'autres mots
+  const deja = trip ? contexte(trip, vid) : { valise: [], sac: [] }, notees = [...deja.valise, ...deja.sac]
+  lu.sac = sansDoublon(lu.sac, notees, o => o.texte)
+  lu.valise = sansDoublon(lu.valise, [...notees, ...lu.sac.map(o => o.texte)], o => o.texte)
   if (!trip) return r.sejour
+  // Il n'y avait que des affaires déjà dans les bagages
+  if (!lu.adresse && !lu.telephone && !['activites', 'valise', 'sac', 'infos', 'taches', 'reservations', 'depenses'].some(k => lu[k]?.length)) throw new Error(ERREURS.RIEN)
   // Le numéro donné par l'IA devient l'identifiant de l'activité : le groupe peut modifier le planning entre-temps
   const connues = activitesDe(trip)
   return { ...r.ajout, activites: r.ajout.activites.map(a => ({ ...a, remplace: connues[a.remplace - 1]?.id || null })) }
@@ -239,8 +247,7 @@ export function ajouteAuSejour(trip, ajout, { garde, vid }) {
   } else if (ajout.adresse && !etapes.some(e => e.accommodation === ajout.adresse)) infos.push(nouvelleInfo({ icone: '🏠', titre: 'Autre adresse', contenu: [ajout.adresse, ajout.telephone].filter(Boolean).join('\n') }))
   if (infos.length) changes.infoBlocks = [...(trip.infoBlocks || []), ...infos]
 
-  const connus = new Set((trip.taches || []).map(t => t.texte.toLowerCase()))
-  const taches = (ajout.taches || []).filter(t => !connus.has(t.texte.toLowerCase())).map(nouvelleTache(bornes(trip).startDate))
+  const taches = sansDoublon(ajout.taches, (trip.taches || []).map(t => t.texte), t => t.texte).map(nouvelleTache(bornes(trip).startDate))
   if (taches.length) changes.taches = [...(trip.taches || []), ...taches]
   // Le même billet donné deux fois met à jour la réservation au lieu d'en créer une autre
   const resas = [...(trip.resas || [])]
@@ -251,10 +258,11 @@ export function ajouteAuSejour(trip, ajout, { garde, vid }) {
   if (ajout.reservations?.length) changes.resas = resas
 
   const mien = trip.voyageurData?.[vid] || {}
-  const sansDoublon = (deja = [], l) => [...deja, ...objets(l).filter(o => !deja.some(d => d.text?.toLowerCase() === o.text.toLowerCase()))]
+  // La liste a pu changer pendant la relecture
+  const notees = [...(mien.valise || []), ...(mien.sac || [])].map(i => i.text), complete = (deja = [], l) => [...deja, ...objets(sansDoublon(l, notees, o => o.texte))]
   const depenses = noteDepenses(ajout.depenses, etapes.flatMap(e => e.days), vid), perso = depenses.filter(e => e.type === 'perso'), communes = depenses.filter(e => e.type === 'common')
   if (vid && (ajout.valise.length || ajout.sac.length || perso.length)) {
-    changes.voyageurData = { ...trip.voyageurData, [vid]: { ...mien, valise: sansDoublon(mien.valise, ajout.valise), sac: sansDoublon(mien.sac, ajout.sac), depenses: [...(mien.depenses || []), ...perso] } }
+    changes.voyageurData = { ...trip.voyageurData, [vid]: { ...mien, valise: complete(mien.valise, ajout.valise), sac: complete(mien.sac, ajout.sac), depenses: [...(mien.depenses || []), ...perso] } }
   }
   if (communes.length) changes.expenses = [...(trip.expenses || []), ...communes]
   return changes

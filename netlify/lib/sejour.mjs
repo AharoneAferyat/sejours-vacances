@@ -25,7 +25,7 @@ const REGLES = `- Écris en français simple, avec des phrases courtes.
   - Si un trajet ou un logement est réservé sans que son prix soit écrit, fais la ligne avec montant null.
   - date : celle du trajet ou du premier jour de la prestation, pas celle du paiement.
 - Ne recopie jamais un numéro de carte bancaire, de pièce d'identité, un mot de passe, ni le code d'un bon d'achat.
-- valise : ce qu'il faut emporter pour le séjour. sac : ce qui sert pendant la journée d'activité. Ne liste jamais ce qui est fourni.`
+- valise : ce qu'il faut emporter pour le séjour. sac : ce qui sert pendant la journée d'activité. Ne liste jamais ce qui est fourni. Chaque affaire une seule fois, dans la valise ou dans le sac, jamais dans les deux, même si les documents la nomment de plusieurs façons : « couteau » et « 1 couteau », « gourde » et « bouteille d'eau », « boîte type lunch box » et « lunch box » sont la même chose. Nom court, sans explication.`
 
 const ACTIVITE = `{"titre":"court","emoji":"un emoji","type":"rando|voyage|repas|visite|sport|repos|autre","debut":"HH:MM ou null","fin":"HH:MM ou null","dureeMin":0,"distanceKm":0,"dplus":0,"difficulte":"facile|moyen|sportif|repos","prix":0,"resume":"8 mots maximum","description":"2 ou 3 phrases","conseil":"ou null","materiel":[],"pour":"moi|groupe"`
 const RESTE = `"taches":[{"texte":"commence par un verbe, 8 mots maximum","pour":"AAAA-MM-JJ ou null","joursAvant":nombre de jours avant le début ou null,"chacun":true si chaque voyageur doit le faire}],
@@ -66,10 +66,12 @@ Le séjour : ${sejour.nom}, ${sejour.lieu}, du ${sejour.debut} au ${sejour.fin}.
 Déjà au programme (numéro, date, heure, titre) :
 ${sejour.activites.map((a, i) => `${i + 1}. ${a}`).join('\n') || 'rien'}
 Infos déjà notées : ${sejour.infos.join(', ') || 'aucune'}.
+Déjà dans la valise : ${sejour.valise.join(', ') || 'rien'}.
+Déjà dans le sac à dos : ${sejour.sac.join(', ') || 'rien'}.
 
 Règles :
 ${REGLES}
-- Pour activites, taches, valise, sac et infos, donne seulement ce qui est nouveau. Ne répète pas ce qui est déjà au programme ou déjà noté.
+- Pour activites, taches, valise, sac et infos, donne seulement ce qui est nouveau. Ne répète pas ce qui est déjà au programme, déjà noté ou déjà dans les bagages, même écrit autrement.
 - Pour depenses et reservations, donne tout ce que les documents contiennent, même si le trajet ou l'activité est déjà au programme : le site retire les doublons.
 - Si le document précise ou change une activité déjà au programme, mets son numéro dans "remplace". Sinon 0.
 - Chaque activité a une date complète. Si l'année manque, prends celle du séjour. Si la date est introuvable, mets la chose dans infos.
@@ -149,5 +151,5 @@ export function trierAjout(r, nbActivites) {
 export function trierContexte(s) {
   if (!s || typeof s !== 'object') return null
   const debut = jourValable(mot(s.debut, 10)), fin = jourValable(mot(s.fin, 10))
-  return debut && fin ? { nom: mot(s.nom, 80), lieu: mot(s.lieu, 80), debut, fin, activites: liste(s.activites, 150).map(a => mot(a, 140)), infos: liste(s.infos, 40).map(i => mot(i, 80)) } : null
+  return debut && fin ? { nom: mot(s.nom, 80), lieu: mot(s.lieu, 80), debut, fin, activites: liste(s.activites, 150).map(a => mot(a, 140)), infos: liste(s.infos, 40).map(i => mot(i, 80)), valise: liste(s.valise, 120).map(i => mot(i, 80)), sac: liste(s.sac, 60).map(i => mot(i, 80)) } : null
 }

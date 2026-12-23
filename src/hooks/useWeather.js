@@ -14,8 +14,7 @@ export async function geocodeAddress(address) {
   return null
 }
 
-function parseHours(hourlyData, dayOffset = 0) {
-  const nowH = new Date().getHours()
+function parseHours(hourlyData, dayOffset = 0, nowH = new Date().getHours()) {
   return hourlyData.time.map((t, i) => {
     const dt = new Date(t)
     const dayIdx = Math.floor(i / 24)
@@ -44,11 +43,13 @@ export function useWeather(lat, lon) {
     async function fetchWeather() {
       setLoading(true)
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weathercode,windspeed_10m,apparent_temperature,relative_humidity_2m&hourly=temperature_2m,weathercode,precipitation_probability,windspeed_10m&daily=temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=2`
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weathercode,windspeed_10m,apparent_temperature,relative_humidity_2m,is_day&hourly=temperature_2m,weathercode,precipitation_probability,windspeed_10m&daily=temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=2`
         const r = await fetch(url)
         const d = await r.json()
         if (cancelled) return
-        const todayHours = parseHours(d.hourly, 0)
+        // L'heure qu'il est là-bas, pas celle de l'appareil
+        const la = d.current.time ? parseInt(d.current.time.slice(11, 13), 10) : undefined
+        const todayHours = parseHours(d.hourly, 0, la)
         const tomorrowHours = parseHours(d.hourly, 1)
         const wc = d.current.weathercode
         const fmtTime = (iso) => { if (!iso) return '--:--'; const dt = new Date(iso); return dt.getHours().toString().padStart(2,'0')+':'+dt.getMinutes().toString().padStart(2,'0') }
@@ -56,6 +57,7 @@ export function useWeather(lat, lon) {
         const mkWeather = (hours, dayIdx = 0) => ({
           temp: Math.round(d.current.temperature_2m),
           wind: Math.round(d.current.windspeed_10m),
+          zone: d.timezone || '', nuit: d.current.is_day === 0,
           wc, icon: WC_ICON[wc] || '🌡', label: WC_LBL[wc] || '',
           feelsLike: Math.round(d.current.apparent_temperature || d.current.temperature_2m),
           humidity: d.current.relative_humidity_2m || 0,
