@@ -142,8 +142,9 @@ export const createTrip = (uid, trip) => setDoc(tripRef(trip.id), {
   createdAt: Date.now(), updatedAt: Date.now(),
 })
 
-// N'enregistre que ce qui a changé, par-dessus la version la plus récente
-export function saveTrip(tripId, base, local, normalize) {
+// N'enregistre que ce qui a changé, par-dessus la version la plus récente. Renvoie le contenu enregistré.
+// `heure` marque cet envoi : on le reconnaît quand il revient par `subscribeToTrips`.
+export function saveTrip(tripId, base, local, normalize, heure) {
   const b = tripContent(base), l = tripContent(local)
   return runTransaction(db, async tx => {
     const snap = await tx.get(tripRef(tripId))
@@ -152,11 +153,25 @@ export function saveTrip(tripId, base, local, normalize) {
     const merged = merge3(b, l, remote)
     const patch = {}
     for (const k of Object.keys(merged)) if (!same(merged[k], remote[k])) patch[k] = merged[k] ?? null
-    if (Object.keys(patch).length) tx.update(tripRef(tripId), { ...patch, updatedAt: Date.now() })
+    if (Object.keys(patch).length) tx.update(tripRef(tripId), { ...patch, updatedAt: heure })
+    return merged
   })
 }
 
+// ─── PARTIE PRIVÉE : trips/{id}/prives/{uid}, lisible par la personne seulement ─
+
+const priveRef = (tripId, uid) => doc(db, 'trips', tripId, 'prives', uid)
+export const subscribeToPrive = (tripId, uid, cb, onError) => onSnapshot(priveRef(tripId, uid), snap => {
+  // Sans réseau et jamais lue ici : on ne sait pas ce qu'elle contient, donc on n'y écrit pas
+  if (snap.exists() || !snap.metadata.fromCache) cb(snap.data() || {})
+}, onError)
+export const savePrive = (tripId, uid, changes) => setDoc(priveRef(tripId, uid), { ...changes, updatedAt: Date.now() }, { merge: true })
+// Sans les nouvelles règles, l'effacement est refusé : il n'y a alors rien à effacer
+const deletePrive = (tripId, uid) => deleteDoc(priveRef(tripId, uid)).catch(e => console.warn('Partie privée :', e.code))
+
 export async function deleteTripCloud(tripId, uid) {
+  const members = (await getDoc(tripRef(tripId))).data()?.memberUids || [uid]
+  await Promise.all(members.map(m => deletePrive(tripId, m)))
   const [photos, links] = await Promise.all([
     getDocs(collection(db, 'trips', tripId, 'photos')),
     getDocs(query(collection(db, 'invites'), where('ownerUid', '==', uid))),
@@ -183,11 +198,15 @@ async function forgetPerson(snap, uid) {
   if (!others.length) return deleteTripCloud(snap.id, uid)
   await updateDoc(snap.ref, { voyageurs: (trip.voyageurs || []).map(v => (v.uid === uid ? { id: v.id, name: v.name, ...(v.days && { days: v.days }) } : v)) })
   if (trip.ownerUid !== uid) return leaveTrip(snap.id, uid)
+  await deletePrive(snap.id, uid)
   await deleteLinks(snap.id, uid)
   await updateDoc(snap.ref, { ownerUid: others[0], memberUids: arrayRemove(uid), updatedAt: Date.now() })
 }
 
-export const leaveTrip = (tripId, uid) => updateDoc(tripRef(tripId), { memberUids: arrayRemove(uid), updatedAt: Date.now() })
+export async function leaveTrip(tripId, uid) {
+  await deletePrive(tripId, uid)
+  await updateDoc(tripRef(tripId), { memberUids: arrayRemove(uid), updatedAt: Date.now() })
+}
 
 // Anciennes données (tous les séjours dans le document de l'utilisateur) : un document par séjour.
 // L'ancienne copie reste dans le document de l'utilisateur, au cas où.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { resasDu } from '../utils/resas'
+import { avantHeure, resasDu } from '../utils/resas'
+import MonBillet from './MonBillet'
 import { Reference } from './Reservations'
 import { rdvDu, texteRdv } from '../utils/rendezvous'
 import { useWeather } from '../hooks/useWeather'
@@ -23,6 +24,7 @@ function etats(activites, now) {
 
 // Le jour même : un panneau de gare avec la suite du programme, le temps et le sac à préparer
 export default function JourJ({ trip, moi, jour, numero, total, sac, onOpen, onAjouter, onPlanning }) {
+  const [montre, setMontre] = useState(null)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id) }, [])
   const { weather } = useWeather(trip.lat, trip.lon)
@@ -38,11 +40,12 @@ export default function JourJ({ trip, moi, jour, numero, total, sac, onOpen, onA
 
   return (
     <section className="q9-nuit q9-jourj">
+      {montre && <MonBillet r={montre} onClose={() => setMontre(null)} />}
       <div className="q9-in">
         <h2>{suivant >= 0 ? `Prochain départ ${lignes[suivant][0]}` : cours >= 0 ? 'C\'est en cours' : reste ? 'La journée est à vous' : activites.length ? 'Terminus pour aujourd\'hui' : 'Rien de prévu aujourd\'hui'}</h2>
         <p>Jour {numero} sur {total}{weather ? `. Il fait ${weather.temp}°${weather.label ? `, ${weather.label.toLowerCase()}` : ''}, et ${weather.tempMax}° au plus chaud${pluie ? '. Prends de quoi t\'abriter' : ''}` : ''}.</p>
         {rdvDu(trip, jour.date) && <p className="q9-dansac"><b>Rendez-vous</b> {texteRdv(rdvDu(trip, jour.date))}.</p>}
-        {resas.length > 0 && <ul className="q9-resas-jour">{resas.map(r => <li key={r.id}><span><b>{[r.heure, r.titre].filter(Boolean).join(' ')}</b>{(r.lieu || r.note) && <small>{[r.lieu, r.note].filter(Boolean).join(', ')}</small>}</span><Reference r={r} /></li>)}</ul>}
+        {resas.length > 0 && <ul className="q9-resas-jour">{resas.map(r => <li key={r.id}><span><b>{[r.heure, r.titre].filter(Boolean).join(' ')}</b>{(r.lieu || r.place || r.note) && <small>{[r.lieu, r.place, avantHeure(r) && `sois là à ${avantHeure(r)}`, r.note].filter(Boolean).join(', ')}</small>}</span>{r.codes?.length ? <button className="q9-btn q9-jaune" onClick={() => setMontre(r)} aria-label={`Montrer le billet ${r.titre}`}>Montrer mon billet</button> : <Reference r={r} />}</li>)}</ul>}
         {activites.length > 0 && (
           <div className="q9-panneau">
             <div className="q9-panneau-tete" aria-hidden="true"><span>Heure</span><span>Destination</span><span>{String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}</span></div>

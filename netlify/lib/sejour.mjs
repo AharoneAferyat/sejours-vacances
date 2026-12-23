@@ -13,9 +13,10 @@ const REGLES = `- Écris en français simple, avec des phrases courtes.
 - Titres d'activités concis : dis ce qu'on fait, sans mot inutile.
 - Deux séances dans la journée font deux activités séparées, « Cours de ski, séance 1 » et « Cours de ski, séance 2 ». N'écris jamais « (2 séances) » dans un titre.
 - Si la page dit matin et après-midi sans heure, écris-le dans le résumé de chaque séance.
-- Un billet ou un trajet devient une activité de type "voyage". Titre : « Train Paris → Chambéry ». Description : numéro, voiture, place, gare, correspondances et référence de réservation si elles sont écrites. Une activité par trajet (aller et retour séparés).
-- reservations : seulement ce qui est déjà réservé d'après un billet ou une confirmation, une par trajet, nuitée ou activité. Une page qui présente une offre n'est pas une réservation. Un trajet réservé va aussi dans le programme.
-- taches : ce que les voyageurs doivent faire avant de partir d'après ce que tu lis (solde à payer, certificat à envoyer, matériel non fourni à louer, trajet non compris à réserver). 8 au maximum, rien d'évident comme « faire sa valise ». pour : seulement une date écrite. joursAvant : seulement un délai écrit, par exemple 30 pour « solde un mois avant ».
+- Un billet ou un trajet devient une activité de type "voyage". Titre : « Train Paris → Chambéry ». Description : gares ou arrêts et correspondances. Jamais la référence, la place ni le nom du passager : ils vont seulement dans reservations. Une activité par trajet (aller et retour séparés).
+- reservations : seulement ce qui est déjà réservé d'après un billet ou une confirmation, une par trajet, nuitée ou activité. Une page qui présente une offre n'est pas une réservation. Un trajet réservé va aussi dans le programme. document : numéro du document joint où elle est écrite (1 pour le premier, dans l'ordre), 0 sinon. avance : minutes avant l'heure pour se présenter, si c'est écrit.
+- pour : "moi" ou "groupe". "moi" si le document est au nom d'une seule personne ou pour 1 voyageur (billet, inscription individuelle, logement pour 1 personne). "groupe" si cela sert à plusieurs voyageurs, si la page présente un programme pour tous, ou dans le doute pour une info ou une activité. Le programme d'un séjour organisé, ses infos et son matériel sont pour le "groupe" même si l'inscription est individuelle ; sa réservation et son prix sont pour "moi".
+- taches : ce que les voyageurs doivent faire avant de partir d'après ce que tu lis (solde à payer, certificat à envoyer, matériel non fourni à louer, trajet non compris à réserver). 8 au maximum, rien d'évident comme « faire sa valise ». Ajoute la date limite d'une annulation gratuite quand elle est écrite : « Dernier jour pour annuler le logement gratuitement ». pour : seulement une date écrite. joursAvant : seulement un délai écrit, par exemple 30 pour « solde un mois avant ».
 - depenses : chaque somme payée ou à payer d'après un billet, une facture, une confirmation ou le texte de la personne. Lis tous les documents, un par un, et n'oublie aucun prix. Une ligne par achat :
   - montant = le total vraiment payé, réductions et aides déduites, taxes et assurance comprises. Jamais le détail en plus du total.
   - Un aller-retour vendu ensemble ne fait qu'une ligne, à la date de l'aller. Ignore un billet à 0 €. Le même achat vu dans deux documents ne compte qu'une fois.
@@ -26,12 +27,12 @@ const REGLES = `- Écris en français simple, avec des phrases courtes.
 - Ne recopie jamais un numéro de carte bancaire, de pièce d'identité, un mot de passe, ni le code d'un bon d'achat.
 - valise : ce qu'il faut emporter pour le séjour. sac : ce qui sert pendant la journée d'activité. Ne liste jamais ce qui est fourni.`
 
-const ACTIVITE = `{"titre":"court","emoji":"un emoji","type":"rando|voyage|repas|visite|sport|repos|autre","debut":"HH:MM ou null","fin":"HH:MM ou null","dureeMin":0,"distanceKm":0,"dplus":0,"difficulte":"facile|moyen|sportif|repos","prix":0,"resume":"8 mots maximum","description":"2 ou 3 phrases","conseil":"ou null","materiel":[]`
+const ACTIVITE = `{"titre":"court","emoji":"un emoji","type":"rando|voyage|repas|visite|sport|repos|autre","debut":"HH:MM ou null","fin":"HH:MM ou null","dureeMin":0,"distanceKm":0,"dplus":0,"difficulte":"facile|moyen|sportif|repos","prix":0,"resume":"8 mots maximum","description":"2 ou 3 phrases","conseil":"ou null","materiel":[],"pour":"moi|groupe"`
 const RESTE = `"taches":[{"texte":"commence par un verbe, 8 mots maximum","pour":"AAAA-MM-JJ ou null","joursAvant":nombre de jours avant le début ou null,"chacun":true si chaque voyageur doit le faire}],
-"reservations":[{"type":"transport|logement|activite|autre","titre":"court","ref":"référence écrite ou vide","date":"AAAA-MM-JJ ou null","heure":"HH:MM ou null","lieu":"gare ou adresse","note":"voiture, place, conditions"}],
-"depenses":[{"titre":"court : Bus Paris → Chambéry","montant":12.5 ou null,"categorie":"transport|repas|activites|hebergement|courses|autre","date":"AAAA-MM-JJ ou null","ref":"référence écrite ou vide"}],
+"reservations":[{"type":"transport|logement|activite|autre","titre":"court","ref":"référence écrite ou vide","date":"AAAA-MM-JJ ou null","heure":"HH:MM ou null","lieu":"gare ou adresse du départ","place":"voiture et siège, ou vide","ligne":"numéro de train, de vol ou de ligne, ou vide","avance":minutes ou null,"note":"bagages compris, conditions, numéro utile","pour":"moi|groupe","document":0}],
+"depenses":[{"titre":"court : Bus Paris → Chambéry","montant":12.5 ou null,"categorie":"transport|repas|activites|hebergement|courses|autre","date":"AAAA-MM-JJ ou null","ref":"référence écrite ou vide","pour":"moi|groupe"}],
 "valise":[{"texte":"","categorie":"vetements|toilette|tech|rando|nourriture|autre"}],"sac":[{"texte":"","categorie":"idem"}],
-"infos":[{"icone":"un emoji","titre":"","contenu":""}]`
+"infos":[{"icone":"un emoji","titre":"","contenu":"","pour":"moi|groupe"}]`
 const fourni = texte => (texte ? `\nTexte fourni :\n"""\n${texte}\n"""` : '')
 
 export function promptSejour({ liens = [], texte = '', fichiers = 0, debut }) {
@@ -88,6 +89,7 @@ const heure = v => { const m = /^(\d{1,2})[:h](\d{2})$/.exec(mot(v, 5)); return 
 const nombre = (v, max) => Math.min(max, Math.max(0, Math.round((Number(v) || 0) * 10) / 10))
 const liste = (v, max) => (Array.isArray(v) ? v.slice(0, max) : [])
 const jourValable = v => (/^20\d{2}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + 'T12:00:00')) ? v : null)
+const pourQui = v => parmi(v, ['moi', 'groupe'], '') // vide : l'IA ne l'a pas dit, le site choisit
 const SEMAINE = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 
 const triActivite = a => ({
@@ -96,21 +98,22 @@ const triActivite = a => ({
   debut: heure(a?.debut), fin: heure(a?.fin), dureeMin: Math.round(nombre(a?.dureeMin, 1440)), distanceKm: nombre(a?.distanceKm, 2000), dplus: Math.round(nombre(a?.dplus, 9000)),
   difficulte: parmi(a?.difficulte, ['facile', 'moyen', 'sportif', 'repos'], 'facile'), prix: Math.min(99999, Math.max(0, Math.round((Number(a?.prix) || 0) * 100) / 100)),
   resume: mot(a?.resume, 120), description: mot(a?.description, 900), conseil: mot(a?.conseil, 300),
-  materiel: liste(a?.materiel, 15).map(m => mot(m, 80)).filter(Boolean),
+  materiel: liste(a?.materiel, 15).map(m => mot(m, 80)).filter(Boolean), pour: pourQui(a?.pour),
 })
 const triObjets = v => liste(v, 40).map(x => ({ texte: mot(x?.texte ?? x, 90), categorie: parmi(x?.categorie, ['vetements', 'toilette', 'tech', 'rando', 'nourriture'], 'autre') })).filter(x => x.texte)
-const triInfos = v => liste(v, 12).map(b => ({ icone: mot(b?.icone, 8) || '📋', titre: mot(b?.titre, 80), contenu: mot(b?.contenu, 1500) })).filter(b => b.titre && b.contenu)
+const triInfos = v => liste(v, 12).map(b => ({ icone: mot(b?.icone, 8) || '📋', titre: mot(b?.titre, 80), contenu: mot(b?.contenu, 1500), pour: pourQui(b?.pour) })).filter(b => b.titre && b.contenu)
 
 const triTaches = v => liste(v, 8).map(t => ({ texte: mot(t?.texte, 120), pour: jourValable(mot(t?.pour, 10)), joursAvant: t?.joursAvant ? Math.round(nombre(t.joursAvant, 365)) : null, chacun: t?.chacun === true })).filter(t => t.texte)
 const triResas = v => liste(v, 20).map(r => ({
   type: parmi(r?.type, ['transport', 'logement', 'activite'], 'autre'), titre: mot(r?.titre, 90), ref: mot(r?.ref, 60),
-  date: jourValable(mot(r?.date, 10)), heure: heure(r?.heure), lieu: mot(r?.lieu), note: mot(r?.note, 300),
+  date: jourValable(mot(r?.date, 10)), heure: heure(r?.heure), lieu: mot(r?.lieu), note: mot(r?.note, 300), place: mot(r?.place, 40), ligne: mot(r?.ligne, 40), avance: Math.round(nombre(r?.avance, 240)) || '',
+  pour: pourQui(r?.pour), document: Math.round(nombre(r?.document, 20)),
 })).filter(r => r.titre)
 
 // `montant` vaut null quand le document ne donne pas le prix : la personne le complète
 const triDepenses = v => liste(v, 30).map(d => ({
   titre: mot(d?.titre, 90), montant: Math.min(99999, Math.round((Number(d?.montant) || 0) * 100) / 100) || null,
-  categorie: parmi(d?.categorie, ['transport', 'repas', 'activites', 'hebergement', 'courses'], 'autre'), date: jourValable(mot(d?.date, 10)), ref: mot(d?.ref, 60),
+  categorie: parmi(d?.categorie, ['transport', 'repas', 'activites', 'hebergement', 'courses'], 'autre'), date: jourValable(mot(d?.date, 10)), ref: mot(d?.ref, 60), pour: pourQui(d?.pour),
 })).filter((d, i) => d.titre && !(d.montant < 0) && v[i].montant !== 0)
 
 // Ne garde que ce que Quai 9 sait afficher. Renvoie null si on n'y trouve pas de séjour.

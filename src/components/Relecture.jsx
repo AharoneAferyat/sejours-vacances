@@ -18,6 +18,7 @@ export default function Moment({ a, garde, jours, metAJour, avecPrix, onGarde, o
           <b>{a.debut && `${a.debut} `}{a.titre || 'Nouveau moment'}</b>
           {(a.resume || (avecPrix && a.prix > 0)) && <small>{[a.resume, avecPrix && a.prix > 0 && euros(a.prix)].filter(Boolean).join(', ')}</small>}
           {avecPrix && a.description && <small>{a.description}</small>}
+          {a.pour === 'moi' && <small className="q9-pour">Pour toi</small>}
           {metAJour && <small className="q9-remplace">Met à jour « {metAJour} »</small>}
         </Coche>
         <button type="button" className="q9-rond" aria-expanded={ouvert} aria-label={`Modifier ${a.titre || 'ce moment'}`} onClick={() => setOuvert(o => !o)}><Icon name={ouvert ? 'croix' : 'crayon'} /></button>
@@ -33,6 +34,7 @@ export default function Moment({ a, garde, jours, metAJour, avecPrix, onGarde, o
             {jours ? <Choix id={id + 'j'} etiquette="Jour" value={a.jour} onChange={e => onChange({ jour: +e.target.value })}>{jours.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Choix>
               : <ChampDate id={id + 'j'} etiquette="Jour" value={a.date} onChange={e => e.target.value && onChange({ date: e.target.value })} />}
           </div>
+          <div className="form-group"><label htmlFor={id + 'q'}>Pour qui ?</label><PourQui id={id + 'q'} nom={a.titre} value={a.pour} onChange={pour => onChange({ pour })} /></div>
           <div className="form-group"><label htmlFor={id + 'r'}>En quelques mots</label><input id={id + 'r'} value={a.resume} maxLength={120} onChange={e => onChange({ resume: e.target.value })} /></div>
           <div className="q9-actions">
             <button type="button" className="btn" onClick={onSepare}><Icon name="separer" size={18} />Séparer en {enLettres(combien(a.titre))}</button>
@@ -42,6 +44,31 @@ export default function Moment({ a, garde, jours, metAJour, avecPrix, onGarde, o
         </div>
       )}
     </li>
+  )
+}
+
+// Pour moi, ou pour le groupe : la même question partout
+export const PourQui = ({ id, nom, value, onChange }) => (
+  <Choix id={id} etiquette={`${nom || 'Ce moment'}, pour qui`} value={value === 'moi' ? 'moi' : 'groupe'} onChange={e => onChange(e.target.value)}>
+    <option value="moi">Pour moi</option>
+    <option value="groupe">Pour le groupe</option>
+  </Choix>
+)
+
+// Billets, réservations et infos lus dans les documents
+export function ARanger({ titre, note, liste, nom, detail, onChange, onRetire }) {
+  return liste.length > 0 && (
+    <fieldset className="q9-ranger">
+      <legend>{titre}</legend>
+      {note && <p className="q9-note">{note}</p>}
+      <ul>{liste.map((o, i) => (
+        <li key={i}>
+          <div><b>{nom(o)}</b>{detail(o) && <small>{detail(o)}</small>}{o.codes?.length > 0 && <small className="q9-remplace">{o.codes.length > 1 ? `${o.codes.length} QR codes trouvés` : 'QR code trouvé'}</small>}</div>
+          <PourQui nom={nom(o)} value={o.pour} onChange={pour => onChange(o, { pour })} />
+          <button type="button" className="q9-rond" aria-label={`Enlever ${nom(o)}`} onClick={() => onRetire(o)}><Icon name="croix" /></button>
+        </li>
+      ))}</ul>
+    </fieldset>
   )
 }
 

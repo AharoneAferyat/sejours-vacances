@@ -18,7 +18,7 @@ export function copieSejour(trip, { nom, debut, monVid }) {
       id: genId('trip'), name: nom.trim() || trip.name, subtitle: trip.subtitle || '', destination: trip.destination || '', accommodation: trip.accommodation || '', accommodationPhone: trip.accommodationPhone || '',
       startDate: debut, endDate: trip.destinations?.length ? decale(rangeEtapes(trip.destinations).endDate) : decale(trip.endDate), color: trip.color, lat: trip.lat ?? null, lon: trip.lon ?? null, headerPhoto: trip.headerPhoto || null,
       ...(trip.decor && { decor: trip.decor }), ...(trip.budget && { budget: trip.budget }),
-      days: jours(trip.days), infoBlocks: (trip.infoBlocks || []).map(b => ({ ...b, id: genId('info') })),
+      days: jours(trip.days), infoBlocks: (trip.infoBlocks || []).filter(b => !b.prive).map(b => ({ ...b, id: genId('info') })),
       ...(trip.destinations?.length && { destinations: trip.destinations.map(d => ({ ...d, id: genId('dest'), startDate: decale(d.startDate), endDate: decale(d.endDate), days: jours(d.days) })) }),
       taches: (trip.taches || []).map(t => ({ id: genId('tache'), texte: t.texte, vid: t.vid === 'chacun' ? 'chacun' : '', pour: decale(t.pour), fait: false })),
       partage: (trip.partage || []).map(o => ({ id: genId('grp'), text: o.text, vid: '' })),

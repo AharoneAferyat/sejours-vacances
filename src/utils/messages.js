@@ -41,7 +41,7 @@ export const MESSAGES = [
     return { emoji: '📍', titre: trip.name, intro: cap(range(trip)), objet: `Infos pratiques : ${trip.name}`, parties: [
       ...partRdv(trip),
       ...lieux.filter(l => l.accommodation).map(l => ({ emoji: '🏠', titre: lieux.length > 1 ? `Logement à ${l.name}` : 'Logement', texte: [l.accommodation, l.accommodationPhone].filter(Boolean).join('\n') })),
-      ...(trip.infoBlocks || []).filter(b => b.title).map(b => ({ emoji: b.icon, titre: b.title, texte: plain(b.content) })),
+      ...(trip.infoBlocks || []).filter(b => b.title && !b.prive).map(b => ({ emoji: b.icon, titre: b.title, texte: plain(b.content) })),
     ] }
   } },
   { id: 'jour', nom: 'Prochaine journée', contenu: trip => {

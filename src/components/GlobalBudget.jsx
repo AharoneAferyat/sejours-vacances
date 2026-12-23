@@ -1,14 +1,15 @@
 
+import { monCout } from '../utils/prive'
+
 function fmt(n) {
   return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0)
 }
 
-export default function GlobalBudget({ trips, onClose, onOpen, inline = false }) {
+export default function GlobalBudget({ trips, uid, onClose, onOpen, inline = false }) {
 
   const tripStats = trips.map(t => {
-    const expenses = (t.expenses || []).filter(e => !e.settled)
-    const total = expenses.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0)
-    const budget = t.budget || 0
+    const total = monCout(t, t.voyageurs?.find(v => v.uid && v.uid === uid)?.id).total
+    const budget = t.monBudget ?? t.budget ?? 0
     const pct = budget > 0 ? Math.round(total / budget * 100) : null
     return { trip: t, total, budget, pct }
   })
@@ -22,11 +23,11 @@ export default function GlobalBudget({ trips, onClose, onOpen, inline = false })
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.5rem', marginBottom: '1rem' }}>
           <div style={{ background: 'var(--gray-light)', borderRadius: 'var(--radius)', padding: '.75rem .9rem' }}>
-            <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.25rem' }}>Total dépensé</div>
+            <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.25rem' }}>Ce que tu dépenses</div>
             <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{fmt(grandTotal)}</div>
           </div>
           <div style={{ background: 'var(--gray-light)', borderRadius: 'var(--radius)', padding: '.75rem .9rem' }}>
-            <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.25rem' }}>Budget total prévu</div>
+            <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.25rem' }}>Ton budget prévu</div>
             <div style={{ fontSize: '1.25rem', fontWeight: 600 }}>{grandBudget > 0 ? fmt(grandBudget) : '—'}</div>
           </div>
         </div>

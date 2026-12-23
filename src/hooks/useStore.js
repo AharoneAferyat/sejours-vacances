@@ -1,11 +1,12 @@
 import { avertir, brancheRetour } from '../utils/dire'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { genId, getTodayStr } from '../utils'
 import { merge3, same } from '../utils/merge'
+import { aDeplacer, avecPrive, MOI, separe } from '../utils/prive'
 import {
   onAuthChange, accountInfo, signOutUser, refreshAccount, loadUser, saveUser, migrateOldTrips,
   subscribeToTrips, createTrip, saveTrip, deleteTripCloud, leaveTrip, removeMember, inviteEmail, tripContent,
-  subscribeToInvitations, envoieInvitation,
+  subscribeToInvitations, envoieInvitation, subscribeToPrive, savePrive,
 } from '../firebase'
 
 const ADMIN_UIDS = ['lecSvR1xE5Ni17pngVfODqJ0XBs1']
@@ -82,6 +83,7 @@ export function useStore() {
 
   const current = useRef(EMPTY)      // l'état affiché, toujours à jour
   const received = useRef(new Map()) // la dernière version reçue de chaque séjour
+  const enVol = useRef(new Map())    // séjours en cours d'envoi : { heure, envoye, revenu }
   const saving = useRef(null)
   const timer = useRef(null)
 
@@ -105,6 +107,20 @@ export function useStore() {
     return () => window.removeEventListener('focus', refreshAccount)
   }, [uid, user?.emailVerified])
 
+  const [prives, setPrives] = useState({}) // ma partie privée de chaque séjour, une fois lue
+  const privesRef = useRef({})
+  const [verrou, setVerrou] = useState(null) // false : les règles Firebase de la v7 ne sont pas publiées
+  const rangePrive = useCallback((id, p) => {
+    if (same(privesRef.current[id], p)) return
+    privesRef.current = { ...privesRef.current, [id]: p }; setPrives(privesRef.current)
+  }, [])
+  const ecritPrive = useCallback((id, p) => {
+    const avant = privesRef.current[id] || {}, change = Object.fromEntries(Object.entries(p).filter(([k, v]) => k !== 'updatedAt' && v !== undefined && !same(v, avant[k])))
+    if (!Object.keys(change).length) return
+    rangePrive(id, { ...avant, ...change })
+    savePrive(id, uid, change).catch(e => { console.warn('Partie privée :', e.code); avertir("Ce changement n'a pas pu être enregistré dans ta partie privée. Réessaie.") })
+  }, [uid, rangePrive])
+
   // ─── ENREGISTREMENT ───────────────────────────────────────────────────────
   const save = useCallback(async () => {
     if (!uid || saving.current) return
@@ -113,7 +129,16 @@ export function useStore() {
     setSyncing(true)
     saving.current = Promise.all(changed.map(t => {
       const base = received.current.get(t.id)
-      return base ? saveTrip(t.id, base, t, fixTrip) : createTrip(uid, t)
+      if (!base) return createTrip(uid, t)
+      const vol = { heure: Date.now(), envoye: tripContent(t), revenu: false }
+      enVol.current.set(t.id, vol)
+      return saveTrip(t.id, base, t, fixTrip, vol.heure).then(enregistre => {
+        if (!enregistre || vol.revenu) return
+        // Ce qui a bougé pendant l'envoi (une annulation, une case décochée) se compare à ce qu'on vient d'envoyer
+        received.current.set(t.id, { ...(received.current.get(t.id) || base), ...enregistre, id: t.id })
+        const s = current.current
+        apply({ ...s, trips: s.trips.map(x => (x.id === t.id ? { ...x, ...merge3(vol.envoye, tripContent(x), enregistre) } : x)) })
+      }).finally(() => enVol.current.delete(t.id))
     }))
     const garde = changed.map(t => ({ id: t.id, base: received.current.has(t.id) ? tripContent(received.current.get(t.id)) : null, local: tripContent(t) }))
     attente(uid, garde)
@@ -125,7 +150,7 @@ export function useStore() {
     setSaveError(!ok)
     clearTimeout(timer.current)
     timer.current = setTimeout(save, ok ? 700 : 8000) // reprend ce qui a changé entre-temps, ou réessaie
-  }, [uid])
+  }, [uid, apply])
 
   const update = useCallback(updater => {
     apply(typeof updater === 'function' ? updater(current.current) : { ...current.current, ...updater })
@@ -135,19 +160,48 @@ export function useStore() {
 
   // « Annuler » : remet ce que l'action a enlevé, sans toucher à ce que les autres ont changé depuis
   useEffect(() => brancheRetour(action => {
-    const avant = current.current.trips
+    const avant = current.current.trips, privesAvant = privesRef.current
     action()
-    const apres = current.current.trips
+    const apres = current.current.trips, privesApres = privesRef.current
+    const touchesPrives = Object.keys(privesApres).filter(id => privesAvant[id] && !same(privesAvant[id], privesApres[id]))
     const touches = avant.filter(t => { const n = apres.find(x => x.id === t.id); return n && n !== t && !same(tripContent(n), tripContent(t)) })
-    if (!touches.length) return null
-    return () => update(s => {
+    if (!touches.length && !touchesPrives.length) return null
+    return () => { touchesPrives.forEach(id => ecritPrive(id, merge3(privesApres[id], privesAvant[id], privesRef.current[id]))); update(s => {
       const trips = s.trips.map(t => {
         const a = touches.find(x => x.id === t.id)
         return a ? { ...t, ...merge3(tripContent(apres.find(x => x.id === t.id)), tripContent(a), tripContent(t)) } : t
       })
       return { ...s, trips, activeTripId: garde(trips, s.activeTripId) }
+    }) }
+  }), [update, ecritPrive])
+
+  // ─── PARTIE PRIVÉE ────────────────────────────────────────────────────────
+  // Une écoute par séjour. Refusée tant que le séjour vient d'être créé ou que les règles ne sont pas publiées : on réessaie.
+  const suivis = state.trips.map(t => t.id).sort().join()
+  useEffect(() => {
+    if (!uid || !suivis) return
+    const arrets = suivis.split(',').map(id => {
+      let stop = () => {}, minuteur, essais = 0
+      const ecoute = () => {
+        stop = subscribeToPrive(id, uid, p => {
+          setVerrou(true)
+          // Un champ ne disparaît jamais de cette fiche : s'il manque, c'est une réponse partie avant mon dernier envoi
+          rangePrive(id, { ...privesRef.current[id], ...p })
+        }, () => {
+          if (++essais > 2 && received.current.has(id)) setVerrou(v => v ?? false)
+          if (essais < 7) minuteur = setTimeout(ecoute, Math.min(30000, 1500 * essais))
+        })
+      }
+      ecoute()
+      return () => { clearTimeout(minuteur); stop() }
     })
-  }), [update])
+    return () => arrets.forEach(f => f())
+  }, [uid, suivis])
+
+  // Mes dépenses et billets rangés avec le séjour (avant la v7, ou juste après sa création) partent dans ma partie privée
+  useEffect(() => {
+    for (const t of state.trips) if (prives[t.id] && received.current.has(t.id) && aDeplacer(t, uid)) { const v = avecPrive(t, prives[t.id], uid); updateTrip(t.id, { resas: v.resas, infoBlocks: v.infoBlocks, voyageurData: v.voyageurData }) }
+  }, [state.trips, prives, uid])
 
   // Ne pas perdre la dernière modification en quittant la page
   useEffect(() => {
@@ -167,6 +221,7 @@ export function useStore() {
     let stop = () => {}, cancelled = false
     received.current = new Map()
     rouvert.current = null
+    privesRef.current = {}; setPrives({}); setVerrou(null)
     apply(EMPTY)
     setDataLoaded(false)
     setLoadError(false)
@@ -194,7 +249,10 @@ export function useStore() {
         const incoming = docs.map(d => {
           const fresh = fixTrip(d)
           const mineNow = s.trips.find(t => t.id === d.id)
-          const base = received.current.get(d.id)
+          // Notre propre envoi qui revient avant la fin de l'enregistrement : la base est ce qu'on a envoyé
+          const vol = enVol.current.get(d.id)
+          if (vol && d.updatedAt >= vol.heure) vol.revenu = true
+          const base = vol?.revenu ? vol.envoye : received.current.get(d.id)
           const merged = mineNow ? { ...fresh, ...merge3(tripContent(base), tripContent(mineNow), tripContent(fresh)) } : fresh
           return { ...merged, activeVoyageurId: mineNow?.activeVoyageurId || fresh.voyageurs.find(v => v.uid === uid)?.id || fresh.voyageurs[0]?.id }
         })
@@ -234,11 +292,15 @@ export function useStore() {
   // ─── TRIPS ─────────────────────────────────────────────────────────────────
   const addTrip = useCallback((trip, modele, invitedEmails = []) => {
     const vid = 'v_' + Date.now()
+    // Ce qui est « pour moi » dans le planning porte mon voyageur
+    const aMoi = days => (days || []).map(d => ({ ...d, activities: (d.activities || []).map(a => (a.pour === MOI ? { ...a, pour: vid } : a)) }))
+    const { monBudget, ...commun } = trip
     const fullTrip = {
-      ...trip, expenses: (trip.expenses || []).map(e => ({ ...e, payerId: e.payerId || vid })),
+      ...commun, days: aMoi(trip.days), ...(trip.destinations && { destinations: trip.destinations.map(d => ({ ...d, days: aMoi(d.days) })) }), expenses: (trip.expenses || []).map(e => ({ ...e, payerId: e.payerId || vid })),
       ownerUid: uid, memberUids: [uid], invitedEmails,
       voyageurs: [{ id: vid, name: user?.name?.split(' ')[0] || DEFAULT_VOYAGEUR_NAME, email: user?.email || null, uid }],
       activeVoyageurId: vid,
+      resas: (trip.resas || []).map(r => (r.vid === MOI ? { ...r, vid } : r)),
       voyageurData: { [vid]: modele ? { valise: modele.valise, sac: modele.sac, depenses: modele.depenses || [] } : makeVoyageurData() },
     }
     update(s => ({ ...s, trips: [...s.trips, fullTrip], activeTripId: fullTrip.id }))
@@ -246,11 +308,17 @@ export function useStore() {
 
   const updateTrip = useCallback((tripId, changes) => {
     if (changes.archived) rouvert.current = null // archiver un séjour le referme
+    // La modification est faite sur le séjour tel qu'on le voit, puis séparée
+    const t0 = current.current.trips.find(t => t.id === tripId)
+    if (!t0) return
+    const p = privesRef.current[tripId], voulu = typeof changes === 'function' ? changes(avecPrive(t0, p, uid)) : changes
+    const { commun, prive } = separe(voulu, t0, p, uid)
+    if (prive) ecritPrive(tripId, { ...p, ...prive })
     update(s => {
-      const trips = s.trips.map(t => t.id === tripId ? { ...t, ...(typeof changes === 'function' ? changes(t) : changes) } : t)
+      const trips = s.trips.map(t => t.id === tripId ? { ...t, ...commun } : t)
       return { ...s, trips, activeTripId: garde(trips, s.activeTripId) }
     })
-  }, [update])
+  }, [update, uid, ecritPrive])
 
   // L'organisateur supprime le séjour ; un invité le quitte seulement
   const deleteTrip = useCallback(async tripId => {
@@ -494,7 +562,8 @@ export function useStore() {
   }, [update])
 
   // ─── COMPUTED ──────────────────────────────────────────────────────────────
-  const activeTrip = state.trips.find(t => t.id === state.activeTripId) || null
+  const trips = useMemo(() => state.trips.map(t => avecPrive(t, prives[t.id], uid)), [state.trips, prives, uid])
+  const activeTrip = trips.find(t => t.id === state.activeTripId) || null
   const tripVoyageurs = activeTrip?.voyageurs || []
 
   const activeVoyageurId = tripVoyageurs.some(v => v.id === activeTrip?.activeVoyageurId) ? activeTrip.activeVoyageurId : tripVoyageurs[0]?.id
@@ -504,7 +573,7 @@ export function useStore() {
   const currentSac = voyageurData[activeVoyageurId]?.sac || []
 
   return {
-    ...state,
+    ...state, trips, verrou,
     uid, user, userEmail: user?.email || '', userDisplayName: user?.name || '',
     authLoading, dataLoaded, loadError, syncing, saveError, invitations,
     isAdmin, signOut,

@@ -5,6 +5,7 @@ import { getTodayStr, dateToStr, genId, formatDate, displayToISO } from './utils
 import { validateShareCode, adminLoadUserData, adminUpdateTrip, adminAddActivity, adminUpdateActivity, adminDeleteActivity, adminValidateDay, invitedDaysOf } from './firebase'
 import TripHeader from './components/TripHeader'
 import { liensDans } from './utils/importSejour'
+import { meConcerne, monCout, seulementMoi } from './utils/prive'
 import PourLeGroupe from './components/PourLeGroupe'
 import ImportSejour from './components/ImportSejour'
 import { gareDe, useTrain } from './components/Voie'
@@ -61,6 +62,7 @@ export default function App() {
     return recu ? liensDans(recu)[0] || null : null
   })
   const [ajoutOuvert, setAjoutOuvert] = useState(false)
+  const [tousPlanning, setTousPlanning] = useState(false) // planning : mon programme, ou celui de tout le monde
   const enLigne = useEnLigne()
   const [showTripForm, setShowTripForm] = useState(false)
   const [editingTrip, setEditingTrip] = useState(null)
@@ -324,9 +326,9 @@ export default function App() {
   const monId = (!isAdminManaging && tripVoyageurs.find(v => v.uid === store.uid)?.id) || vid
   const maValise = trip?.voyageurData?.[monId]?.valise || []
   const autre = monId !== vid ? tripVoyageurs.find(v => v.id === vid)?.name : ''
-  const total = list => (list || []).reduce((t, e) => t + (e.settled ? 0 : parseFloat(e.amount) || 0), 0)
-  const depense = total(trip?.expenses) + total(trip?.voyageurData?.[monId]?.depenses)
-  const premierVide = destDays.find(d => d.date >= today && !d.activities.some(a => !a.skipped))
+  const depense = trip ? monCout(trip, monId).total : 0
+  const premierVide = destDays.find(d => d.date >= today && !d.activities.some(a => !a.skipped && meConcerne(a, monId)))
+  const desPersos = destDays.some(d => d.activities.some(a => a.pour))
   const selectTrip = id => { if (isAdminManaging) adminSelectTrip(id); else { store.setActiveTrip(id); window.scrollTo(0, 0); if (gareDe(tab) < 0) setTab('dashboard') } }
 
   const handleAIResult = async (activity, targetDayId) => {
@@ -361,7 +363,7 @@ export default function App() {
   }
 
   const normalizedTrip = trip ? {
-    ...trip,
+    ...trip, budget: trip.monBudget ?? trip.budget,
     days: getAllDays(trip),
     destination: destName,
     color: destColor,
@@ -379,7 +381,7 @@ export default function App() {
         monId={monId} onCopie={(sejour, bagages, emails) => { store.addTrip(sejour, bagages, emails); setTab('dashboard'); window.scrollTo(0, 0) }}
         arrivee={trip && (moiLa ? datesOf(moiLa, trip) : tripDates(trip))[0]} onChange={fn => isAdminManaging ? adminUpdateTripLocal(fn(trip)) : store.updateTrip(trip.id, fn)}
         mesDates={moiLa && isPartial(moiLa, trip) ? datesOf(moiLa, trip) : null}
-        tab={tab} setTab={setTab} train={train} trip={normalizedTrip} trips={trips} days={destDays} depense={depense}
+        tab={tab} setTab={setTab} train={train} trip={normalizedTrip} trips={trips} days={tousPlanning ? destDays : seulementMoi(destDays, monId)} depense={depense}
         valise={tab !== 'bagages' ? maValise : isAdminManaging ? adminValise : store.currentValise} valiseDe={autre}
         uid={isAdminManaging ? adminMode.uid : store.uid} userName={me.name} initiale={me.name.charAt(0).toUpperCase()}
         invitations={store.invitations.length} isAdmin={store.isAdmin} syncing={store.syncing}
@@ -398,6 +400,7 @@ export default function App() {
             {trip && !['admin', 'compte', 'globalbudget', 'faq'].includes(tab) && <DangerAlert weather={tomorrowWeather} destination={destName || trip.name} />}
             {!enLigne ? <p className="q9-horsligne" role="status"><b>Sans réseau.</b> Tu vois la dernière version gardée sur cet appareil. {store.saveError ? 'Tes changements partiront au retour du réseau.' : 'Tu peux continuer, tout partira au retour du réseau.'}</p>
               : store.saveError && <p className="q9-alerte" role="alert">Tes derniers changements ne sont pas encore enregistrés. On réessaie automatiquement.</p>}
+            {store.isAdmin && store.verrou === false && tab === 'dashboard' && !isAdminManaging && <p className="q9-alerte" role="status"><b>À faire :</b> publie les nouvelles règles Firebase. Tant que ce n'est pas fait, les billets « pour moi » restent lisibles par le groupe.</p>}
             {tab === 'dashboard' && !isAdminManaging && <>
               <Invitations user={me} invitations={store.invitations} onAccepted={openTrip} />
               <ConfirmEmail user={me} />
@@ -428,19 +431,20 @@ export default function App() {
             /></div></section>
           )}
           {tab === 'compte' && <section className="q9-page"><div className="q9-in"><Account user={me} invitations={store.invitations} trips={store.trips} onAccepted={openTrip} onSignOut={store.signOut} /></div></section>}
-          {tab === 'globalbudget' && <section className="q9-page"><div className="q9-in q9-etroit"><GlobalBudget trips={trips} inline onOpen={id => { selectTrip(id); setTab('budget') }} /></div></section>}
+          {tab === 'globalbudget' && <section className="q9-page"><div className="q9-in q9-etroit"><GlobalBudget trips={trips} uid={isAdminManaging ? adminMode.uid : store.uid} inline onOpen={id => { selectTrip(id); setTab('budget') }} /></div></section>}
           {tab === 'faq' && <FAQ />}
 
           {/* TABLEAU DE BORD / ACCUEIL */}
           {tab === 'dashboard' && !trip && <EmptyState archives={trips.filter(t => t.archived)} onOuvrir={selectTrip} onImport={() => setImportLien('')} onCreateTrip={m => { setModele(m); setShowTripForm(true) }} />}
           {tab === 'dashboard' && trip && (
             <Dashboard
-              key={trip.id} trip={normalizedTrip} uid={store.uid} monId={monId} sac={trip.voyageurData?.[monId]?.sac || []}
+              key={trip.id} trip={{ ...normalizedTrip, days: seulementMoi(normalizedTrip.days, monId) }} uid={store.uid} monId={monId} sac={trip.voyageurData?.[monId]?.sac || []}
               onChange={fn => isAdminManaging ? adminUpdateTripLocal(fn(trip)) : store.updateTrip(trip.id, fn)}
               valise={maValise} depense={depense} lieu={destName || trip.name}
               onToggleValise={id => isAdminManaging ? adminToggleItem('valise', id) : store.toggleValiseItem(trip.id, monId, id)}
               onUpdateDay={(dayId, changes) => {
-                const set = days => days.map(d => d.id === dayId ? { ...d, ...changes } : d)
+                // L'écran d'accueil ne montre que mon programme : les activités des autres restent dans la journée
+                const set = days => days.map(d => d.id === dayId ? { ...d, ...changes, ...(changes.activities && { activities: d.activities.map(a => changes.activities.find(x => x.id === a.id) || a) }) } : d)
                 const update = isMultiDest ? { destinations: trip.destinations.map(d => ({ ...d, days: set(d.days || []) })) } : { days: set(trip.days) }
                 if (isAdminManaging) adminUpdateTripLocal(update); else store.updateTrip(trip.id, update)
               }}
@@ -464,9 +468,10 @@ export default function App() {
           <>
             {destDays.length === 0 && trip.options?.length > 0 && <section className="q9-bleu"><div className="q9-in"><h2>Il reste à choisir</h2><p>{trip.options.length} séjour{trip.options.length > 1 ? 's' : ''} en lice. Vote, puis l'organisateur tranche.</p><button className="q9-btn q9-jaune" onClick={() => setTab('dashboard')}>Aller voter</button></div></section>}
             {destDays.length === 0 && !trip.options?.length && <section className="q9-bleu"><div className="q9-in"><h2>Aucun jour pour le moment</h2><p>Choisis les dates du séjour pour créer les journées.</p><button className="q9-btn q9-jaune" onClick={() => setEditingTrip(trip)}>Choisir les dates</button></div></section>}
+            {desPersos && tripVoyageurs.length > 1 && <div className="q9-vue"><div className="q9-in"><div className="q9-onglets" role="group" aria-label="Quel programme"><button aria-pressed={!tousPlanning} onClick={() => setTousPlanning(false)}>Mon programme</button><button aria-pressed={tousPlanning} onClick={() => setTousPlanning(true)}>Tout le monde</button></div></div></div>}
             {destDays.map((day, i) => (
               <DayCard
-                key={day.id} day={day} rdv={rdvDu(trip, day.date)} couleur={day === premierVide ? 'q9-rouge' : ['', 'q9-bleu', 'q9-soleil'][i % 3]} absent={(trip.voyageurs || []).filter(v => !isThere(v, day.date, trip)).map(v => v.name)} isToday={day.date === today}
+                key={day.id} day={day} voyageurs={trip.voyageurs || []} moi={monId} tous={tousPlanning} rdv={rdvDu(trip, day.date)} couleur={day === premierVide ? 'q9-rouge' : ['', 'q9-bleu', 'q9-soleil'][i % 3]} absent={(trip.voyageurs || []).filter(v => !isThere(v, day.date, trip)).map(v => v.name)} isToday={day.date === today}
                 onValidateDay={() => doValidateDay(trip.id, day.id)}
                 onDeleteDay={() => annulable('Jour supprimé', () => { if (isMultiDest) { saveDestDays(destDays.filter(d => d.id !== day.id)) } else store.deleteDay(trip.id, day.id) })}
                 onAddActivity={(dayId, act) => doAddActivity(trip.id, dayId, act)}

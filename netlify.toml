@@ -27,3 +27,9 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# Lecture des billets PDF : les navigateurs refusent ce fichier s'il n'est pas annoncé comme du JavaScript
+[[headers]]
+  for = "/assets/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"

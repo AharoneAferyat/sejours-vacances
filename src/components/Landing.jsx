@@ -58,7 +58,7 @@ const QUESTIONS = [
   ['Mon séjour est déjà réservé, ça sert encore ?', "Oui. Donne à l'IA la page du séjour ou tes billets : elle prépare le planning et note les prix écrits, tu relis et tu corriges. Restent les valises et les amis à inviter."],
   ["Un ami ne vient que deux jours, c'est possible ?", 'Oui. Choisis ses jours en l\'invitant : il ne paie que sa part de ces jours-là.'],
   ["Peut-on se fier à l'IA ?", "Ce sont des idées, pas des certitudes. Vérifie les horaires et l'état des sentiers sur les sites officiels avant de partir."],
-  ['Qui voit mon séjour ?', 'Les personnes que tu invites. La personne qui gère le site peut aussi y accéder, pour dépanner.'],
+  ['Qui voit mon séjour ?', 'Les personnes que tu invites. Tes billets et tes dépenses « Pour moi » leur restent cachés. La personne qui gère le site peut aussi y accéder, pour dépanner.'],
 ]
 const SAC = ['Gourde', 'Veste de pluie', 'Crème solaire', 'Lampe frontale']
 
@@ -172,7 +172,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
           <div>
             <h2>L'IA prépare le programme avec toi</h2>
             <p>Dis-lui ce que vous aimez, ou laisse-la remplir toute la semaine. Elle propose des activités adaptées à ta destination, avec la durée, la distance et le matériel à prévoir.</p>
-            <p>Tu as déjà réservé ? Donne-lui la page du séjour, un billet de train ou une capture d'écran : elle range tout au bon jour, et tu relis avant d'enregistrer.</p>
+            <p>Tu as déjà réservé ? Donne-lui la page du séjour, un billet de train ou une capture d'écran : elle range tout au bon jour, et tu relis avant d'enregistrer. Le QR code du billet reste prêt à montrer, même sans réseau.</p>
             <button className="q9-btn q9-jaune" onClick={inscription}>Essayer pour mon séjour</button>
           </div>
           <div className="q9-chat">
@@ -235,6 +235,7 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
           <div>
             <h2>Qui doit combien, sans calculette</h2>
             <p>Chacun note ce qu'il paie. Quai 9 partage les dépenses et indique les remboursements à faire à la fin. Si Jo ne vient que deux jours, son partage en tient compte.</p>
+            <p>Vous n'avez pas payé le même prix ? Chacun voit son propre total. Tes billets et tes dépenses à toi restent cachés du groupe.</p>
           </div>
         </div>
       </section>

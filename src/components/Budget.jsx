@@ -2,6 +2,7 @@ import { Choix, Coche } from './Champs'
 import { annulable, avertir, demander } from '../utils/dire'
 import { useState } from 'react'
 import { isThere, isPartial } from '../utils/presence'
+import { monCout } from '../utils/prive'
 import { sharesOf, calcBalances } from '../utils/budget'
 import { cap, euros, jourCourt } from '../utils/texte'
 
@@ -20,6 +21,7 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
     payerId: initial?.payerId || currentVoyageurId || voyageurs[0]?.id || '',
     participants: initial?.participants?.length ? initial.participants : present(initial ? initial.date : days[0]?.date),
     byNights: initial?.byNights || false,
+    parts: initial?.parts ? Object.fromEntries(Object.entries(initial.parts).map(([k, v]) => [k, String(v)])) : null,
     dayId: initial?.dayId || days[0]?.id || '', date: initial?.date || days[0]?.date || '',
     activityId: initial?.activityId || ''
   })
@@ -31,12 +33,27 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
     const p = form.participants.includes(vid) ? form.participants.filter(x=>x!==vid) : [...form.participants, vid]
     if (p.length > 0) set('participants', p)
   }
+  // Montants différents : le total suit ce qu'on écrit pour chacun
+  const nb = v => Math.round((parseFloat(String(v ?? '').replace(',', '.')) || 0) * 100) / 100
+  const sommeParts = p => Math.round(Object.values(p || {}).reduce((t, v) => t + nb(v), 0) * 100) / 100
+  const partage = form.parts ? 'montants' : form.byNights ? 'nuits' : 'egal'
+  const changePartage = m => setForm(f => {
+    const ids = f.participants.length ? f.participants : voyageurs.map(v => v.id)
+    const depart = sharesOf({ ...f, parts: null, participants: ids }, voyageurs, trip)
+    return { ...f, byNights: m === 'nuits', participants: m === 'nuits' ? voyageurs.map(v => v.id) : ids, parts: m === 'montants' ? Object.fromEntries(depart.map(p => [p.id, p.amount ? String(Math.round(p.amount * 100) / 100) : ''])) : null }
+  })
   const submit = () => {
+    if (form.type === 'common' && form.parts) {
+      const parts = Object.fromEntries(Object.entries(form.parts).map(([k, v]) => [k, nb(v)]).filter(([, v]) => v > 0))
+      if (!form.label.trim() || !Object.keys(parts).length) return avertir('Il manque la description ou les montants')
+      onAdd({ ...(initial || { id: 'exp_' + Date.now(), createdAt: Date.now() }), ...form, parts, participants: Object.keys(parts), byNights: false, amount: sommeParts(parts) })
+      return onClose()
+    }
     if (!form.label.trim() || !form.amount) return avertir('Il manque la description ou le montant')
     if (isEditing) {
-      onAdd({ ...initial, ...form, amount:parseFloat(form.amount), activityId: form.activityId || '' })
+      onAdd({ ...initial, ...form, parts: null, amount:parseFloat(form.amount), activityId: form.activityId || '' })
     } else {
-      onAdd({ ...form, id:'exp_'+Date.now(), amount:parseFloat(form.amount), createdAt:Date.now(), activityId: form.activityId || '' })
+      onAdd({ ...form, parts: null, id:'exp_'+Date.now(), amount:parseFloat(form.amount), createdAt:Date.now(), activityId: form.activityId || '' })
     }
     onClose()
   }
@@ -46,7 +63,7 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
         <h2 style={{ marginBottom:SP.lg }}>{isEditing ? 'Modifier la dépense' : 'Nouvelle dépense'}</h2>
         <div className="form-group"><label>Description *</label><input value={form.label} onChange={e=>set('label',e.target.value)} placeholder="ex: Déjeuner au refuge…" autoFocus /></div>
         <div className="form-row">
-          <div className="form-group"><label>Montant (€) *</label><input type="number" step="0.01" value={form.amount} onChange={e=>set('amount',e.target.value)} placeholder="0" /></div>
+          <div className="form-group"><label>Montant (€) *</label><input type="number" step="0.01" value={form.type === 'common' && form.parts ? sommeParts(form.parts) : form.amount} readOnly={form.type === 'common' && !!form.parts} onChange={e=>set('amount',e.target.value)} placeholder="0" /></div>
           <div className="form-group"><label>Catégorie</label>
             <Choix etiquette="Catégorie" value={form.category} onChange={e=>set('category',e.target.value)}>{Object.entries(CAT_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Choix>
           </div>
@@ -67,7 +84,7 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
         )}
         <div className="form-group"><label>Type de dépense</label>
           <div style={{ display:'flex', gap:SP.sm }}>
-            {[['common','Pour le groupe','Partagée entre voyageurs'],['perso','Pour moi','Visible uniquement par toi']].map(([val,lbl,desc])=>(
+            {[['common','Pour le groupe','Partagée entre voyageurs'],['perso','Pour moi','Toi seul peux la voir']].map(([val,lbl,desc])=>(
               <button type="button" key={val} className="q9-carte-choix" aria-pressed={form.type===val} onClick={()=>set('type',val)}><b>{lbl}</b><small>{desc}</small>
               </button>
             ))}
@@ -78,16 +95,20 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
             <Choix etiquette="Payé par" value={form.payerId} onChange={e=>set('payerId',e.target.value)}>{voyageurs.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</Choix>
           </div>
           <div className="form-group"><label>Pour qui</label>
-            <div className="q9-onglets petit">
+            {!form.parts && <div className="q9-onglets petit">
               <button type="button" aria-pressed={form.participants.length===voyageurs.length} onClick={()=>set('participants', form.participants.length===voyageurs.length?[]:voyageurs.map(v=>v.id))}>Tous</button>
               {voyageurs.map(v=>(
                 <button type="button" key={v.id} aria-pressed={form.participants.includes(v.id)} onClick={()=>toggleP(v.id)}>{v.name}</button>
               ))}
-            </div>
-            {voyageurs.some(v => isPartial(v, trip)) && (
-              <Coche on={form.byNights} onChange={v => { set('byNights', v); if (v) set('participants', voyageurs.map(v => v.id)) }}>Partager selon les nuits de chacun (logement)</Coche>
-            )}
-            {form.amount && <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginTop:SP.xs }}>{form.byNights
+            </div>}
+            {voyageurs.length > 1 && <div className="form-group"><label htmlFor="dep-partage">Comment partager ?</label>
+              <Choix id="dep-partage" etiquette="Comment partager" value={partage} onChange={e => changePartage(e.target.value)}>
+                <option value="egal">À parts égales</option>
+                {(voyageurs.some(v => isPartial(v, trip)) || form.byNights) && <option value="nuits">Selon les nuits de chacun</option>}
+                <option value="montants">Un montant par personne</option>
+              </Choix></div>}
+            {form.parts && <ul className="q9-parts">{voyageurs.map(v => <li key={v.id}><label htmlFor={'part-' + v.id}>{v.name}</label><input id={'part-' + v.id} inputMode="decimal" maxLength={9} placeholder="0" value={form.parts[v.id] || ''} onChange={e => { const x = e.target.value.replace(/[^\d,.]/g, ''); setForm(f => ({ ...f, parts: { ...f.parts, [v.id]: x } })) }} /><span>€</span></li>)}</ul>}
+            {form.amount && !form.parts && <div style={{ fontSize: '.8rem', color:'var(--text-muted)', marginTop:SP.xs }}>{form.byNights
               ? sharesOf(form, voyageurs, trip).map(p => `${voyageurs.find(v => v.id === p.id)?.name} ${euros(p.amount)}`).join(', ')
               : `= ${euros(parseFloat(form.amount)/form.participants.length)} / personne`}</div>}
           </div>
@@ -126,7 +147,7 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
   const perso = vd[activeVoyageurId]?.depenses || []
   const savePerso = depenses => onUpdate({ voyageurData: { ...vd, [activeVoyageurId]: { ...vd[activeVoyageurId], depenses } } })
 
-  const total = somme(communes) + somme(perso)
+  const cout = monCout(trip, activeVoyageurId), total = cout.total
   const { balances, debts } = calcBalances(toutes, voyageurs, trip)
   const nom = id => voyageurs.find(v => v.id === id)?.name || '?'
 
@@ -150,8 +171,10 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
   const liste = [...(filtre === 'perso' ? [] : communes), ...(filtre === 'communes' ? [] : perso)]
     .filter(e => (e.label || '').toLowerCase().includes(cherche.toLowerCase()))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-  const parCat = Object.entries(CAT_LABELS).map(([id, label]) => [label, somme([...communes, ...perso].filter(e => (e.category || 'autre') === id))]).filter(r => r[1]).sort((a, b) => b[1] - a[1])
-  const parJour = days.map(d => [cap(jourCourt(d.date)), somme([...communes, ...perso].filter(e => e.dayId === d.id))])
+  // « Où part ton argent » : mes dépenses, et ma part de celles du groupe
+  const miennes = [...perso, ...communes.map(e => ({ ...e, amount: sharesOf(e, voyageurs, trip).find(p => p.id === activeVoyageurId)?.amount || 0 }))]
+  const parCat = Object.entries(CAT_LABELS).map(([id, label]) => [label, somme(miennes.filter(e => (e.category || 'autre') === id))]).filter(r => r[1]).sort((a, b) => b[1] - a[1])
+  const parJour = days.map(d => [cap(jourCourt(d.date)), somme(miennes.filter(e => e.dayId === d.id))])
   const parPersonne = voyageurs.map(v => [v.name, somme(communes.filter(e => e.payerId === v.id))])
 
   return (
@@ -161,13 +184,13 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
           <div>
             <p className="q9-chiffre">{euros(total)}</p>
             {budget > 0 && <div className="q9-jauge"><i style={{ width: `${Math.min(100, total / budget * 100)}%` }} /></div>}
-            <label className="q9-montant">dépensés sur
-              <input key={budget} type="number" inputMode="decimal" min="0" aria-label="Budget du séjour en euros" defaultValue={budget || ''} placeholder="ton budget" onBlur={e => { const n = parseFloat(e.target.value) || 0; if (n !== budget) onUpdate({ budget: n }) }} /> €
+            <label className="q9-montant">pour toi, sur
+              <input key={budget} type="number" inputMode="decimal" min="0" aria-label="Ton budget en euros" defaultValue={budget || ''} placeholder="ton budget" onBlur={e => { const n = parseFloat(e.target.value) || 0; if (n !== budget) onUpdate({ monBudget: n }) }} /> €
             </label>
           </div>
           <div>
-            <h2>{!budget ? 'Quel est votre budget ?' : total > budget ? 'Le budget est dépassé' : 'Le budget tient'}</h2>
-            <p>{somme(perso) > 0 ? `${euros(somme(communes))} pour le groupe et ${euros(somme(perso))} pour toi seul. Tes dépenses perso ne comptent pas dans les remboursements.` : 'Note chaque dépense, pour le groupe ou pour toi seul.'}</p>
+            <h2>{!budget ? 'Quel est ton budget ?' : total > budget ? 'Ton budget est dépassé' : 'Ton budget tient'}</h2>
+            <p>{total > 0 ? `${euros(cout.perso)} payés pour toi seul, et ${euros(cout.part)} pour ta part des dépenses du groupe (${euros(cout.groupe)} en tout). Chacun voit son propre total.` : 'Note chaque dépense, pour toi seul ou pour le groupe. Chacun voit son propre total.'}</p>
             <button className="q9-btn q9-jaune" onClick={() => setShowAdd(true)}>Ajouter une dépense</button>
           </div>
         </div>
@@ -209,7 +232,7 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
               {liste.map(e => (
                 <li key={e.id}>
                   <b>{e.label}</b><b>{centimes(e.amount)}</b>
-                  <span>{e.type === 'common' ? `Payé par ${nom(e.payerId)}` : 'Pour toi seul'}, {CAT_LABELS[e.category] || 'Autre'}{e.date ? `, ${jourCourt(e.date)}` : ''}</span>
+                  <span>{e.type === 'common' ? `Payé par ${nom(e.payerId)}, ta part ${centimes(Math.round((sharesOf(e, voyageurs, trip).find(p => p.id === activeVoyageurId)?.amount || 0) * 100) / 100)}` : 'Pour toi seul'}, {CAT_LABELS[e.category] || 'Autre'}{e.date ? `, ${jourCourt(e.date)}` : ''}</span>
                   <span className="q9-outils"><button className="q9-lien" onClick={() => setEditing(e)} aria-label={`Modifier ${e.label}`}>Modifier</button><button className="q9-lien" onClick={() => supprimer(e)} aria-label={`Supprimer ${e.label}`}>Supprimer</button></span>
                 </li>
               ))}
@@ -221,7 +244,7 @@ export default function Budget({ trip, voyageurs, activeVoyageurId, onUpdate }) 
       {total > 0 && (
         <section className="q9-nuit">
           <div className="q9-in">
-            <h2>Où part l'argent</h2>
+            <h2>Où part ton argent</h2>
             <div className="q9-trois">
               <div><h3>Par catégorie</h3><Barres rows={parCat} /></div>
               <div><h3>Par jour</h3><Barres rows={parJour} /></div>

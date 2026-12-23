@@ -181,3 +181,13 @@ input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
 .q9-vide-accueil .q9-modeles { margin: 24px 0 32px; } @media (min-width: 1000px) { .q9-vide-accueil .q9-modeles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .q9-appli .q9-hero.court { padding-bottom: clamp(205px, 24vw, 520px); }
 .q9-appli .q9-vide-accueil { max-width: none; padding: clamp(40px, 5vw, 72px) max(5vw, 20px); } .q9-vide-accueil h2 { margin-top: 0; }
+
+/* « C'est pour qui ? », billets à montrer */
+.q9-ranger li { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 6px 10px; align-items: center; padding: 10px 0 12px; border-bottom: 1px solid var(--border); } .q9-ranger li > div:first-child { overflow-wrap: anywhere; } .q9-ranger small { display: block; white-space: pre-line; } .q9-ranger li > :nth-child(2) { grid-row: 2; }
+@media (min-width: 560px) { .q9-ranger li { grid-template-columns: minmax(0, 1fr) 190px 40px; } .q9-ranger li > :nth-child(2) { grid-row: auto; } }
+.q9 small.q9-pour, .q9-import small.q9-pour { display: inline-block; margin: 4px 6px 0 0; padding: 2px 10px; border-radius: 10px; background: var(--encre); color: #fff; font-weight: 700; }
+.q9-vue { padding: 28px max(5vw, 20px) 0; } .q9-vue .q9-in { max-width: 1180px; margin: 0 auto; }
+.q9-parts { display: grid; gap: 10px; list-style: none; margin: 12px 0; } .q9-parts li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 14px; gap: 10px; align-items: center; } .q9-parts label { margin: 0; } .q9-parts input { text-align: right; }
+.q9-code-pret { display: flex; gap: 14px; align-items: center; font-weight: 700; }
+.q9-montre { position: fixed; inset: 0; z-index: 400; overflow: auto; background: #fff; color: var(--encre); } .q9-montre > div { display: grid; gap: 14px; justify-items: center; max-width: 460px; min-height: 100%; margin: 0 auto; padding: 24px 20px; text-align: center; align-content: center; }
+.q9-montre h2 { font-size: clamp(30px, 8vw, 42px); } .q9-montre .q9-code { width: min(86vw, 380px, 58vh); height: auto; } .q9-montre dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; margin: 0; } .q9-montre dt { font-size: 14px; } .q9-montre dd { margin: 0; font-weight: 700; } .q9-montre .q9-btn { min-width: 200px; }

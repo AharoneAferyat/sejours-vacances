@@ -44,8 +44,8 @@ function titres(tab, { aFaire = 0, trip, days, valise, depense, nom, valiseDe, m
   if (tab === 'dashboard' && trip.options?.length) return [trip.name, 'Compare, vote, et on décide ensemble.']
   if (tab === 'ai') return [`Que faire à ${lieu} ?`, 'L\'IA connaît ta destination et ce qui est déjà prévu. Tu as 30 demandes par jour.']
   if (tab === 'budget') {
-    if (!trip.budget) return [`${euros(depense)} dépensés`, 'Fixe un budget pour savoir ce qu\'il vous reste.']
-    return [depense > trip.budget ? `${euros(depense - trip.budget)} de trop` : `Il vous reste ${euros(trip.budget - depense)}`, `${euros(depense)} dépensés sur ${euros(trip.budget)}`]
+    if (!trip.budget) return [`Ton séjour te coûte ${euros(depense)}`, 'Fixe ton budget pour savoir ce qu\'il te reste.']
+    return [depense > trip.budget ? `${euros(depense - trip.budget)} de trop` : `Il te reste ${euros(trip.budget - depense)}`, `Ton séjour te coûte ${euros(depense)}, sur ${euros(trip.budget)} prévus`]
   }
   if (tab === 'bagages') {
     const la = valiseDe ? `La valise de ${valiseDe}` : 'Ta valise'

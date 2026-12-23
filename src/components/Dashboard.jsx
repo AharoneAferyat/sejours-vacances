@@ -291,11 +291,11 @@ export default function Dashboard({ trip, uid, monId, sac, onChange, valise, dep
           <div>
             <p className="q9-chiffre">{euros(depense)}</p>
             {budget > 0 && <div className="q9-jauge"><i style={{ width: `${Math.min(100, depense / budget * 100)}%` }} /></div>}
-            <p>{budget > 0 ? `dépensés sur ${euros(budget)}` : 'dépensés pour le moment'}</p>
+            <p>{budget > 0 ? `pour toi, sur ${euros(budget)}` : 'pour toi, pour le moment'}</p>
           </div>
           <div>
-            <h2>{!budget ? 'Combien ça coûte' : depense > budget ? 'Le budget est dépassé' : 'Le budget tient'}</h2>
-            <p>{!budget ? 'Note ce que chacun paie : Quai 9 calcule qui doit combien.' : depense > budget ? `Vous avez dépensé ${euros(depense - budget)} de plus que prévu.` : fini ? `Il vous est resté ${euros(budget - depense)}.` : `Il vous reste ${euros(budget - depense)} pour les repas et les sorties.`}</p>
+            <h2>{!budget ? 'Ce que ça te coûte' : depense > budget ? 'Le budget est dépassé' : 'Le budget tient'}</h2>
+            <p>{!budget ? 'Note ce que chacun paie : Quai 9 calcule qui doit combien.' : depense > budget ? `Tu as dépensé ${euros(depense - budget)} de plus que prévu.` : fini ? `Il t'est resté ${euros(budget - depense)}.` : `Il te reste ${euros(budget - depense)} pour les repas et les sorties.`}</p>
             <button className="q9-btn" onClick={() => setTab('budget')}>Voir les comptes</button>
           </div>
         </div>

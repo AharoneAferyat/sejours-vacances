@@ -67,10 +67,10 @@ const EMPTY = {
   startTime: '', endTime: '', distanceKm: '', dplus: '', durationMin: '', durationH: '', durationM: '', price: '',
   features: [], desc: '', gear: '', tip: '',
   links: '', // "url|label,url|label"
-  notes: [], done: false,
+  notes: [], done: false, pour: '',
 }
 
-export default function ActivityForm({ initial, onSave, onClose, title = 'Nouvelle activité' }) {
+export default function ActivityForm({ initial, voyageurs = [], moi, onSave, onClose, title = 'Nouvelle activité' }) {
   const [form, setForm] = useState(() => {
     if (!initial) return EMPTY
     // gear peut être un tableau ou une string selon la source (IA vs manuel)
@@ -160,6 +160,11 @@ export default function ActivityForm({ initial, onSave, onClose, title = 'Nouvel
           </div>
         </div>
 
+
+        {(voyageurs.length > 1 || form.pour) && <div className="form-group">
+          <label htmlFor="act-qui">Pour qui ?</label>
+          <Choix id="act-qui" etiquette="Pour qui" value={form.pour || ''} onChange={e => set('pour', e.target.value)}><option value="">Pour le groupe</option>{voyageurs.map(v => <option key={v.id} value={v.id}>{v.id === moi ? 'Pour moi' : `Pour ${v.name}`}</option>)}</Choix>
+        </div>}
 
         <details className="q9-replie" open={!!(initial && (form.desc || form.distanceKm || form.gear))}>
           <summary>Plus de détails</summary>

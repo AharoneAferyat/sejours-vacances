@@ -3,6 +3,7 @@ import { formatDate, genId, getDaysBetween } from '.'
 import { ecart, jourSemaine } from './texte'
 import { getTodayStr } from './index'
 import { panneIA } from './erreursIA'
+import { MOI } from './prive'
 
 // Sépare les adresses collées, même quand deux liens se touchent
 export const liensDans = texte => {
@@ -33,9 +34,11 @@ const MAX_OCTETS = 4_200_000
 
 // Un PDF part tel quel ; une photo est réduite pour partir vite, en restant lisible
 export async function prepareFichier(file) {
+  // Le QR code du billet est cherché en même temps, sur l'appareil. S'il n'y en a pas, on continue.
+  const codes = import('./codes').then(m => m.lireCodes(file)).catch(e => { console.warn('Codes :', e?.message || e); return [] })
   if (file.type === 'application/pdf') {
     if (file.size > MAX_OCTETS) throw new Error(`« ${file.name} » est trop lourd (4 Mo maximum). Fais plutôt une capture d'écran.`)
-    return { nom: file.name, type: file.type, octets: file.size, data: await lireFichier(file) }
+    return { nom: file.name, type: file.type, octets: file.size, data: await lireFichier(file), codes }
   }
   try {
     const img = await createImageBitmap(file)
@@ -46,7 +49,7 @@ export async function prepareFichier(file) {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, toile.width, toile.height)
     ctx.drawImage(img, 0, 0, toile.width, toile.height)
     const blob = await new Promise(ok => toile.toBlob(ok, 'image/jpeg', 0.82))
-    return { nom: file.name || 'Capture', type: 'image/jpeg', octets: blob.size, data: await lireFichier(blob) }
+    return { nom: file.name || 'Capture', type: 'image/jpeg', octets: blob.size, data: await lireFichier(blob), codes }
   } catch { throw new Error(`« ${file.name || 'Ce fichier'} » ne passe pas. Essaie avec un PDF ou une capture d'écran.`) }
 }
 
@@ -70,6 +73,10 @@ export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip
   if (fichiers.reduce((n, f) => n + f.octets, 0) > MAX_OCTETS) throw new Error(ERREURS.TROP_LOURD)
   const r = await demandeIA('import', { liens, texte, debut, fichiers: fichiers.map(({ type, data }) => ({ type, data })), sejour: trip && contexte(trip) })
   if (!r.ok) throw new Error(ERREURS[r.error] || panneIA(r.error))
+  const lu = trip ? r.ajout : r.sejour
+  if (fichiers.length && lu.reservations?.length) lu.reservations = (await import('./codes')).relieCodes(lu.reservations, await Promise.all(fichiers.map(f => f.codes || [])))
+  // Dans le doute, un billet est pour moi et le reste pour le groupe
+  lu.reservations = (lu.reservations || []).map(x => ({ ...x, pour: x.pour || (x.type === 'logement' ? 'groupe' : 'moi') }))
   if (!trip) return r.sejour
   // Le numéro donné par l'IA devient l'identifiant de l'activité : le groupe peut modifier le planning entre-temps
   const connues = activitesDe(trip)
@@ -86,8 +93,10 @@ const champs = a => ({
   emoji: a.emoji, title: a.titre, type: a.type, difficulty: a.difficulte, subtitle: a.resume, startTime: a.debut, endTime: a.fin,
   durationMin: a.dureeMin, distanceKm: a.distanceKm, dplus: a.dplus, desc: a.description, tip: a.conseil, gear: a.materiel, price: a.prix ? String(a.prix) : '',
 })
+// `vid` : mon voyageur, ou MOI tant que le séjour n'existe pas
+const pourMoi = (a, vid) => (a.pour === 'moi' ? { pour: vid } : {})
 const nouvelleActivite = a => ({ id: genId('act'), ...champs(a), features: [], links: [], notes: [], done: false })
-const nouvelleInfo = b => ({ id: genId('info'), icon: b.icone, title: b.titre, content: b.contenu })
+const nouvelleInfo = b => ({ id: genId('info'), icon: b.icone, title: b.titre, content: b.contenu, ...(b.pour === 'moi' && { prive: true }) })
 const objets = l => l.map(o => ({ id: genId('it'), text: o.texte, category: o.categorie, qty: 1, done: false }))
 
 // Les départs à proposer autour de `date` : ceux écrits sur la page, sinon les prochains bons jours de la semaine
@@ -131,7 +140,7 @@ export function depensesALire(lu, trip, vid) {
   return lues.map(d => {
     const i = !d.montant ? -1 : libres.findIndex(e => Math.abs(montantDe(e.amount) - d.montant) < 0.01 && ((d.ref && e.ref === d.ref) || (d.date && e.date === d.date) || motsDe(e.label).some(m => motsDe(d.titre).includes(m))))
     if (i >= 0) libres.splice(i, 1) // deux billets au même prix : une seule dépense connue n'en cache qu'un
-    return { ...d, montant: d.montant ? (Number.isInteger(d.montant) ? String(d.montant) : d.montant.toFixed(2)).replace('.', ',') : '', pour: 'perso', garde: i < 0 && !(trip && d.date && joursHors(trip, d.date) > 7), deja: i >= 0 }
+    return { ...d, montant: d.montant ? (Number.isInteger(d.montant) ? String(d.montant) : d.montant.toFixed(2)).replace('.', ',') : '', pour: d.pour === 'groupe' ? 'common' : 'perso', garde: i < 0 && !(trip && d.date && joursHors(trip, d.date) > 7), deja: i >= 0 }
   })
 }
 export const aCompter = l => (l || []).filter(d => d.garde && d.titre.trim() && montantDe(d.montant) > 0)
@@ -150,7 +159,7 @@ export function construitSejour(s, { nom, debut, lien, avant, apres }) {
     const activites = s.jours.flatMap(j => (j.jour === i + 1 ? j.activites : []))
     return {
       id: genId('day'), date, label: formatDate(date), type: k === 0 || k === n0 + s.nbJours + n1 - 1 ? 'voyage' : 'rando', validated: false,
-      activities: activites.map(nouvelleActivite),
+      activities: activites.map(a => ({ ...nouvelleActivite(a), ...pourMoi(a, MOI) })),
     }
   })
   const infos = s.infos.map(nouvelleInfo)
@@ -170,7 +179,7 @@ export function construitSejour(s, { nom, debut, lien, avant, apres }) {
   return {
     trip: {
       id: genId('trip'), name: nom.trim() || s.nom, subtitle: s.sousTitre, destination: s.ville || s.nom, accommodation: s.adresse, accommodationPhone: s.telephone,
-      startDate: tous[0].date, endDate: tous.at(-1).date, color: '#185FA5', lat: null, lon: null, days: jours, infoBlocks: infos, taches: (s.taches || []).map(nouvelleTache(debut)), resas: (s.reservations || []).map(nouvelleResa), expenses: depenses.filter(e => e.type === 'common'), ...etapes,
+      startDate: tous[0].date, endDate: tous.at(-1).date, color: '#185FA5', lat: null, lon: null, days: jours, infoBlocks: infos, taches: (s.taches || []).map(nouvelleTache(debut)), resas: (s.reservations || []).map(nouvelleResa(MOI)), expenses: depenses.filter(e => e.type === 'common'), ...etapes,
     },
     bagages: { valise: objets(s.valise), sac: objets(s.sac), depenses: depenses.filter(e => e.type === 'perso') },
   }
@@ -178,7 +187,7 @@ export function construitSejour(s, { nom, debut, lien, avant, apres }) {
 
 // Une date écrite, sinon un délai avant le départ
 const nouvelleTache = depart => t => ({ id: genId('tache'), texte: t.texte, vid: t.chacun ? 'chacun' : '', pour: t.pour || (t.joursAvant && depart ? ajouteJours(depart, -t.joursAvant) : ''), fait: false })
-const nouvelleResa = r => ({ id: genId('resa'), type: r.type, titre: r.titre, ref: r.ref, date: r.date || '', heure: r.heure, lieu: r.lieu, note: r.note, lien: '', vid: '' })
+const nouvelleResa = vid => r => ({ id: genId('resa'), type: r.type, titre: r.titre, ref: r.ref, date: r.date || '', heure: r.heure, lieu: r.lieu, note: r.note, lien: '', vid: r.pour === 'moi' ? vid : '', ...(r.pour === 'moi' && { prive: true }), place: r.place || '', ligne: r.ligne || '', avance: r.avance || '', codes: r.codes || [] })
 
 const loinDe = ({ startDate, endDate }, date) => (date < startDate ? ecart(date, startDate) : date > endDate ? ecart(endDate, date) : 0)
 export const joursHors = (trip, date) => loinDe(bornes(trip), date)
@@ -201,11 +210,11 @@ export function ajouteAuSejour(trip, ajout, { garde, vid }) {
       for (const date of getDaysBetween(etape.startDate, etape.endDate)) if (!dates.has(date)) etape.days.push({ id: genId('day'), date, label: formatDate(date), type: 'voyage', validated: false, activities: [] })
       etape.days.sort((x, y) => x.date.localeCompare(y.date))
     }
-    let act = nouvelleActivite(a), rang = null
+    let act = { ...nouvelleActivite(a), ...pourMoi(a, vid) }, rang = null
     const ancienne = a.remplace && connues.find(x => x.id === a.remplace)
     if (ancienne) {
       const { date, ...avant } = ancienne
-      act = { ...avant, ...Object.fromEntries(Object.entries(champs(a)).filter(([, v]) => (Array.isArray(v) ? v.length : v))) }
+      act = { ...avant, ...Object.fromEntries(Object.entries(champs(a)).filter(([, v]) => (Array.isArray(v) ? v.length : v))), ...pourMoi(a, vid) }
       for (const d of etapes.flatMap(e => e.days)) {
         const i = d.activities.findIndex(x => x.id === avant.id)
         if (i >= 0) { d.activities.splice(i, 1); rang = i }
@@ -233,9 +242,9 @@ export function ajouteAuSejour(trip, ajout, { garde, vid }) {
   if (taches.length) changes.taches = [...(trip.taches || []), ...taches]
   // Le même billet donné deux fois met à jour la réservation au lieu d'en créer une autre
   const resas = [...(trip.resas || [])]
-  for (const r of (ajout.reservations || []).map(nouvelleResa)) {
+  for (const r of (ajout.reservations || []).map(nouvelleResa(vid))) {
     const i = r.ref ? resas.findIndex(x => x.ref === r.ref && (x.titre.toLowerCase() === r.titre.toLowerCase() || (r.date && x.date === r.date))) : -1
-    if (i < 0) resas.push(r); else resas[i] = { ...resas[i], ...Object.fromEntries(Object.entries(r).filter(([k, v]) => v && k !== 'id')) }
+    if (i < 0) resas.push(r); else resas[i] = { ...resas[i], ...Object.fromEntries(Object.entries(r).filter(([k, v]) => (Array.isArray(v) ? v.length : v) && k !== 'id')) }
   }
   if (ajout.reservations?.length) changes.resas = resas
 

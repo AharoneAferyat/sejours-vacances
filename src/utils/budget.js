@@ -1,7 +1,8 @@
 import { isThere, nights } from './presence'
 
-// Part de chacun : égale, ou selon les nuits passées sur place (logement)
+// Part de chacun : égale, selon les nuits passées sur place (logement), ou montants choisis (`parts`: { voyageur: euros })
 export function sharesOf(exp, voyageurs, trip) {
+  if (exp.parts) return Object.entries(exp.parts).filter(([, n]) => n > 0).map(([id, amount]) => ({ id, amount }))
   const chosen = exp.participants?.length ? exp.participants : voyageurs.filter(v => isThere(v, exp.date, trip)).map(v => v.id)
   const ids = chosen.length ? chosen : voyageurs.map(v => v.id)
   const weight = id => { const v = voyageurs.find(x => x.id === id); return exp.byNights && v ? nights(v, trip) : 1 }

@@ -1,5 +1,6 @@
 import { annulable, avertir, demander } from '../utils/dire'
 import { useState } from 'react'
+import { Choix } from './Champs'
 import Reservations from './Reservations'
 import { cap, jourCourt } from '../utils/texte'
 
@@ -25,6 +26,7 @@ function BlockForm({ initial, onSave, onClose }) {
         <textarea value={form.content} onChange={e => set('content', e.target.value)}
           rows={6} placeholder={'• Info 1\n• Info 2\n\n**Texte en gras**\nhttps://lien.com'} />
       </div>
+      <div className="form-group"><label htmlFor="info-qui">Pour qui ?</label><Choix id="info-qui" etiquette="Pour qui" value={form.prive ? 'moi' : ''} onChange={e => set('prive', e.target.value === 'moi')}><option value="">Pour le groupe</option><option value="moi">Pour moi</option></Choix></div>
       <div style={{ display: 'flex', gap: '.4rem', justifyContent: 'flex-end' }}>
         <button className="btn" onClick={onClose}>Annuler</button>
         <button className="btn btn-primary" onClick={() => {
@@ -106,13 +108,13 @@ export default function InfosTab({ trip, moi, onChange, onUpdateTrip, onEditTrip
       <section>
         <div className="q9-in">
           <h2>Bon à savoir</h2>
-          <p>Transport, code de la porte, contacts : tout le groupe voit ces infos.</p>
+          <p>Code de la porte, contacts, accès : le groupe voit ces infos, sauf celles que tu gardes pour toi.</p>
           <div className="q9-infos">
             {blocks.map(block => (editingId === block.id
               ? <BlockForm key={block.id} initial={block} onSave={save} onClose={() => setEditingId(null)} />
               : (
                 <article key={block.id}>
-                  <h3>{block.icon} {block.title}</h3>
+                  <h3>{block.icon} {block.title}</h3>{block.prive && <small className="q9-pour">Pour toi seul</small>}
                   <div>{renderContent(block.content)}</div>
                   <p className="q9-outils"><button className="q9-lien" onClick={() => setEditingId(block.id)}>Modifier</button><button className="q9-lien" onClick={async () => await demander(`Supprimer « ${block.title} » ?`) && annulable('Info supprimée', () => del(block.id))}>Supprimer</button></p>
                 </article>

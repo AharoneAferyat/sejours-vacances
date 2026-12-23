@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { ChampDate, Choix, Coche } from './Champs'
 import Departs from './Departs'
 import { Train } from './Paysage'
-import Moment, { Depense, Jetons } from './Relecture'
+import Moment, { ARanger, Depense, Jetons } from './Relecture'
 import { separe } from '../utils/separe'
 import { aCompter, activitesDe, ajouteAuSejour, ajouteJours, bonJour, caleProgramme, construitSejour, departsPossibles, depensesALire, joursAvant, joursHors, lirePistes, lireSejour, liensDans, MAX_FICHIERS, montantDe, nomsJours, prepareFichier, sejourAComparer } from '../utils/importSejour'
 import { cap, ecart, jourSemaine, jourCourt, periode } from '../utils/texte'
@@ -95,6 +95,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
 
   const bascule = a => setRetire(r => { const n = new Set(r); n.has(a.cle) ? n.delete(a.cle) : n.add(a.cle); return n })
   const enleve = (cle, o) => setLu(l => ({ ...l, [cle]: l[cle].filter(x => x !== o) }))
+  const changeUn = cle => (o, c) => setLu(l => ({ ...l, [cle]: l[cle].map(x => (x === o ? { ...x, ...c } : x)) }))
   const change = (d, c) => setLu(l => ({ ...l, depenses: l.depenses.map(x => (x.cle === d.cle ? { ...x, ...c } : x)) }))
   const remplace = (a, liste) => setLu(l => ({ ...l, activites: l.activites.flatMap(x => (x.cle === a.cle ? liste : [x])) }))
   const ajouteMoment = jour => setLu(l => ({ ...l, activites: [...l.activites, marque({ titre: '', emoji: '📌', type: 'autre', debut: '', fin: '', dureeMin: 0, distanceKm: 0, dplus: 0, difficulte: 'facile', prix: 0, resume: '', description: '', conseil: '', materiel: [], neuf: true, ...jour })] }))
@@ -154,7 +155,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
             </div>
             {trip && champLien()}
             {choixDate}
-            <small className="q9-note">Ce que tu donnes est envoyé à l'IA de Google. Les fichiers ne sont pas gardés par Quai 9 : garde tes billets. Le résultat est visible par tout le groupe.</small>
+            <small className="q9-note">Ce que tu donnes est envoyé à l'IA de Google. Les fichiers ne sont pas gardés par Quai 9 : garde tes billets. Avant d'enregistrer, tu choisis ce qui est pour toi et ce qui est pour le groupe.</small>
           </>
         )}
 
@@ -194,12 +195,11 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
               <button type="button" className="q9-lien" onClick={() => setLu(l => ({ ...l, depenses: [...l.depenses, marque({ titre: '', montant: '', categorie: 'autre', date: '', ref: '', pour: 'perso', garde: true, neuf: true })] }))}>Ajouter une dépense</button>
             </fieldset>
             {(lu.adresse || !trip) && <div className="form-group"><label htmlFor="q9-logement">Logement</label><input id="q9-logement" value={lu.adresse} maxLength={200} onChange={e => setLu(l => ({ ...l, adresse: e.target.value }))} placeholder="Adresse, si tu la connais" /></div>}
-            <Jetons titre="Billets et réservations" liste={lu.reservations || []} nom={r => [r.titre, r.ref].filter(Boolean).join(', ')} onRetire={r => enleve('reservations', r)} />
+            <ARanger titre="Billets et réservations" note="« Pour moi » : le groupe ne voit ni le billet, ni sa référence, ni son QR code." liste={lu.reservations || []} nom={r => r.titre} detail={r => [r.date && jourCourt(r.date), r.heure, r.ref].filter(Boolean).join(', ')} onChange={changeUn('reservations')} onRetire={r => enleve('reservations', r)} />
             <Jetons titre="À faire avant de partir" liste={lu.taches || []} nom={t => t.texte} onRetire={t => enleve('taches', t)} />
             <Jetons titre={trip ? 'Dans tes bagages' : 'Dans ta valise'} liste={lu.valise} nom={o => o.texte} onRetire={o => enleve('valise', o)} />
             <Jetons titre="Dans le sac à dos" liste={lu.sac} nom={o => o.texte} onRetire={o => enleve('sac', o)} />
-            {trip ? lu.infos.map((b, i) => <p key={i} className="q9-lignes-info"><b>{b.titre}</b><br />{b.contenu}<br /><button type="button" className="q9-lien" onClick={() => enleve('infos', b)}>Ne pas garder</button></p>)
-              : <Jetons titre="Dans la page Infos" liste={lu.infos} nom={b => b.titre} onRetire={b => enleve('infos', b)} />}
+            <ARanger titre="Dans la page Infos" liste={lu.infos} nom={b => b.titre} detail={b => (trip ? b.contenu : '')} onChange={changeUn('infos')} onRetire={b => enleve('infos', b)} />
           </>
         )}
 

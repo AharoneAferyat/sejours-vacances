@@ -45,6 +45,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 ## Où sont rangées les données
 - `users/{uid}` : réglages personnels, lisibles par la personne seulement (contient encore l'ancienne copie des séjours d'avant la v3)
 - `trips/{id}` : un document par séjour (`ownerUid`, `memberUids`, `invitedEmails`), lisible par ses membres et les personnes invitées
+- `trips/{id}/prives/{uid}` (v7) : ce qui est « Pour moi » (`depenses`, `resas`, `infos`, `budget`), lisible par cette personne seulement (et l'admin)
 - `trips/{id}/photos/{id}` : photos souvenirs, à part car un document est limité à 1 Mo
 - `invites/{code}` : liens et QR codes d'invitation
 - `guestAccess`, `inviteCodes`, `allowedUsers` : anciennes collections, plus utilisées et fermées
@@ -146,7 +147,8 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 
 ### Budget
 - Une seule page : reste à dépenser, qui doit combien à qui, dépenses (ajout, modification, suppression), répartition
-- Dépenses communes partagées selon les jours de présence (`utils/presence.js`)
+- Dépenses communes partagées selon les jours de présence (`utils/presence.js`), ou avec un montant par personne (`expense.parts: { vid: euros }`)
+- Chacun voit son propre total (`monCout` dans `utils/prive.js`) et fixe son propre budget
 - Un remboursement marqué comme réglé efface la dette sans changer le total dépensé
 - Lien activité ↔ dépense
 
@@ -312,6 +314,12 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
   - **Dépenses lues par l'IA** : `depenses` dans la réponse (création et ajout), relues ligne par ligne (`Depense` dans `Relecture.jsx`), pour soi (`voyageurData[vid].depenses`) ou pour le groupe (`expenses`). Le total payé seulement, jamais le détail ni les bons d'achat. Les doublons sont repérés par le site (`depensesALire`), donc un document peut être redonné sans risque.
   - **Séjour affiché** (v6.1) : `aOuvrir` et `garde` dans `useStore.js`. Le site n'ouvre jamais seul un séjour archivé ; s'il ne reste que des archives, on voit l'accueil (`EmptyState`) avec leur liste. Le décor n'est plus coupé sur les grands écrans.
   - **IA** : les modèles précis (20 demandes par jour chacun) servent à lire les pages et les billets, les légers (500 par jour) à chercher des activités.
+- **v7** (règles Firebase à publier AVANT la mise en ligne) :
+  - **C'est pour qui ?** : `utils/prive.js`. À l'écran, la partie privée est réunie avec le séjour (`avecPrive`) ; à l'enregistrement, `updateTrip` la sépare (`separe`). Une réservation ou une info privée porte `prive: true` ; une activité pour une seule personne porte `pour: vid`. Les anciennes dépenses « Pour moi » sont déplacées toutes seules. Sans les nouvelles règles, le site marche comme avant et l'admin voit un bandeau.
+  - **IA** : elle propose `pour` (moi ou groupe) sur chaque élément, la place, la ligne, l'avance conseillée et la date limite d'annulation gratuite.
+  - **QR codes** : `utils/codes.js` lit le PDF ou la photo sur l'appareil (`zxing-wasm`, `pdfjs-dist`, chargés seulement à ce moment), `MonBillet.jsx` les redessine. Les liens vers une appli sont écartés.
+  - **Planning** : « Mon programme » ou « Tout le monde ».
+  - **Correction** : une case décochée vite ou une suppression annulée tout de suite ne revient plus en arrière (`enVol` dans `useStore.js`).
 - **v5.4, IA** : la relecture (`Relecture.jsx`) permet de modifier, séparer, déplacer, ajouter ou supprimer un moment, et d'enlever une affaire ou une info. « Séparer » existe aussi dans le planning (`utils/separe.js`). Titres de séjour concis (« Ski - Val d'Isère »), une activité par séance.
 
 ---

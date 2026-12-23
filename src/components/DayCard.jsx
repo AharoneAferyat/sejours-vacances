@@ -9,6 +9,7 @@ import { enLettres, jourMois, jourNumero, nombre } from '../utils/texte'
 import { combien } from '../utils/separe'
 import { ChampDate } from './Champs'
 import ActivityForm from './ActivityForm'
+import { meConcerne } from '../utils/prive'
 
 // Convertit **gras** et _italique_ en HTML
 function renderMd(text) {
@@ -47,7 +48,7 @@ function MoveModal({ depart, onMove, onClose }) {
   )
 }
 
-function ActivityDetail({ act, date, onSeparer, onUpdate, onDelete, onMove, onValidate }) {
+function ActivityDetail({ act, date, voyageurs, moi, onSeparer, onUpdate, onDelete, onMove, onValidate }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [moving, setMoving] = useState(false)
@@ -58,7 +59,7 @@ function ActivityDetail({ act, date, onSeparer, onUpdate, onDelete, onMove, onVa
     <>
       <button className="q9-arret" aria-expanded={open} onClick={() => setOpen(o => !o)}>
         <b>{act.title}</b>
-        <small>{[act.skipped ? 'Non fait' : act.done && 'Fait', act.subtitle, diff.id !== 'facile' && diff.label].filter(Boolean).join(', ') || 'Voir le détail'}</small>
+        <small>{[act.pour && (act.pour === moi ? 'Pour toi' : `Pour ${voyageurs.find(v => v.id === act.pour)?.name || 'un voyageur'}`), act.skipped ? 'Non fait' : act.done && 'Fait', act.subtitle, diff.id !== 'facile' && diff.label].filter(Boolean).join(', ') || 'Voir le détail'}</small>
       </button>
 
       {open && (
@@ -131,7 +132,7 @@ function ActivityDetail({ act, date, onSeparer, onUpdate, onDelete, onMove, onVa
 
       {editing && (
         <ActivityForm
-          initial={act}
+          initial={act} voyageurs={voyageurs} moi={moi}
           title="Modifier l'activité"
           onSave={(updated) => { onUpdate(updated); setEditing(false) }}
           onClose={() => setEditing(false)}
@@ -149,13 +150,15 @@ function ActivityDetail({ act, date, onSeparer, onUpdate, onDelete, onMove, onVa
 }
 
 // Une journée du planning = une grande section, avec les activités comme arrêts
-export default function DayCard({ day, couleur, isToday, absent, rdv, onValidateDay, onDeleteDay,
+export default function DayCard({ day, voyageurs = [], moi, tous, couleur, isToday, absent, rdv, onValidateDay, onDeleteDay,
   onAddActivity, onUpdateActivity, onDeleteActivity, onMoveActivity, onValidateActivity, onSplitActivity, onAISearch, onReorderActivities }) {
   const [showForm, setShowForm] = useState(false)
   const [dragIdx, setDragIdx] = useState(null)
   const [dragOverIdx, setDragOverIdx] = useState(null)
 
-  const stats = calcDayStats(day.activities)
+  // Les autres gardent leur rang dans la journée : on les cache sans les retirer
+  const cachees = tous ? 0 : day.activities.filter(a => !meConcerne(a, moi)).length, visibles = day.activities.length - cachees
+  const stats = calcDayStats(tous ? day.activities : day.activities.filter(a => meConcerne(a, moi)))
   const total = [stats.totalKm > 0 && `${nombre(stats.totalKm)} km`, stats.totalDplus > 0 && `${stats.totalDplus} m de montée`, stats.totalMin > 0 && formatDuration(stats.totalMin)].filter(Boolean).join(', ')
   const drop = () => {
     if (dragIdx !== null && dragOverIdx !== null && dragIdx !== dragOverIdx) onReorderActivities?.(day.id, dragIdx, dragOverIdx)
@@ -168,7 +171,7 @@ export default function DayCard({ day, couleur, isToday, absent, rdv, onValidate
         <div>
           {isToday && <span className="q9-aujourdhui">Aujourd'hui</span>}
           <h2>{jourNumero(day.date)}</h2>
-          <p>{day.activities.length ? total || jourMois(day.date) : 'Rien de prévu pour le moment.'}</p>
+          <p>{visibles ? total || jourMois(day.date) : 'Rien de prévu pour le moment.'}</p>
           {rdv && <p className="q9-absents">Rendez-vous : {texteRdv(rdv)}</p>}
           {absent?.length > 0 && <p className="q9-absents">Sans {absent.join(', ')}</p>}
           <div className="q9-actions">
@@ -176,18 +179,18 @@ export default function DayCard({ day, couleur, isToday, absent, rdv, onValidate
             <button className="q9-btn" onClick={() => onAISearch(day.id)}>Demander à l'IA</button>
           </div>
           <div className="q9-discret">
-            {day.activities.length > 0 && <button className="q9-lien" aria-pressed={!!day.validated} onClick={onValidateDay}>{day.validated ? 'Journée faite ✓' : 'Marquer comme faite'}</button>}
+            {visibles > 0 && <button className="q9-lien" aria-pressed={!!day.validated} onClick={onValidateDay}>{day.validated ? 'Journée faite ✓' : 'Marquer comme faite'}</button>}
             <button className="q9-lien" onClick={async () => await demander('Supprimer ce jour et toutes ses activités ?') && onDeleteDay()}>Supprimer le jour</button>
           </div>
         </div>
-        {day.activities.length > 0 && (
+        {visibles > 0 && (
           <ul className="q9-arrets">
-            {day.activities.map((act, i) => (
+            {day.activities.map((act, i) => (tous || meConcerne(act, moi)) && (
               <li key={act.id} draggable className={`${act.done || act.skipped ? 'fait' : ''}${dragOverIdx === i && dragIdx !== i ? ' ici' : ''}`}
                 onDragStart={() => setDragIdx(i)} onDragOver={e => { e.preventDefault(); setDragOverIdx(i) }} onDragEnd={drop} style={{ opacity: dragIdx === i ? .5 : 1 }}>
                 <time>{act.startTime}</time>
                 <div>
-                  <ActivityDetail act={act} date={day.date} onSeparer={() => onSplitActivity(day.id, act)}
+                  <ActivityDetail act={act} date={day.date} voyageurs={voyageurs} moi={moi} onSeparer={() => onSplitActivity(day.id, act)}
                     onUpdate={updated => onUpdateActivity(day.id, act.id, updated)}
                     onDelete={() => onDeleteActivity(day.id, act.id)}
                     onMove={date => onMoveActivity(day.id, act.id, date)}
@@ -200,7 +203,7 @@ export default function DayCard({ day, couleur, isToday, absent, rdv, onValidate
       </div>
 
       {showForm && (
-        <ActivityForm title="Nouvelle activité" onSave={act => { onAddActivity(day.id, act); setShowForm(false) }} onClose={() => setShowForm(false)} />
+        <ActivityForm title="Nouvelle activité" voyageurs={voyageurs} moi={moi} onSave={act => { onAddActivity(day.id, act); setShowForm(false) }} onClose={() => setShowForm(false)} />
       )}
     </section>
   )
