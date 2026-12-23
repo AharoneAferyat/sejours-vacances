@@ -61,8 +61,8 @@
 /* Les pages arrivent dans le sens du train */
 .q9-glisse { --sens: 1; }
 .q9-glisse.retour { --sens: -1; }
-main.q9-glisse .q9-in, .q9-hero .q9-glisse { animation: q9-glisse .7s cubic-bezier(.2, .75, .25, 1); }
-main.q9-glisse section { animation: q9-bande .45s ease-out; }
+html:not(.q9-doux) main.q9-glisse .q9-in, html:not(.q9-doux) .q9-hero .q9-glisse { animation: q9-glisse .7s cubic-bezier(.2, .75, .25, 1); }
+html:not(.q9-doux) main.q9-glisse section { animation: q9-bande .45s ease-out; }
 @keyframes q9-glisse { from { opacity: 0; transform: translateX(calc(var(--sens) * min(22vw, 260px))); } }
 @keyframes q9-bande { from { opacity: 0; } }
 .q9-roule svg.retour { transform: scaleX(-1); }

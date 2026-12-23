@@ -8,6 +8,7 @@ import { cap, ecart, enLettres, euros, jourMois, jourNumero, jourSemaine, nombre
 import { addPhoto as savePhoto, removePhoto as deletePhoto, subscribeToPhotos } from '../firebase'
 import Taches from './Taches'
 import { estFaite } from '../utils/taches'
+import { exemple, PHOTOS_EXEMPLE } from '../utils/exemple'
 import InvitePanel from './InvitePanel'
 import WeatherStrip from './WeatherStrip'
 import Logo from './Logo'
@@ -120,6 +121,7 @@ function SouvenirPhotos({ trip, uid, all }) {
   const addPhoto = async (dayId, e) => {
     const file = e.target.files?.[0]
     if (!file) return
+    if (exemple.actif) return avertir("C'est un exemple : ta photo n'est pas ajoutée.")
     if (file.size > 10 * 1024 * 1024) return avertir('Photo trop lourde (max 10 Mo)')
     try {
       let data = await compressImage(file)
@@ -132,6 +134,7 @@ function SouvenirPhotos({ trip, uid, all }) {
   }
 
   const removePhoto = async photoId => {
+    if (exemple.actif) return avertir("C'est un exemple : les photos restent en place.")
     if (!await demander('Supprimer cette photo ?')) return
     deletePhoto(trip.id, photoId).catch(() => avertir("La photo n'a pas pu être supprimée."))
   }
@@ -229,6 +232,7 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
   // Photos souvenirs, seulement une fois le séjour terminé
   useEffect(() => {
     setPhotos([])
+    if (fini && exemple.actif) return setPhotos(PHOTOS_EXEMPLE)
     if (fini) return subscribeToPhotos(trip.id, setPhotos)
   }, [fini, trip.id])
 

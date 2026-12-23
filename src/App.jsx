@@ -17,6 +17,8 @@ import { meConcerne, monCout, seulementMoi } from './utils/prive'
 import PourLeGroupe from './components/PourLeGroupe'
 import ImportSejour from './components/ImportSejour'
 import { gareDe, useTrain } from './components/Voie'
+import Exemple from './idees/Exemple'
+import { passe } from './utils/passage'
 import EmptyState from './components/EmptyState'
 import Account from './components/Account'
 import Invitations, { ConfirmEmail } from './components/Invitations'
@@ -56,9 +58,38 @@ function wasConnected() {
   try { return localStorage.getItem('q9_connecte') === '1' } catch { return false }
 }
 
+// Le site, ou le séjour exemple (adresse /?exemple), qui montre les mêmes écrans sans compte
 export default function App() {
-  const store = useStore()
-  const [tab, setTab] = useState('dashboard')
+  const [montre, setMontre] = useState(() => OPTIONS.exemple && new URLSearchParams(window.location.search).has('exemple'))
+  const [cadre] = useState(() => window.self !== window.top)
+  const [inscrire, setInscrire] = useState(false)
+  useEffect(() => {
+    const retour = () => passe(() => { setMontre(OPTIONS.exemple && new URLSearchParams(window.location.search).has('exemple')); window.scrollTo(0, 0) })
+    window.addEventListener('popstate', retour)
+    return () => window.removeEventListener('popstate', retour)
+  }, [])
+  const va = (exemple, compte = false) => passe(() => {
+    window.history.pushState(null, '', exemple ? '/?exemple' : '/')
+    setInscrire(compte); setMontre(exemple); window.scrollTo(0, 0)
+  })
+  if (montre) return <Exemple Appli={Appli} cadre={cadre} onQuitter={() => va(false)} onCreer={() => va(false, true)} />
+  return <Site inscrire={inscrire} onExemple={OPTIONS.exemple ? () => va(true) : null} />
+}
+
+const Site = props => <Appli store={useStore()} {...props} />
+
+function Appli({ store, inscrire, onExemple }) {
+  const [tab, change] = useState('dashboard')
+  // Les écrans suivent le train : vers la droite quand il avance, vers la gauche quand il revient.
+  // `cible` : l'écran demandé, connu avant la fin du passage, pour ne perdre aucun appui rapide.
+  const cible = useRef(tab)
+  const poseTab = t => { cible.current = t; change(t) }
+  const setTab = t => {
+    if (t === cible.current) return
+    const de = gareDe(cible.current), a = gareDe(t)
+    cible.current = t
+    passe(() => change(t), de < 0 || a < 0 || de === a ? 'fondu' : a < de ? 'retour' : 'avant')
+  }
   const train = useTrain(tab, setTab)
   const [demandeIA, setDemandeIA] = useState('') // recherche écrite sur l'écran « Séjour »
   const [shareCode, setShareCode] = useState(() => {
@@ -132,7 +163,7 @@ export default function App() {
     setActiveDestIdx(Math.max(0, l.indexOf(e)))
   }, [trip?.id])
   // Plus de séjour ouvert (archivé, supprimé) : retour à l'accueil
-  useEffect(() => { if (!trip && gareDe(tab) >= 0) setTab('dashboard') }, [!trip, tab])
+  useEffect(() => { if (!trip && gareDe(cible.current) >= 0) setTab('dashboard') }, [!trip, tab])
   useEffect(() => { if (!trip) window.scrollTo(0, 0) }, [!trip])
   // Chaque écran s'ouvre en haut : on voit le train arriver
   useEffect(() => { window.scrollTo(0, 0); if (tab !== 'ai') setDemandeIA('') }, [tab])
@@ -173,8 +204,8 @@ export default function App() {
     return null
   }
   const closeInvite = () => { setShareCode(null); window.history.replaceState({}, '', '/') }
-  const landing = <Landing onCode={joinWithCode} invited={!!shareCode} inviteName={inviteName} onCancelInvite={closeInvite} />
-  const openTrip = id => { store.setActiveTrip(id); setTab('dashboard') }
+  const landing = <Landing inscrire={inscrire} onExemple={onExemple} onCode={joinWithCode} invited={!!shareCode} inviteName={inviteName} onCancelInvite={closeInvite} />
+  const openTrip = id => passe(() => { store.setActiveTrip(id); poseTab('dashboard') })
 
   if (store.authLoading) {
     // Première visite : on montre tout de suite la page d'accueil, sans écran d'attente
@@ -216,7 +247,7 @@ export default function App() {
   const depense = trip ? monCout(trip, monId).total : 0
   const premierVide = destDays.find(d => d.date >= today && !d.activities.some(a => !a.skipped && meConcerne(a, monId)))
   const desPersos = destDays.some(d => d.activities.some(a => a.pour))
-  const selectTrip = id => { if (isAdminManaging) { admin.choisit(id); if (gareDe(tab) < 0) setTab('dashboard') } else { store.setActiveTrip(id); window.scrollTo(0, 0); if (gareDe(tab) < 0) setTab('dashboard') } }
+  const selectTrip = id => { if (isAdminManaging) { admin.choisit(id); if (gareDe(tab) < 0) setTab('dashboard') } else if (id !== trip?.id || gareDe(cible.current) < 0) passe(() => { store.setActiveTrip(id); window.scrollTo(0, 0); if (gareDe(cible.current) < 0) poseTab('dashboard') }) }
 
   // Renvoie l'identifiant de l'activité ajoutée, pour pouvoir l'enlever
   const handleAIResult = async (activity, targetDayId) => {
@@ -337,7 +368,7 @@ export default function App() {
         mesDates={moiLa && isPartial(moiLa, trip) ? datesOf(moiLa, trip) : null}
         lecteur={lecteur} onDiscord={modifie} tab={tab} setTab={setTab} train={train} trip={normalizedTrip} trips={trips} days={tousPlanning ? destDays : seulementMoi(destDays, monId)} depense={depense}
         valise={tab !== 'bagages' ? maValise : affaires.valise || []} valiseDe={autre}
-        uid={uid} gestion={isAdminManaging} userName={me.name} initiale={me.name.charAt(0).toUpperCase()}
+        uid={uid} gestion={isAdminManaging} exemple={store.exemple && store} userName={me.name} initiale={me.name.charAt(0).toUpperCase()}
         invitations={store.invitations.length} isAdmin={store.isAdmin} syncing={store.syncing}
         etapes={isMultiDest ? destinations : []} etape={activeDestIdx} setEtape={setActiveDestIdx} onAddEtape={() => (lecteur ? garde() : setShowAddDest(true))}
         onSelectTrip={selectTrip} onNewTrip={() => setShowTripForm(true)} onEditTrip={t => { const x = trips.find(y => y.id === t.id); OPTIONS.droits && x.droits === 'lecture' && !isAdminManaging && x.ownerUid !== uid ? avertir('Seul l\'organisateur peut modifier ce séjour.') : setEditingTrip(x) }} onDeleteTrip={isAdminManaging ? admin.supprime : store.deleteTrip}

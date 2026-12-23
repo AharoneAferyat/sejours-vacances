@@ -123,7 +123,7 @@ function MesSejours({ trips, trip, uid, gestion, onClose, onDupliquer, onSelect,
 }
 
 // La barre du haut, toujours visible : les séjours (le prochain d'abord, les passés ensuite) et le compte
-function Barre({ gestion, trips, trip, couleur, initiale, invitations, syncing, onAccueil, onSelect, onNew, onGerer, onCompte }) {
+function Barre({ exemple, gestion, trips, trip, couleur, initiale, invitations, syncing, onAccueil, onSelect, onNew, onGerer, onCompte }) {
   const liste = useRef(null), enLigne = useEnLigne()
   const passe = t => !!t.endDate && t.endDate < getTodayStr()
   const rows = trips.filter(t => !t.archived || t.id === trip?.id).sort((a, b) =>
@@ -149,7 +149,7 @@ function Barre({ gestion, trips, trip, couleur, initiale, invitations, syncing, 
               </li>
             ))}
             {!gestion && <li><button className="q9-onglet q9-plus" onClick={onNew}>Nouveau séjour</button></li>}
-            <li><button className="q9-onglet q9-plus" onClick={onGerer}>Gérer</button></li>
+            {!exemple && <li><button className="q9-onglet q9-plus" onClick={onGerer}>Gérer</button></li>}
           </ul>
         </nav>
       )}
@@ -161,7 +161,7 @@ function Barre({ gestion, trips, trip, couleur, initiale, invitations, syncing, 
   )
 }
 
-export default function TripHeader({ lecteur, onDiscord, gestion, monId, mesDates, arrivee, onChange, tab, setTab, train, trip, trips, days, valise, valiseDe, depense, uid, userName, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
+export default function TripHeader({ exemple, lecteur, onDiscord, gestion, monId, mesDates, arrivee, onChange, tab, setTab, train, trip, trips, days, valise, valiseDe, depense, uid, userName, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
   onSelectTrip, onNewTrip, onCopie, onEditTrip, onDeleteTrip, onUpdateTrip, onOpenVoyageurs, onSignOut, onAjouter, onPoinconner, meteo }) {
   const [ouvert, setOuvert] = useState(null) // null | 'sejours' | 'compte' | 'partage'
   const [copie, setCopie] = useState(null)
@@ -176,7 +176,12 @@ export default function TripHeader({ lecteur, onDiscord, gestion, monId, mesDate
   const grand = tab === 'dashboard' && trip && !trip.options?.length
   const fermer = () => setOuvert(null)
   const va = t => { setTab(t); fermer() }
-  const compte = [
+  const compte = exemple ? [
+    ['voyageurs', 'Voyageurs du séjour', () => { onOpenVoyageurs(); fermer() }],
+    ['faq', 'Aide', () => va('faq')],
+    ['compte', 'Créer mon compte', exemple.creer],
+    ['sortie', "Quitter l'exemple", onSignOut],
+  ] : [
     ['compte', invitations ? `Mes informations (${invitations} invitation${s(invitations)})` : 'Mes informations', () => va('compte')],
     trips.length > 0 && ['valise', 'Gérer mes séjours', () => setOuvert('sejours')],
     trip && ['voyageurs', 'Voyageurs du séjour', () => { onOpenVoyageurs(); fermer() }],
@@ -189,7 +194,7 @@ export default function TripHeader({ lecteur, onDiscord, gestion, monId, mesDate
 
   return (
     <>
-      <Barre gestion={gestion} trips={trips} trip={trip} couleur={c.near} initiale={initiale} invitations={invitations} syncing={syncing} onAccueil={() => setTab('dashboard')}
+      <Barre exemple={!!exemple} gestion={gestion || !!exemple} trips={trips} trip={trip} couleur={c.near} initiale={initiale} invitations={invitations} syncing={syncing} onAccueil={() => setTab('dashboard')}
         onSelect={onSelectTrip} onNew={onNewTrip} onGerer={() => setOuvert('sejours')} onCompte={() => setOuvert('compte')} />
       <header className={`q9-hero${grand ? '' : ' court'}${train.tire ? ' tire' : ''}`} style={{ background: c.sky, '--gare': train.gare }}>
         <Paysage c={c} decor={page ? decorDe(null) : decorDe(trip, etapes.length > 1 ? etapes[etape]?.name : '')} ciel={page ? null : tombe(meteo)} />
@@ -234,7 +239,7 @@ export default function TripHeader({ lecteur, onDiscord, gestion, monId, mesDate
         </Fenetre>
       )}
       {copie && <Dupliquer trip={trips.find(t => t.id === copie.id) || copie} uid={uid} onClose={() => setCopie(null)} onCopie={(...a) => { onCopie(...a); setCopie(null) }} />}
-      {ouvert === 'partage' && <ShareModal trip={trips.find(t => t.id === trip.id)} uid={gestion ? null : uid} onDiscord={onDiscord} onClose={fermer} />}
+      {ouvert === 'partage' && <ShareModal trip={trips.find(t => t.id === trip.id)} uid={gestion || exemple ? null : uid} onDiscord={onDiscord} onClose={fermer} />}
     </>
   )
 }

@@ -7,6 +7,7 @@ import QRCode from './QRCode'
 import DayPicker from './DayPicker'
 import Rendezvous from './Rendezvous'
 import { presenceText, tripDates } from '../utils/presence'
+import { exemple } from '../utils/exemple'
 
 const EXPIRES = [['Sans limite de temps', ''], ['24 heures', 86400000], ['7 jours', 604800000], ['30 jours', 2592000000]]
 const USES = [['Sans limite', ''], ['1 personne', 1], ['3 personnes', 3], ['5 personnes', 5], ['10 personnes', 10]]
@@ -27,9 +28,10 @@ export default function InvitePanel({ trip, uid, admin, onInvite, onChange }) {
   const isOwner = trip.ownerUid === uid || admin
 
   const load = () => getShareLinks(uid, trip.id).then(setLinks).catch(() => {})
-  useEffect(() => { if (isOwner && !admin) load() }, [trip.id, isOwner])
+  useEffect(() => { if (isOwner && !admin && !exemple.actif) load() }, [trip.id, isOwner])
 
   const chef = trip.voyageurs?.find(v => v.uid && v.uid === trip.ownerUid)?.name
+  if (exemple.actif) return <p>Tes amis montent à bord par e-mail, avec un lien ou un QR code, pour tout le séjour ou quelques jours. Ici, c'est un exemple : personne n'est invité.</p>
   if (!isOwner) return <p>{chef ? `Demande à ${chef}, qui organise ce séjour : ` : 'Demande à l\'organisateur : '}lui seul peut inviter.</p>
 
   const invite = async e => {

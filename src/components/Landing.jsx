@@ -100,10 +100,10 @@ function CodeForm({ onCode }) {
   )
 }
 
-export default function Landing({ onCode, invited, inviteName, onCancelInvite }) {
+export default function Landing({ inscrire, onExemple, onCode, invited, inviteName, onCancelInvite }) {
   const [heure, setHeure] = useState(moment)
   const [billet] = useState(choisirDestination)
-  const [dialog, setDialog] = useState(null) // null | 'signup' | 'login' | 'code'
+  const [dialog, setDialog] = useState(inscrire ? 'signup' : null) // null | 'signup' | 'login' | 'code'
   const [sac, setSac] = useState([true, true, true, false])
   const [ajouts, setAjouts] = useState([true, false, false])
   const [votes, setVotes] = useState([false, false])
@@ -138,7 +138,10 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
                 <button className="q9-btn" onClick={inscription}>Créer un séjour</button>
                 <button className="q9-btn q9-vide" onClick={() => setDialog('code')}>J'ai un code</button>
               </div>
-              <button className="q9-lien q9-voir" onClick={() => setDialog('film')}>Voir la vidéo, une minute</button>
+              <div className="q9-voir">
+                {onExemple && <button className="q9-lien" onClick={onExemple}>Visiter un séjour exemple</button>}
+                <button className="q9-lien" onClick={() => setDialog('film')}>Voir la vidéo, une minute</button>
+              </div>
             </div>
             <div className="q9-billet">
               <div className="q9-bande"><span>Billet de séjour</span><span>Quai 9</span></div>
@@ -169,6 +172,20 @@ export default function Landing({ onCode, invited, inviteName, onCancelInvite })
           {photo?.credit && <small>Photo : <a href={`${photo.creditUrl}?utm_source=quai9&utm_medium=referral`} target="_blank" rel="noreferrer">{photo.credit}</a> sur <a href="https://unsplash.com/?utm_source=quai9&utm_medium=referral" target="_blank" rel="noreferrer">Unsplash</a></small>}
         </div>
       </div>
+
+      {onExemple && (
+        <section className="q9-essai">
+          <div className="q9-in q9-duo">
+            <div>
+              <h2>Monte à bord, sans compte</h2>
+              <p>Quatre amis, cinq jours à Annecy. Fais rouler le train d'un écran à l'autre, coche la valise, ajoute une activité : c'est le vrai site, et rien n'est enregistré.</p>
+              <p>Passe d'avant à après le départ : le séjour change avec toi.</p>
+              <button className="q9-btn q9-jaune" onClick={onExemple}>Ouvrir le séjour exemple</button>
+            </div>
+            <div className="q9-telephone"><iframe src="/?exemple" title="Aperçu du séjour exemple" loading="lazy" /></div>
+          </div>
+        </section>
+      )}
 
       <section className="q9-ia">
         <div className="q9-in q9-duo">

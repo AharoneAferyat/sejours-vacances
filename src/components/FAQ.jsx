@@ -27,6 +27,7 @@ const SECTIONS = [
     OPTIONS.confier && { q: "Je peux laisser quelqu'un d'autre organiser ?", a: "Oui. Dans 'Voyageurs du séjour', ouvre son prénom, puis clique sur 'Lui confier le séjour'. Tu restes à bord comme invité." },
     OPTIONS.droits && { q: "Je peux empêcher les autres de changer le programme ?", a: "Oui, si tu organises le séjour. Dans 'Voyageurs du séjour', règle 'Le programme' sur 'Moi seul peux le changer'. Les autres gardent leurs bagages, leurs billets, le budget, les votes et les messages." },
     { q: "Et si j'ai reçu un code ?", a: "Sur la page d'accueil, clique sur « J'ai un code », puis crée ton compte ou connecte-toi." },
+    OPTIONS.exemple && { q: "Comment montrer le site à un ami sans compte ?", a: "Envoie-lui l'adresse du site suivie de /?exemple. Il visite un séjour exemple, avant, pendant et après le départ. Rien n'est enregistré." },
     { q: "Pourquoi je ne vois pas mon invitation ?", a: "Vérifie que ton ami a utilisé le même e-mail que celui de ton compte, et que tu as confirmé cet e-mail en cliquant sur le lien reçu à l'inscription." },
     { q: "Comment gérer les voyageurs ?", a: "Clique sur 'Mon compte' en haut à droite, puis sur 'Voyageurs du séjour'. Tu peux ajouter quelqu'un, choisir ses jours ou le retirer." },
     OPTIONS.prenoms && { q: "Comment changer un prénom ?", a: "Le tien se change dans 'Mon compte', 'Mes informations'. Pour un voyageur sans compte, ouvre son prénom dans 'Voyageurs du séjour'." },

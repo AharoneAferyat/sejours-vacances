@@ -2,6 +2,7 @@ import { Roule } from './Paysage'
 import Icon from './Icon'
 import { Choix } from './Champs'
 import { useEffect, useRef, useState } from 'react'
+import { exemple } from '../utils/exemple'
 import { demandeIA } from '../utils/demandeIA'
 import { panneIA } from '../utils/erreursIA'
 
@@ -17,7 +18,7 @@ function formatDate(dateStr) {
 }
 
 async function callGemini(prompt) {
-  const r = await demandeIA('gemini', { prompt })
+  const r = await demandeIA('gemini', { prompt, exemple: exemple.actif || undefined })
   if (!r.ok) throw new Error(r.error)
   return r.data // tableau déjà lu par le serveur
 }

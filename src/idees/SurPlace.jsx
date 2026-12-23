@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getTodayStr } from '../utils'
 import { daysOf, datesOf } from '../utils/presence'
 import { seulementMoi } from '../utils/prive'
-import { ecart } from '../utils/texte'
 import { alertes, HORIZON } from '../utils/alertes'
 import { dansCombien, lieuxDe } from '../utils/meteoValise'
 import { usePrevisions } from '../hooks/usePrevisions'
@@ -15,7 +14,7 @@ const heure = (d, timeZone) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', 
 const date = (d, timeZone) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone })
 // Minutes d'avance d'un fuseau sur l'heure universelle, à cet instant (l'heure d'été est comprise)
 const avance = (d, timeZone) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(d).map(x => [x.type, +x.value])); return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(d / 60000) * 60000) / 60000) }
-const ecartDit = m => { const a = Math.abs(m), h = Math.floor(a / 60), mn = a % 60; return `${h ? `${h} h` : ''}${h && mn ? ' ' : ''}${mn ? `${mn} min` : ''} ${m > 0 ? 'de plus' : 'de moins'} que chez toi` }
+const ecartDit = m => { const a = Math.abs(m), h = Math.floor(a / 60), mn = a % 60; return `${h ? `${h} h` : ''}${h && mn ? ' ' : ''}${mn ? `${mn} min` : ''} ${m > 0 ? 'de plus' : 'de moins'} que là-bas` }
 
 function useHeure() {
   const [d, setD] = useState(() => new Date())
@@ -38,35 +37,59 @@ export function useAlertes(trip, vid) {
   return alertes(jours, programme, today, (trip.destinations?.length || 0) > 1)
 }
 
+const ListeAlertes = ({ l }) => <>
+  <ul>{l.map(a => <li key={a.id} className={a.grave ? 'grave' : undefined}><Icon name="alerte" size={22} />{a.texte}</li>)}</ul>
+  <small>D'après les prévisions Open-Meteo. En France, les alertes officielles sont sur <a href="https://vigilance.meteofrance.fr" target="_blank" rel="noreferrer">Météo France Vigilance</a>.</small>
+</>
+
 export function Alertes({ trip, vid }) {
   const l = useAlertes(trip, vid)
-  if (!l.length) return null
+  return l.length > 0 && <div className="q9-alertes" role="status"><ListeAlertes l={l} /></div>
+}
+
+// Un mot en volets : une lettre qui change fait tourner son volet, comme sur les vieux panneaux
+// `large` : un nom de lieu, dont les volets rétrécissent quand un mot est trop long pour la ligne
+function Volets({ texte, large }) {
+  const mots = (texte.length > 28 ? texte.slice(0, 27).trimEnd() + '.' : texte).toUpperCase().match(/[^\s-]+-?|-/g) || []
+  return <span className={`q9-volets${large ? ' large' : ''}`} style={{ '--long': Math.max(...mots.map(m => m.length)) }}><span className="q9-lu">{texte}</span><span aria-hidden="true">{mots.map((mot, m) => <span key={m}>{[...mot].map((c, i) => <i key={i + c} className={c === ':' ? 'deux' : c === '-' ? 'trait' : undefined} style={{ '--n': m * 3 + i }}>{c}</i>)}</span>)}</span></span>
+}
+
+// L'horloge ronde du quai. La trotteuse avance toute seule, sans redessiner la page.
+function Horloge({ d, zone }) {
+  const [h, m] = heure(d, zone).split(':').map(Number), aiguille = useRef(null)
+  useEffect(() => { const tourne = () => aiguille.current?.setAttribute('transform', `rotate(${new Date().getSeconds() * 6} 50 50)`); tourne(); const id = setInterval(tourne, 1000); return () => clearInterval(id) }, [])
   return (
-    <div className="q9-alertes" role="status">
-      <ul>{l.map(a => <li key={a.id} className={a.grave ? 'grave' : undefined}><Icon name="alerte" size={22} />{a.texte}</li>)}</ul>
-      <small>D'après les prévisions Open-Meteo. En France, les alertes officielles sont sur <a href="https://vigilance.meteofrance.fr" target="_blank" rel="noreferrer">Météo France Vigilance</a>.</small>
-    </div>
+    <svg className="q9-horloge-quai" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="47" fill="#fff" stroke="#cfcbe2" strokeWidth="5" />
+      {[...Array(60)].map((_, i) => <path key={i} d={i % 5 ? 'M50 9v3' : 'M50 9v9'} stroke="#1d1838" strokeWidth={i % 5 ? 1.2 : 3.4} transform={`rotate(${i * 6} 50 50)`} />)}
+      <path d="M50 57V28" stroke="#1d1838" strokeWidth="6" transform={`rotate(${h * 30 + m / 2} 50 50)`} />
+      <path d="M50 58V14" stroke="#1d1838" strokeWidth="4.5" transform={`rotate(${m * 6} 50 50)`} />
+      <g ref={aiguille} fill="#d13f1f" stroke="#d13f1f"><path d="M50 60V26" strokeWidth="1.8" /><circle cx="50" cy="24" r="4.5" /><circle cx="50" cy="50" r="2" /></g>
+    </svg>
   )
 }
 
-// En haut du séjour : l'heure et le temps qu'il fait là-bas, comme sur un panneau de gare
+// En haut du séjour : l'heure et le temps qu'il fait là-bas, sur un panneau de gare
 export default function SurPlace({ trip, complet, vid, lieu }) {
-  const d = useHeure(), { weather } = useWeather(trip.lat, trip.lon), zone = useFuseau(trip.lat, trip.lon, weather?.zone)
-  const diff = zone ? avance(d, zone) - avance(d, ICI) : 0, dedans = trip.startDate && ecart(getTodayStr(), trip.startDate) <= 0
+  const d = useHeure(), { weather } = useWeather(trip.lat, trip.lon), zone = useFuseau(trip.lat, trip.lon, weather?.zone), infos = useAlertes(complet, vid)
+  const diff = zone ? avance(d, zone) - avance(d, ICI) : 0, jour = date(d, zone || undefined), chez = date(d)
+  const versMeteo = () => document.getElementById('meteo')?.scrollIntoView({ behavior: 'smooth' })
   return (
     <section className="q9-surplace">
       <div className="q9-in">
         <div className="q9-tableau">
-          <div className="q9-tableau-heure">
-            <span>{zone && !(dedans && !diff) ? `Heure à ${lieu}` : 'Heure locale'}</span>
-            <strong><time>{heure(d, zone || undefined)}</time></strong>
-            <b>{date(d, zone || undefined)}</b>
-          </div>
-          {diff !== 0 && <div className="q9-tableau-heure"><span>Chez toi</span><strong><time>{heure(d)}</time></strong><b>{date(d)}</b><small>{`${lieu} : ${ecartDit(diff)}`}</small></div>}
-          {weather && <a className="q9-tableau-ciel" href="#meteo" onClick={e => { e.preventDefault(); document.getElementById('meteo')?.scrollIntoView({ behavior: 'smooth' }) }}><Ciel code={weather.wc ?? 3} nuit={weather.nuit} size={58} /><span><b>{weather.temp}°</b><small>{weather.label || 'En ce moment'}, ressenti {weather.feelsLike}°</small><small className="q9-lien">Heure par heure</small></span></a>}
-          <p>UTC <time>{heure(d, 'UTC')}</time></p>
+          <div className="q9-tableau-tete"><b>{jour}</b><Horloge d={d} zone={zone || undefined} /></div>
+          <ul>
+            <li>
+              <time><Volets texte={heure(d, zone || undefined)} /></time>
+              <Volets large texte={zone ? lieu : 'Heure locale'} />
+              {weather && <button className="q9-tableau-ciel" onClick={versMeteo} aria-label={`${weather.temp} degrés, ${weather.label || 'en ce moment'}. Voir la météo heure par heure`}><Ciel code={weather.wc ?? 3} nuit={weather.nuit} size={46} /><Volets texte={`${weather.temp}°`} /><small><u>{weather.label || 'Heure par heure'}</u>Ressenti {weather.feelsLike}°</small></button>}
+            </li>
+            {diff !== 0 && <li><time><Volets texte={heure(d)} /></time><Volets large texte="Chez toi" /><small>{ecartDit(-diff)}{chez !== jour && `, ${chez.replace(/ \d{4}$/, '')}`}</small></li>}
+            <li className="petit"><time><Volets texte={heure(d, 'UTC')} /></time><Volets large texte="UTC" /><small>Heure universelle</small></li>
+          </ul>
+          {infos.length > 0 && <div className="q9-tableau-infos" role="status"><b>Info voyageurs</b><ListeAlertes l={infos} /></div>}
         </div>
-        <Alertes trip={complet} vid={vid} />
       </div>
     </section>
   )

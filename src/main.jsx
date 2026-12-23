@@ -8,6 +8,7 @@ import './theme.css'
 import './appli.css'
 import './champs.css'
 import './idees/idees.css'
+import './passages.css'
 import { installe } from './utils/horsLigne'
 
 installe()

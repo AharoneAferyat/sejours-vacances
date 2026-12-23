@@ -1,5 +1,6 @@
 // Pourquoi l'IA n'a pas répondu, dit simplement. Le mot entre parenthèses aide à dépanner.
 export const PANNES_IA = {
+  EXEMPLE: "C'est un séjour exemple : l'IA t'attend dans le tien, une fois ton compte créé.",
   LIMITE_JOUR: "Tu as utilisé toutes tes demandes à l'IA pour aujourd'hui (30). Reviens demain.",
   CONNEXION: 'Ta connexion a expiré. Recharge la page puis réessaie.',
   SANS_CLE: "L'IA n'est pas branchée sur le site : il manque sa clé Google. (SANS_CLE)",

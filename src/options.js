@@ -18,5 +18,7 @@ export const OPTIONS = {
   bilan: true,        // 17. Le souvenir en image, à partager à la fin
   surPlace: true,     // 18. L'heure, la météo et les alertes du lieu, en haut du séjour
   moments: true,      // 19. La veille, le dernier jour et le retour
+  passages: true,     // 20. Les écrans s'enchaînent en douceur, et les blocs arrivent en défilant
+  exemple: true,      // 21. Le séjour exemple, ouvert depuis la page d'accueil
   legal: true,        // 14. Page « Confidentialité et mentions légales »
 }
