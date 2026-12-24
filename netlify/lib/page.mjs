@@ -47,7 +47,7 @@ function ouvre(adresse, { lookup, signal }) {
     if (!['http:', 'https:'].includes(u.protocol) || u.port || u.username || (isIP(nu) && !adressePublique(nu))) return ko(new Error('adresse interdite'))
     const req = (u.protocol === 'https:' ? https : http).get(u, {
       lookup, signal, agent: false,
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Quai9/1.0)', Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'fr-FR,fr;q=0.9', 'Accept-Encoding': 'gzip, br, deflate' },
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Wagon9/1.0)', Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'fr-FR,fr;q=0.9', 'Accept-Encoding': 'gzip, br, deflate' },
     }, res => {
       const { statusCode: code, headers: h } = res
       if (code >= 300 && code < 400 && h.location) { res.destroy(); return ok({ vers: new URL(h.location, u).href }) }

@@ -8,7 +8,7 @@ const MAX_PAR_JOUR = 400 // Gmail s'arrête à 500 destinataires
 const plus = (date, n) => new Date(Date.parse(date + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10)
 export const aujourdhui = (d = new Date()) => d.toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' })
 const jour = d => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-const PIED = "Tu reçois cet e-mail parce que tu participes à ce séjour sur Quai 9. Pour ne plus en recevoir : Mon compte, Mes informations, Rappels par e-mail."
+const PIED = "Tu reçois cet e-mail parce que tu participes à ce séjour sur Wagon 9. Pour ne plus en recevoir : Mon compte, Mes informations, Rappels par e-mail."
 
 // Le contenu pour une personne. `reste` : 1 (la veille) ou 7 (une semaine avant).
 export function rappel(sejour, moi, reste) {

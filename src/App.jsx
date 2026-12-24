@@ -99,7 +99,7 @@ function Appli({ store, inscrire, onExemple }) {
   })
   const [inviteName, setInviteName] = useState('') // nom du séjour du lien d'invitation
   const [modele, setModele] = useState(null)
-  // Lien à transformer en séjour (null : fenêtre fermée). Rempli tout seul quand une page est partagée vers Quai 9 depuis un téléphone.
+  // Lien à transformer en séjour (null : fenêtre fermée). Rempli tout seul quand une page est partagée vers Wagon 9 depuis un téléphone.
   const [importLien, setImportLien] = useState(() => {
     const p = new URLSearchParams(window.location.search)
     const recu = [p.get('page'), p.get('texte')].filter(Boolean).join(' ')

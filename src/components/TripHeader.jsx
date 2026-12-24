@@ -26,7 +26,7 @@ const PAGES = {
   globalbudget: ['Tous tes budgets', 'Séjour par séjour'],
   faq: ['Besoin d\'aide ?', 'Le tour du site en une minute, ou la réponse à ta question.'],
   carnet: ['Mes voyages', 'Tous les billets que tu as poinçonnés'],
-  legal: ['Tes données', 'Ce que Quai 9 garde, et ce que tu peux demander'],
+  legal: ['Tes données', 'Ce que Wagon 9 garde, et ce que tu peux demander'],
   admin: ['Administration', 'Les comptes et les séjours du site'],
 }
 
@@ -78,7 +78,7 @@ function Billet({ trip, arrivee, onChange, mesDates, onPoinconner }) {
   const termine = trip.days?.length > 0 && trip.days.every(d => estPoinconne(d, getTodayStr()))
   return (
     <div className="q9-billet perce">
-      <div className="q9-bande"><span>Billet de séjour</span><span>Quai 9</span></div>
+      <div className="q9-bande"><span>Billet de séjour</span><span>Wagon 9</span></div>
       <div className="q9-photo"><img src={tripPhoto(trip)} alt="" /><strong className={trip.name.length > 22 ? 'long' : undefined}>{trip.name}</strong>{termine && <em className="q9-tampon">Voyage terminé</em>}</div>
       <dl>
         {du && <div><dt>Départ</dt><dd>{jourCourt(du)}</dd></div>}
@@ -137,7 +137,7 @@ function Barre({ exemple, gestion, trips, trip, couleur, initiale, invitations, 
 
   return (
     <div className={`q9-barre${trips.length ? '' : ' vide'}`} style={{ background: couleur }}>
-      <button className="q9-accueil" onClick={onAccueil} aria-label="Quai 9, retour au séjour"><Logo size={32} /></button>
+      <button className="q9-accueil" onClick={onAccueil} aria-label="Wagon 9, retour au séjour"><Logo size={32} /></button>
       {trips.length > 0 && (
         <nav aria-label="Mes séjours">
           <ul ref={liste}>

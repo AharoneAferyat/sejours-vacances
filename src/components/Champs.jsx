@@ -2,7 +2,7 @@ import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState 
 import { createPortal } from 'react-dom'
 import Icon from './Icon'
 
-// Les champs dessinés pour Quai 9 : date, heure, liste, case à cocher.
+// Les champs dessinés pour Wagon 9 : date, heure, liste, case à cocher.
 // Ils s'utilisent comme les champs du navigateur : `value`, et `onChange({ target: { value } })`.
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

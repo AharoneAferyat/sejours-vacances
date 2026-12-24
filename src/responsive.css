@@ -123,3 +123,6 @@
 .q9-inviter .q9-ligne { flex-wrap: wrap; } .q9-inviter .q9-ligne > span { flex: 1 1 190px; min-width: 0; } .q9-inviter > .btn + .q9-ligne { margin-top: 12px; }
 .q9-inviter .q9-ligne:has(.btn-danger) > span { flex-basis: 100%; }
 @media (max-width: 359px) { .q9-inviter .q9-ligne .btn { padding-inline: 11px; } }
+
+/* Très petits téléphones : le logo et « Mon compte » restent sur la même ligne */
+@media (max-width: 359px) { .q9-barre .q9-logo { font-size: 27px !important; } .q9-barre .q9-moi { padding-right: 12px; gap: 6px; font-size: 15px; } }

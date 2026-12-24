@@ -34,7 +34,7 @@ function nextDay(trip) {
 export const MESSAGES = [
   { id: 'invitation', nom: 'Invitation', contenu: trip => ({
     emoji: '🚆', titre: `On part : ${trip.name}`, intro: cap(range(trip)), objet: `Rejoins-nous : ${trip.name}`,
-    fin: 'Rejoins le séjour sur Quai 9 pour voir le programme, le budget et les infos.', court: 'Rejoins-nous sur Quai 9', parties: partRdv(trip),
+    fin: 'Rejoins le séjour sur Wagon 9 pour voir le programme, le budget et les infos.', court: 'Rejoins-nous sur Wagon 9', parties: partRdv(trip),
   }) },
   { id: 'infos', nom: 'Infos pratiques', contenu: trip => {
     const lieux = trip.destinations?.length ? trip.destinations : [trip]
@@ -102,6 +102,7 @@ export function calendarFile(trip) {
   const d = iso => iso.replaceAll('-', '')
   const after = iso => { const x = new Date(iso + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10) }
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '')
+  // « @quai9 » (ancien nom du site) doit rester : le changer mettrait les événements en double dans les agendas
   const event = (id, lines) => ['BEGIN:VEVENT', `UID:${id}@quai9`, `DTSTAMP:${stamp}`, ...lines, 'END:VEVENT']
   const place = trip.accommodation || trip.destination
   const events = event(trip.id, [`DTSTART;VALUE=DATE:${d(trip.startDate)}`, `DTEND;VALUE=DATE:${d(after(trip.endDate))}`, `SUMMARY:${esc(trip.name)}`, place && `LOCATION:${esc(place)}`].filter(Boolean))
@@ -112,5 +113,5 @@ export function calendarFile(trip) {
   for (const { date } of lesRdv(trip)) { const r = rdvDu(trip, date); if (r.heure) events.push(...event(`rdv-${date}-${trip.id}`, [`DTSTART:${d(date)}T${r.heure.replace(':', '')}00`, `SUMMARY:${esc(`Rendez-vous : ${trip.name}`)}`, r.lieu && `LOCATION:${esc(r.lieu)}`].filter(Boolean))) }
   // La norme limite une ligne à 75 octets : la suite commence par une espace
   const fold = line => { const out = []; let cur = ''; for (const c of line) { if (new TextEncoder().encode(cur + c).length > 73) { out.push(cur); cur = '' } cur += c } return [...out, cur].join('\r\n ') }
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Quai 9//FR', ...events, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n'
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wagon 9//FR', ...events, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n'
 }

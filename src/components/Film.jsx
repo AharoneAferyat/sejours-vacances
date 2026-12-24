@@ -11,7 +11,7 @@ export default function Film({ auto = false }) {
   const [lancee, setLancee] = useState(false)
   const [coupe, setCoupe] = useState(false) // le navigateur a refusé le son
   const ref = useRef(null), refuse = useRef(false)
-  const nom = haut ? 'quai9-telephone' : 'quai9'
+  const nom = haut ? 'wagon9-telephone' : 'wagon9'
 
   const lance = () => { setLancee(true); ref.current.play().catch(() => setLancee(false)) }
   useEffect(() => {
@@ -45,7 +45,7 @@ export default function Film({ auto = false }) {
     <div className={`q9-film${haut ? ' haut' : ''}`}>
       <video ref={ref} src={`/${nom}.mp4`} poster={`/${nom}.jpg`} preload="none" playsInline controls={lancee}
         onVolumeChange={e => { if (!e.target.muted) { refuse.current = false; setCoupe(false); garde('oui') } else if (!refuse.current) garde('non') }}
-        aria-label="Présentation de Quai 9 en vidéo, sans voix, avec les textes à l'écran" />
+        aria-label="Présentation de Wagon 9 en vidéo, sans voix, avec les textes à l'écran" />
       {!lancee && <button onClick={lance}><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26"><path d="M6 3.500V20.500L21 12Z" fill="currentColor" /></svg>Lancer la vidéo</button>}
       {lancee && coupe && <button className="q9-son" onClick={() => { ref.current.muted = false }}>Mettre le son</button>}
     </div>

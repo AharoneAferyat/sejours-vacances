@@ -53,14 +53,14 @@ export default function InvitePanel({ trip, uid, admin, onInvite, onChange }) {
   }
   const copy = async code => { try { await navigator.clipboard.writeText(linkOf(code)); setCopied(code); setTimeout(() => setCopied(null), 2000) } catch { setError(`Copie impossible. Voici le lien : ${linkOf(code)}`) } }
   const over = l => (l.expiresAt && Date.now() > l.expiresAt ? 'Expiré' : l.maxUses && l.usedCount >= l.maxUses ? 'Complet' : null)
-  const mail = `mailto:${sent}?subject=${encodeURIComponent(`Rejoins-moi : ${trip.name}`)}&body=${encodeURIComponent(`Salut ! Je t'ai invité dans notre séjour « ${trip.name} » sur Quai 9. Crée ton compte avec cette adresse e-mail et tu verras l'invitation : ${window.location.origin}`)}`
+  const mail = `mailto:${sent}?subject=${encodeURIComponent(`Rejoins-moi : ${trip.name}`)}&body=${encodeURIComponent(`Salut ! Je t'ai invité dans notre séjour « ${trip.name} » sur Wagon 9. Crée ton compte avec cette adresse e-mail et tu verras l'invitation : ${window.location.origin}`)}`
 
   return (
     <div className="q9-inviter">
       <DayPicker trip={trip} value={days} onChange={setDays} label="Pour quels jours ?" />
       <Rendezvous trip={trip} date={(days || tripDates(trip))[0]} onChange={onChange} />
       <form onSubmit={invite} className="form-group">
-        <label htmlFor="inviter-email">Par e-mail : l'invitation arrive dans son compte Quai 9</label>
+        <label htmlFor="inviter-email">Par e-mail : l'invitation arrive dans son compte Wagon 9</label>
         <div className="add-row">
           <input id="inviter-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="ami@mail.com" />
           <button className="btn btn-primary">Inviter</button>

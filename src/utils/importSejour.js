@@ -161,7 +161,7 @@ const noteDepenses = (l, jours, vid) => aCompter(l).map(d => {
 
 // `avant`, `apres` : { date, lieu } si la personne arrive plus tôt ou repart plus tard. Avec un lieu, c'est une étape à part.
 // Dans `s.jours`, le jour 1 est le début du programme : la veille est le jour 0.
-// Le séjour lu par l'IA, au format de Quai 9.
+// Le séjour lu par l'IA, au format de Wagon 9.
 export function construitSejour(s, { nom, debut, lien, avant, apres }) {
   const fin = ajouteJours(debut, s.nbJours - 1), n0 = avant ? ecart(avant.date, debut) : 0, n1 = apres ? ecart(fin, apres.date) : 0
   const tous = Array.from({ length: n0 + s.nbJours + n1 }, (_, k) => {

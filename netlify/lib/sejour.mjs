@@ -118,7 +118,7 @@ const triDepenses = v => liste(v, 30).map(d => ({
   categorie: parmi(d?.categorie, ['transport', 'repas', 'activites', 'hebergement', 'courses'], 'autre'), date: jourValable(mot(d?.date, 10)), ref: mot(d?.ref, 60), pour: pourQui(d?.pour),
 })).filter((d, i) => d.titre && !(d.montant < 0) && v[i].montant !== 0)
 
-// Ne garde que ce que Quai 9 sait afficher. Renvoie null si on n'y trouve pas de séjour.
+// Ne garde que ce que Wagon 9 sait afficher. Renvoie null si on n'y trouve pas de séjour.
 export function trierSejour(r) {
   if (!r || r.sejour === false) return null
   const jours = liste(r.jours, 31).map((j, i) => ({

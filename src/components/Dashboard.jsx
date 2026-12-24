@@ -319,7 +319,7 @@ export default function Dashboard({ trip, complet, retrouve, uid, admin, chef, m
           </div>
           <div>
             <h2>{!budget ? 'Ce que ça te coûte' : depense > budget ? 'Le budget est dépassé' : 'Le budget tient'}</h2>
-            <p>{!budget ? 'Note ce que chacun paie : Quai 9 calcule qui doit combien.' : depense > budget ? `Tu as dépensé ${euros(depense - budget)} de plus que prévu.` : fini ? `Il t'est resté ${euros(budget - depense)}.` : `Il te reste ${euros(budget - depense)} pour les repas et les sorties.`}</p>
+            <p>{!budget ? 'Note ce que chacun paie : Wagon 9 calcule qui doit combien.' : depense > budget ? `Tu as dépensé ${euros(depense - budget)} de plus que prévu.` : fini ? `Il t'est resté ${euros(budget - depense)}.` : `Il te reste ${euros(budget - depense)} pour les repas et les sorties.`}</p>
             <button className="q9-btn" onClick={() => setTab('budget')}>Voir les comptes</button>
           </div>
         </div>

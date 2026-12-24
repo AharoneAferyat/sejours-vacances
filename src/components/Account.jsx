@@ -46,7 +46,7 @@ export default function Account({ user, invitations, trips, onAccepted, onSignOu
       </div>}
       {OPTIONS.legal && <div className="info-card">
         <h3>Tes données</h3>
-        <p>Ce que Quai 9 garde, qui peut le voir, et comment demander une copie.</p>
+        <p>Ce que Wagon 9 garde, qui peut le voir, et comment demander une copie.</p>
         <button className="btn" onClick={onLegal}>Lire la page</button>
       </div>}
       <div className="info-card">

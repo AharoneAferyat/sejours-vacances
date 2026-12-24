@@ -67,7 +67,7 @@ export default function AuthForm({ mode: first = 'signup', invite }) {
       {mode === 'reset' && <button type="button" className="q9-lien" onClick={() => go('login')}>Retour à la connexion</button>}
       {mode !== 'reset' && (
         <p className="q9-bascule">
-          {mode === 'signup' ? 'Tu as déjà un compte ?' : 'Première fois sur Quai 9 ?'}
+          {mode === 'signup' ? 'Tu as déjà un compte ?' : 'Première fois sur Wagon 9 ?'}
           <button type="button" className="q9-btn" onClick={() => go(mode === 'signup' ? 'login' : 'signup')}>{mode === 'signup' ? 'Se connecter' : 'Créer un compte'}</button>
         </p>
       )}

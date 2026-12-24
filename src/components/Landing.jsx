@@ -142,7 +142,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
           </div>
           <div className="q9-duo">
             <div>
-              <h1><span>Rendez-vous</span> quai&nbsp;9</h1>
+              <h1><span>Rendez-vous</span> wagon&nbsp;9</h1>
               <p className="q9-lead">De « on part où ? » au dernier souvenir : l'IA vous aide à bâtir le programme, et le budget, les valises et les invitations suivent au même endroit.</p>
               <div className="q9-actions">
                 <button className="q9-btn" onClick={inscription}>Créer un séjour</button>
@@ -154,7 +154,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
               </div>
             </div>
             <div className="q9-billet">
-              <div className="q9-bande"><span>Billet de séjour</span><span>Quai 9</span></div>
+              <div className="q9-bande"><span>Billet de séjour</span><span>Wagon 9</span></div>
               <div className="q9-photo">
                 {!photoKo && <img src={photo?.url || billet.secours} alt={`Vue de ${billet.nom}`} onError={() => setPhotoKo(true)} />}
                 <strong>{billet.nom}</strong>
@@ -179,7 +179,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
           <div>
             {Object.keys(CIELS).map(k => <button key={k} aria-pressed={k === heure} onClick={() => setHeure(k)}>{LABELS[k]}</button>)}
           </div>
-          {photo?.credit && <small>Photo : <a href={`${photo.creditUrl}?utm_source=quai9&utm_medium=referral`} target="_blank" rel="noreferrer">{photo.credit}</a> sur <a href="https://unsplash.com/?utm_source=quai9&utm_medium=referral" target="_blank" rel="noreferrer">Unsplash</a></small>}
+          {photo?.credit && <small>Photo : <a href={`${photo.creditUrl}?utm_source=wagon9&utm_medium=referral`} target="_blank" rel="noreferrer">{photo.credit}</a> sur <a href="https://unsplash.com/?utm_source=wagon9&utm_medium=referral" target="_blank" rel="noreferrer">Unsplash</a></small>}
         </div>
       </div>
 
@@ -254,7 +254,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
         <div className="q9-in q9-duo">
           <div>
             <h2>Le jour J, tout est affiché</h2>
-            <p>Chaque journée a son planning. Sur place, Quai 9 s'ouvre sur la suite : le prochain rendez-vous, le temps qu'il fait et ce qu'il faut mettre dans le sac. Les numéros de train et les réservations sont à portée de main, même sans réseau.</p>
+            <p>Chaque journée a son planning. Sur place, Wagon 9 s'ouvre sur la suite : le prochain rendez-vous, le temps qu'il fait et ce qu'il faut mettre dans le sac. Les numéros de train et les réservations sont à portée de main, même sans réseau.</p>
           </div>
           <div className="q9-panneau">
             <div className="q9-panneau-tete" aria-hidden="true"><span>Heure</span><span>Destination</span><span>13:50</span></div>
@@ -271,7 +271,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
           </div>
           <div>
             <h2>Qui doit combien, sans calculette</h2>
-            <p>Chacun note ce qu'il paie. Quai 9 partage les dépenses et indique les remboursements à faire à la fin. Si Jo ne vient que deux jours, son partage en tient compte.</p>
+            <p>Chacun note ce qu'il paie. Wagon 9 partage les dépenses et indique les remboursements à faire à la fin. Si Jo ne vient que deux jours, son partage en tient compte.</p>
             <p>Vous n'avez pas payé le même prix ? Chacun voit son propre total. Tes billets et tes dépenses à toi restent cachés du groupe.</p>
           </div>
         </div>
@@ -310,7 +310,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
       {OPTIONS.legal && dialog === 'legal' && !invited && <Dialog label="Confidentialité et mentions légales" onClose={() => setDialog(null)}><Legal /></Dialog>}
       {dialog === 'code' && !invited && <Dialog label="Entrer un code" onClose={() => setDialog(null)}><CodeForm onCode={onCode} /></Dialog>}
       {(invited || dialog === 'signup' || dialog === 'login') && (
-        <Dialog key={invited ? 'invitation' : dialog} label="Compte Quai 9" onClose={() => { setDialog(null); if (invited) onCancelInvite() }}>
+        <Dialog key={invited ? 'invitation' : dialog} label="Compte Wagon 9" onClose={() => { setDialog(null); if (invited) onCancelInvite() }}>
           <AuthForm mode={dialog === 'login' ? 'login' : 'signup'}
             invite={invited && (inviteName ? `Invitation : ${inviteName}` : 'Tu es invité dans un séjour')} />
         </Dialog>

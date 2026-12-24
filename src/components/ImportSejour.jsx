@@ -155,7 +155,7 @@ export default function ImportSejour({ trip, vid, depart = '', onSave, onClose }
             </div>
             {trip && champLien()}
             {choixDate}
-            <small className="q9-note">Ce que tu donnes est envoyé à l'IA de Google. Les fichiers ne sont pas gardés par Quai 9 : garde tes billets. Avant d'enregistrer, tu choisis ce qui est pour toi et ce qui est pour le groupe.</small>
+            <small className="q9-note">Ce que tu donnes est envoyé à l'IA de Google. Les fichiers ne sont pas gardés par Wagon 9 : garde tes billets. Avant d'enregistrer, tu choisis ce qui est pour toi et ce qui est pour le groupe.</small>
           </>
         )}
 

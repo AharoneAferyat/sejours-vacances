@@ -10,7 +10,7 @@ const KEYS = createRemoteJWKSet(new URL('https://www.googleapis.com/service_acco
 export const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
 
-// Vérifie que la demande vient d'une personne connectée à Quai 9. Renvoie son identifiant, ou null.
+// Vérifie que la demande vient d'une personne connectée à Wagon 9. Renvoie son identifiant, ou null.
 export async function connectedUser(req, keys = KEYS) {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer /i, '')
   if (!token) return null

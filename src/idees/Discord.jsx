@@ -11,7 +11,7 @@ export default function Discord({ trip, texte, onChange }) {
   const envoie = async () => {
     setEtat('Envoi…')
     try {
-      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: texte.slice(0, 2000), username: 'Quai 9', allowed_mentions: { parse: [] } }) })
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: texte.slice(0, 2000), username: 'Wagon 9', allowed_mentions: { parse: [] } }) })
       setEtat(r.ok ? 'Envoyé dans le salon.' : r.status === 404 || r.status === 401 ? "Ce salon n'existe plus. Relie-le à nouveau." : "Discord n'a pas accepté le message. Réessaie dans un instant.")
       if (r.status === 404 || r.status === 401) onChange({ discord: '' })
     } catch { setEtat("Le message n'est pas parti. Vérifie ta connexion.") }

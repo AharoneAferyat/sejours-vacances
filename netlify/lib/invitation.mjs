@@ -13,7 +13,7 @@ export function invitation(sejour, uid, email) {
   const rdv = rdvDu(sejour, siens[0])
   return met({
     objet: `${qui && qui !== 'Moi' ? `${qui} t'invite` : 'Tu es invité'} : ${sejour.name}`,
-    titre: sejour.name, phrase: `${qui && qui !== 'Moi' ? `${qui} t'invite` : 'Tu es invité'} dans ce séjour sur Quai 9${tous.length ? `, du ${jour(tous[0])} au ${jour(tous.at(-1))}` : ''}.`,
+    titre: sejour.name, phrase: `${qui && qui !== 'Moi' ? `${qui} t'invite` : 'Tu es invité'} dans ce séjour sur Wagon 9${tous.length ? `, du ${jour(tous[0])} au ${jour(tous.at(-1))}` : ''}.`,
     parties: [
       { titre: 'Tu es attendu', points: siens.length && siens.length < tous.length ? [presenceText(siens)] : [] },
       { titre: 'Rendez-vous', points: rdv ? [texteRdv(rdv)] : [] },

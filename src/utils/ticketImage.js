@@ -31,7 +31,7 @@ export async function ticketImage(trip) {
   x.fillStyle = '#fff'; x.fillRect(70, 90, 940, 1050)
   x.fillStyle = '#d13f1f'; x.fillRect(70, 90, 940, 110)
   write('Billet de séjour', 120, 160, text(700, 40), '#fff')
-  x.textAlign = 'right'; write('Quai 9', 960, 160, text(700, 40), '#fff'); x.textAlign = 'left'
+  x.textAlign = 'right'; write('Wagon 9', 960, 160, text(700, 40), '#fff'); x.textAlign = 'left'
   x.fillStyle = '#24505e'; x.fillRect(70, 200, 940, 500)
   if (photo) {
     const k = Math.max(940 / photo.width, 500 / photo.height), w = 940 / k, h = 500 / k
@@ -70,7 +70,9 @@ export async function ticketImage(trip) {
   }
   x.restore()
 
-  x.fillStyle = '#ffc552'; x.beginPath(); x.roundRect(562, 1190, 84, 96, 16); x.fill()
-  write('Quai', 420, 1268, title(88), '#1d1838'); write('9', 588, 1268, title(84), '#1d1838')
+  x.font = title(88)
+  const mot = x.measureText('Wagon').width, g = (1080 - mot - 104) / 2
+  x.fillStyle = '#ffc552'; x.beginPath(); x.roundRect(g + mot + 20, 1190, 84, 96, 16); x.fill()
+  write('Wagon', g, 1268, title(88), '#1d1838'); write('9', g + mot + 46, 1268, title(84), '#1d1838')
   return new Promise((resolve, reject) => c.toBlob(b => (b ? resolve(b) : reject(new Error('image'))), 'image/png'))
 }

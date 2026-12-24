@@ -73,7 +73,7 @@ export async function bilanImage(trip, { moi, format, photo, credit, moments, pr
   if (story && dates.length <= 21) { const t = Math.min(60, U / dates.length); dates.forEach((_, i) => { x.beginPath(); x.arc(M + 17 + t * i, Y + H - 52, 15, 0, 7); x.fillStyle = teinte.pres; x.fill() }) }
   x.restore()
 
-  const ly = story ? Y + H + 130 : h - 46, g = story ? 88 : 64; x.font = titre(g); const q = x.measureText('Quai').width, d = (w - q - g * 1.1) / 2
-  ecrit('Quai', d, ly, titre(g), '#fff'); x.fillStyle = '#ffc552'; x.beginPath(); x.roundRect(d + q + g * .22, ly - g * .88, g * .92, g * 1.05, 14); x.fill(); x.textAlign = 'center'; ecrit('9', d + q + g * .68, ly, titre(g * .95), '#1d1838')
+  const ly = story ? Y + H + 130 : h - 46, g = story ? 88 : 64; x.font = titre(g); const q = x.measureText('Wagon').width, d = (w - q - g * 1.1) / 2
+  ecrit('Wagon', d, ly, titre(g), '#fff'); x.fillStyle = '#ffc552'; x.beginPath(); x.roundRect(d + q + g * .22, ly - g * .88, g * .92, g * 1.05, 14); x.fill(); x.textAlign = 'center'; ecrit('9', d + q + g * .68, ly, titre(g * .95), '#1d1838')
   return new Promise((oui, non) => c.toBlob(b => (b ? oui(b) : non(new Error('image'))), 'image/png'))
 }

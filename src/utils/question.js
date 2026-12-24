@@ -50,7 +50,7 @@ export function resume(trip, moi) {
   ].filter(Boolean).join('\n\n')
 }
 
-export const promptQuestion = (trip, moi, question, avant = []) => `Tu réponds à la question d'un voyageur sur son séjour, à partir de ce qui est noté sur le site Quai 9.
+export const promptQuestion = (trip, moi, question, avant = []) => `Tu réponds à la question d'un voyageur sur son séjour, à partir de ce qui est noté sur le site Wagon 9.
 
 RÈGLES
 - Sers-toi uniquement des notes ci-dessous. N'invente rien et ne complète pas avec tes connaissances. Si la réponse n'y est pas, dis-le simplement et dis où la noter.

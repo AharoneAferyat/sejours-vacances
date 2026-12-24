@@ -1,6 +1,6 @@
-# Quai 9
+# Wagon 9
 
-*(anciennement Séjours Vacances)*
+*(anciennement Séjours Vacances, puis Quai 9)*
 
 Application web de planification de séjours & randonnées entre amis — React + Firebase.
 
@@ -15,7 +15,7 @@ Application web de planification de séjours & randonnées entre amis — React 
 - **QR Code** — générateur SVG pur JavaScript (aucune dépendance externe)
 
 ## URLs
-- Site : https://quai9.netlify.app
+- Site : https://quai9.netlify.app (l'ancienne adresse reste en place jusqu'au nom de domaine Wagon 9)
 - Code : https://github.dev/AharoneAferyat/sejours-vacances
 
 ## Firebase
@@ -107,7 +107,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Compléter un séjour existant : « Ajouter un billet, une info » (Séjour, Planning, Infos). PDF, captures, texte ou lien ; l'IA reçoit le programme actuel pour ne pas répéter, peut mettre à jour une activité, et le site range tout au bon jour (`ajouteAuSejour`)
 - 6 fichiers et 4,2 Mo à la fois. Les fichiers ne sont pas conservés
 - La page est ouverte par Google (outil `url_context`). S'il n'y arrive pas, `netlify/lib/page.mjs` lit son texte (sites publics seulement, adresses internes refusées). Si rien n'a été lu, la réponse est refusée ; si d'autres documents sont joints, ils sont utilisés et la personne est prévenue
-- Site installé sur Android : « Partager » une page vers Quai 9 ouvre directement cet écran (`share_target` du manifeste)
+- Site installé sur Android : « Partager » une page vers Wagon 9 ouvre directement cet écran (`share_target` du manifeste)
 
 ### Modèles Gemini
 - Liste dans `netlify/lib/gemini.mjs`. Google en arrête régulièrement : https://ai.google.dev/gemini-api/docs/deprecations
@@ -128,7 +128,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Rétrocompatible avec les séjours simple destination
 
 ### Invitation
-- Par e-mail : l'invitation apparaît dans le compte de la personne (Quai 9 n'envoie pas d'e-mail)
+- Par e-mail : l'invitation apparaît dans le compte de la personne et un e-mail part si l'adresse Gmail est branchée (variables Netlify)
 - Par lien, code SHR-… ou QR code, avec expiration et nombre de places
 - Depuis la page Séjour ou la fenêtre Voyageurs
 - Pour tout le séjour ou certains jours seulement
@@ -295,7 +295,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Corrections : codes météo de la neige, météo du séjour précédent qui restait affichée, bulle du train trop étroite sur téléphone.
 - **Accueil** : raconte un séjour du choix au souvenir, avec une section de questions courtes.
 - **Aide** (`FAQ.jsx`) : vidéo tout en haut, lancée toute seule avec le son (`Film.jsx`, dans `TripHeader.jsx`), « L'essentiel » en six arrêts, puis les questions, un thème à la fois, avec une recherche dans tous les thèmes.
-- **Vidéo de présentation** (`Film.jsx`, `public/quai9.mp4` en largeur, `public/quai9-telephone.mp4` en hauteur) : 51 secondes, sans voix, dessins du site et musique composée pour lui. Chargée seulement si on la lance. À refaire quand une grande fonction change.
+- **Vidéo de présentation** (`Film.jsx`, `public/wagon9.mp4` en largeur, `public/wagon9-telephone.mp4` en hauteur) : 51 secondes, sans voix, dessins du site et musique composée pour lui. Chargée seulement si on la lance. À refaire quand une grande fonction change.
 - Règles Firebase inchangées depuis la v4.
 - **v5.1** : IA passée à Gemini Helium (sorti le 18/12/2026, gratuit), avec trois modèles de secours.
 - **v5.2** : quand l'IA échoue, le message dit pourquoi (`utils/erreursIA.js`). Google refuse les clés « Standard » depuis septembre 2026 : en créer une neuve sur https://aistudio.google.com/api-keys, la mettre dans `GEMINI_API_KEY`, puis relancer un déploiement.
@@ -331,6 +331,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **v8.7** : `idees/Bagage.jsx` + `objets.jsx` + `bagage.css` : valise et sac à dos dessinés, une trentaine d'objets reconnus par leur nom (les autres deviennent une pochette), cinq entrées et quatre sorties différentes, passage d'un bagage à l'autre, et une petite copie en bas de l'écran quand le dessin est hors de vue. FAQ en colonnes. Accueil : « Quatre arrêts » juste après le début. `responsive.css` (chargé en dernier) : corrections téléphone, tablette et PC.
 - **v8.8** : option 22 (`conseils`). `idees/ConseilsBagages.jsx` + `utils/conseilsBagages.js` : l'IA propose quoi mettre dans la valise et le sac, d'après le programme, le lieu, la saison, la météo et ce qui est déjà noté. Même fonction Netlify que la recherche (`gemini`). Les idées sont gardées dans `voyageurData[vid].conseils` (`valise`, `sac`, `refus`), jamais ajoutées ni cochées toutes seules.
 - **v8.9** : un nouveau lien d'invitation expire au bout de 30 jours par défaut (« Sans limite de temps » reste possible), et la liste des liens dit jusqu'à quand chacun marche. Les liens déjà créés ne changent pas.
+- **v9.0** : le site s'appelle maintenant **Wagon 9** (Quai 9 était déjà le nom d'un site de jeu). Logo, accueil, aide, mentions, e-mails, messages, billet en image, bilan et vidéo sont changés. Gardés exprès : les noms internes `q9-…`, l'identifiant `@quai9` des agendas (sinon les événements déjà ajoutés seraient en double), l'adresse Gmail et l'adresse Netlify.
 
 ---
 
@@ -349,6 +350,5 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - [ ] QR codes : scan et parcours complet d'invitation
 
 ### Améliorations futures
-- [ ] Brancher l'adresse Gmail des e-mails (tout est prêt, voir les variables Netlify)
 - [ ] Poids estimé du sac à dos
 - [ ] Airbnb : champ lien hébergement avec preview
