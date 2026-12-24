@@ -8,7 +8,8 @@ import Discord from '../idees/Discord'
 import Imprimer from '../idees/Imprimer'
 
 const MONTH = 30 * 86400000
-const usable = l => !l.days && (!l.expiresAt || l.expiresAt > Date.now()) && (!l.maxUses || l.usedCount < l.maxUses)
+// Un lien déjà créé ressert s'il lui reste au moins une semaine. Un lien sans fin n'est jamais repris tout seul.
+const usable = l => !l.days && l.expiresAt > Date.now() + 7 * 86400000 && (!l.maxUses || l.usedCount < l.maxUses)
 const fileName = trip => trip.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'sejour'
 
 const lastPlatform = () => { try { const p = localStorage.getItem('q9_partage'); return PLATFORMS.some(x => x.id === p) ? p : 'whatsapp' } catch { return 'whatsapp' } }

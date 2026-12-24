@@ -118,3 +118,8 @@
   .q9-telephone iframe { width: 370px; max-width: none; height: calc(550px / (100vw / 410px)); transform: scale(calc(100vw / 410px)); transform-origin: 0 0; }
   .q9-telephone { overflow: hidden; }
 }
+
+/* Les liens et les adresses invitées : le texte garde sa place, les boutons passent dessous s'il en manque */
+.q9-inviter .q9-ligne { flex-wrap: wrap; } .q9-inviter .q9-ligne > span { flex: 1 1 190px; min-width: 0; } .q9-inviter > .btn + .q9-ligne { margin-top: 12px; }
+.q9-inviter .q9-ligne:has(.btn-danger) > span { flex-basis: 100%; }
+@media (max-width: 359px) { .q9-inviter .q9-ligne .btn { padding-inline: 11px; } }

@@ -17,7 +17,7 @@ const SECTIONS = [
     OPTIONS.legal && { q: "Que garde Quai 9 sur moi ?", a: "Tout est expliqué dans 'Mon compte', 'Mes informations', 'Tes données'." },
   ]},
   { title: 'Amis', items: [
-    { q: "Comment inviter quelqu'un ?", a: "Sur la page Séjour, clique sur 'Inviter un ami'. Entre son e-mail : l'invitation apparaît dans son compte Quai 9. Tu peux aussi créer un lien ou un QR code. Pour la prévenir, des messages tout prêts t'attendent dans 'Partager'." },
+    { q: "Comment inviter quelqu'un ?", a: "Sur la page Séjour, clique sur 'Inviter un ami'. Entre son e-mail : l'invitation apparaît dans son compte Quai 9. Tu peux aussi créer un lien ou un QR code : il marche 30 jours, sauf si tu choisis une autre durée. Pour la prévenir, des messages tout prêts t'attendent dans 'Partager'." },
     OPTIONS.discord && { q: "Je peux envoyer dans notre salon Discord ?", a: "Oui. Dans 'Partager', choisis Discord, puis 'Envoyer directement dans un salon'. Colle l'adresse du webhook une fois, elle est gardée pour ce séjour." },
     { q: "Mon ami ne vient que quelques jours ?", a: "Choisis ses jours au moment de l'inviter, ou plus tard dans 'Voyageurs du séjour'. Si le séjour a plusieurs étapes, un bouton choisit tous les jours d'une étape d'un coup. Il ne paie que sa part des dépenses des jours où il est là." },
     { q: "Où se retrouve-t-on ?", a: "Sur ton billet, clique sur 'Ajouter un rendez-vous' : une heure et un lieu pour chaque jour d'arrivée. Ceux qui rejoignent en route voient le leur sur leur billet et dans leur invitation." },

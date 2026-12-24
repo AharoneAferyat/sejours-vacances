@@ -7,9 +7,11 @@ import QRCode from './QRCode'
 import DayPicker from './DayPicker'
 import Rendezvous from './Rendezvous'
 import { presenceText, tripDates } from '../utils/presence'
+import { dateToStr } from '../utils'
+import { jourMois } from '../utils/texte'
 import { exemple } from '../utils/exemple'
 
-const EXPIRES = [['Sans limite de temps', ''], ['24 heures', 86400000], ['7 jours', 604800000], ['30 jours', 2592000000]]
+const EXPIRES = [['24 heures', 86400000], ['7 jours', 604800000], ['30 jours', 2592000000], ['Sans limite de temps', '']]
 const USES = [['Sans limite', ''], ['1 personne', 1], ['3 personnes', 3], ['5 personnes', 5], ['10 personnes', 10]]
 const linkOf = code => `${window.location.origin}/?share=${code}`
 
@@ -22,7 +24,7 @@ export default function InvitePanel({ trip, uid, admin, onInvite, onChange }) {
   const [error, setError] = useState('')
   const [links, setLinks] = useState([])
   const [open, setOpen] = useState(null)
-  const [expiresIn, setExpiresIn] = useState('')
+  const [expiresIn, setExpiresIn] = useState(2592000000)
   const [maxUses, setMaxUses] = useState('')
   const [copied, setCopied] = useState(null)
   const isOwner = trip.ownerUid === uid || admin
@@ -77,7 +79,7 @@ export default function InvitePanel({ trip, uid, admin, onInvite, onChange }) {
       <button className="btn btn-primary" onClick={create}>Créer un lien et un QR code</button>
       {links.map(l => (
         <div key={l.code} className="q9-ligne">
-          <span>{l.code}<small>{over(l) || `${l.usedCount} personne${l.usedCount > 1 ? 's' : ''}${l.maxUses ? ` sur ${l.maxUses}` : ''}`}{l.days && `, ${presenceText(l.days)}`}</small></span>
+          <span>{l.code}<small>{over(l) || `${l.usedCount} personne${l.usedCount > 1 ? 's' : ''}${l.maxUses ? ` sur ${l.maxUses}` : ''}`}{l.days && `, ${presenceText(l.days)}`}{!over(l) && (l.expiresAt ? `, jusqu'au ${jourMois(dateToStr(new Date(l.expiresAt)))}` : ', sans limite de temps')}</small></span>
           {!over(l) && <button className="btn" onClick={() => copy(l.code)}>{copied === l.code ? 'Copié' : 'Copier le lien'}</button>}
           {!over(l) && <button className="btn" onClick={() => setOpen(open === l.code ? null : l.code)}>QR</button>}
           <button className="btn btn-danger" aria-label={`Supprimer le lien ${l.code}`} onClick={async () => { if (await demander('Supprimer ce lien ? Il ne marchera plus.')) { await deleteShareLink(l.code).catch(() => setError("Le lien n'a pas pu être supprimé. Réessaie dans un instant.")); load() } }}><Icon name="corbeille" size={17} /></button>
