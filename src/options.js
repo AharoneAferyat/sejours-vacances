@@ -14,6 +14,7 @@ export const OPTIONS = {
   carnet: true,       // 12. Tous mes voyages
   chiffres: true,     // 13. Les chiffres du site, pour l'admin
   meteoValise: true,  // 15. Ce qu'il manque dans la valise selon la météo prévue
+  conseils: true,     // 22. L'IA dit quoi mettre dans la valise et le sac
   question: true,     // 16. Demander à ton séjour : l'IA répond avec ce qui y est noté
   bilan: true,        // 17. Le souvenir en image, à partager à la fin
   surPlace: true,     // 18. L'heure, la météo et les alertes du lieu, en haut du séjour

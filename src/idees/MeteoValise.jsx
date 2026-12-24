@@ -4,7 +4,7 @@ import { annulable } from '../utils/dire'
 import { jourMois } from '../utils/texte'
 import { conseille, dansCombien, JOURS_AVANT, lieuxDe, premierConseil } from '../utils/meteoValise'
 
-function useMeteo(trip, vid) {
+export function useMeteo(trip, vid) {
   const today = getTodayStr(), lieux = lieuxDe(trip, vid, today), avant = dansCombien(lieux, today), jours = usePrevisions(lieux, avant !== null && avant <= JOURS_AVANT)
   const mien = trip.voyageurData?.[vid] || {}
   // Ce que j'apporte pour le groupe compte aussi

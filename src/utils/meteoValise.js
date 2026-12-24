@@ -25,6 +25,9 @@ const AFFAIRES = [
   { id: 'gourde', text: 'Gourde', categorie: 'autre', deja: /gourde|bouteille|camelbak|poche a eau/, si: m => m.max >= 27 },
 ]
 
+// Ce que la personne a refusé dans les conseils de la météo, par son nom
+export const refusMeteo = ids => AFFAIRES.filter(a => ids?.includes(a.id)).map(a => a.text)
+
 // Les étapes du voyageur, avec leurs dates. Quelqu'un présent une partie du séjour n'a que ses jours.
 export function lieuxDe(trip, vid, today) {
   const v = trip.voyageurs?.find(x => x.id === vid), partiel = v?.days || v?.destinationIds, mes = partiel && datesOf(v, trip)

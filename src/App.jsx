@@ -8,6 +8,7 @@ import { retire } from './utils/voyageurs'
 import { cap, ecart, jourMois } from './utils/texte'
 import Doublons from './components/Doublons'
 import MeteoValise from './idees/MeteoValise'
+import ConseilsBagages, { ConseilsSac } from './idees/ConseilsBagages'
 import { sansDoublon } from './utils/doublons'
 import { same } from './utils/merge'
 import { validateShareCode, invitedDaysOf, removeMember, uninviteEmail, confieSejour } from './firebase'
@@ -477,6 +478,7 @@ function Appli({ store, inscrire, onExemple }) {
             </div>
             <div className="q9-carte">
             {OPTIONS.meteoValise && <MeteoValise key={'m' + trip.id + vid} trip={trip} vid={vid} onChange={surTout} />}
+            {OPTIONS.conseils && <ConseilsBagages key={'i' + trip.id + vid} trip={trip} vid={vid} autre={autre} onChange={surTout} />}
             <Doublons ou="valise" affaires={affaires} onChange={surTout} />
             <Valise
               items={affaires.valise || []}
@@ -498,6 +500,7 @@ function Appli({ store, inscrire, onExemple }) {
           <section><div className="q9-in q9-duo q9-haut">
             <div className="q9-suit"><h2>Le sac à dos</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p><Bagage type="sac" cle={trip.id + vid} items={affaires.sac} autre={affaires.valise} /></div>
             <div className="q9-carte cadre">
+            {OPTIONS.conseils && <ConseilsSac trip={trip} vid={vid} onChange={surTout} />}
             <Doublons ou="sac" affaires={affaires} onChange={surTout} />
             <SacADos
               baseItems={affaires.sac || []}

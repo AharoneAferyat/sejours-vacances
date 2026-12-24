@@ -12,6 +12,10 @@ export const PHOTOS_EXEMPLE = [
 ]
 
 // Ce que l'IA répond dans l'exemple, sans l'appeler
+export const BAGAGES_EXEMPLE = [{
+  valise: [{ texte: 'Chargeur de téléphone', categorie: 'tech' }, { texte: "Carte d'identité", categorie: 'tech' }, { texte: 'Sous-vêtements', categorie: 'vetements', nombre: 5 }, { texte: 'Pyjama', categorie: 'vetements' }, { texte: 'Tenue pour le restaurant', categorie: 'vetements' }],
+  sac: [{ texte: 'Barres de céréales', categorie: 'nourriture', nombre: 4 }, { texte: 'Mouchoirs', categorie: 'toilette' }, { texte: 'Petite trousse de secours', categorie: 'toilette' }],
+}]
 export const IDEES_EXEMPLE = [
   { emoji: '🚲', title: 'La piste cyclable du lac', subtitle: "D'Annecy à Duingt, au bord de l'eau", type: 'sport', difficulty: 'facile', distanceKm: 12, dplus: 60, durationMin: 90, price: 18, desc: "Une ancienne voie ferrée, plate et sans voitures. On loue les vélos en ville.", tip: 'Pars le matin, il y a moins de monde.', gear: ['Gourde', 'Coupe-vent'], features: [], links: [] },
   { emoji: '🏰', title: "Le château d'Annecy", subtitle: 'La vieille ville vue des remparts', type: 'visite', difficulty: 'facile', durationMin: 75, price: 7, desc: 'Une bonne idée quand il pleut, à dix minutes à pied du logement.', gear: [], features: [], links: [] },

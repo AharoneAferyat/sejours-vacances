@@ -281,7 +281,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
         <div className="q9-in q9-duo">
           <div>
             <h2>Rien n'est resté sur le lit</h2>
-            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, une valise par voyageur, et un sac à dos qui change selon la sortie du jour. À dix jours du départ, la météo prévue dit ce qu'il manque. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
+            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, une valise par voyageur, et un sac à dos qui change selon la sortie du jour. L'IA dit ce qu'il te manque, et à dix jours du départ, la météo prévue complète la liste. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
             <div className="q9-liste">
               <b>Le sac de Manon pour mardi</b>
               {SAC.map((t, i) => <label key={t}><input type="checkbox" checked={sac[i]} onChange={() => bascule(setSac, i)} /><span>{t}</span></label>)}

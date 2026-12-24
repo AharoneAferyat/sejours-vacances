@@ -1,6 +1,6 @@
 import { auth } from '../firebase'
 import { avertir } from './dire'
-import { exemple, IDEES_EXEMPLE } from './exemple'
+import { BAGAGES_EXEMPLE, exemple, IDEES_EXEMPLE } from './exemple'
 
 const pause = ms => new Promise(ok => setTimeout(ok, ms))
 const appelle = async (url, options = {}) => {
@@ -14,7 +14,7 @@ export async function demandeIA(fonction, demande) {
     await pause(1200)
     if (!demande.exemple) return { error: 'EXEMPLE' }
     avertir("Exemple de réponse. Dans ton séjour, l'IA cherche d'après ta demande.")
-    return { ok: true, data: IDEES_EXEMPLE }
+    return { ok: true, data: demande.exemple === 'bagages' ? BAGAGES_EXEMPLE : IDEES_EXEMPLE }
   }
   let r
   try { r = await appelle(`/.netlify/functions/${fonction}`, { method: 'POST', body: JSON.stringify(demande) }) } catch { return { error: 'RESEAU' } }

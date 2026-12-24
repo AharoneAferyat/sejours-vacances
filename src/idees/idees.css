@@ -23,6 +23,9 @@
 /* La valise selon la météo */
 .q9-meteo-valise { margin-bottom: 20px; padding: 18px; border-radius: 14px; background: #dcedf8; color: var(--encre); } .q9-carte .q9-meteo-valise h3 { margin: 0 0 8px; font-size: 26px; line-height: 1.1; } .q9-meteo-valise p { margin: 0; } .q9-meteo-valise p small { display: block; margin-top: 2px; font-size: 14px; } .q9-meteo-valise .q9-idees { margin-top: 12px; } .q9-meteo-valise .q9-idees button { background: #fff; }
 .q9-appli section .q9-meteo-valise .q9-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 14px; } .q9-meteo-valise .q9-btn { margin: 0; } .q9-meteo-bientot { margin: 0 0 18px; font-size: 15px; }
+/* Les conseils de l'IA pour les bagages */
+.q9-conseils .q9-conseil-ou { margin-top: 14px; } .q9-conseils .q9-idees { margin-top: 8px; } .q9-conseils .q9-erreur:not(:empty) { margin-top: 12px; }
+.q9-cherche-ia::after { content: '…'; }
 /* Demander à ton séjour */
 .q9-fil { display: grid; gap: 18px; } .q9-fil:not(:empty) { margin-bottom: 18px; } .q9-fil > div { display: grid; gap: 8px; } .q9-carte .q9-moi-dit { justify-self: end; max-width: 88%; margin: 0; padding: 10px 14px; border-radius: 14px 14px 4px 14px; background: var(--encre); color: #fff; overflow-wrap: anywhere; } .q9-ia-dit { justify-self: start; max-width: 92%; margin: 0; padding: 12px 16px; border-radius: 4px 14px 14px 14px; background: #e3f1fa; color: var(--encre); overflow-wrap: anywhere; } .q9-ia-dit p { margin: 0; white-space: pre-line; }
 .q9-cherche::after { content: '…'; animation: q9-cherche 1.2s steps(4) infinite; display: inline-block; overflow: hidden; vertical-align: bottom; width: 1em; } @keyframes q9-cherche { from { width: 0; } } @media (prefers-reduced-motion: reduce) { .q9-cherche::after { animation: none; } } .q9-question-sejour .q9-idees { margin-top: 0; }
