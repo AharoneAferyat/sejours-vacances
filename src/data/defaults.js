@@ -1,9 +1,3 @@
-// Valeurs par défaut pour une NOUVELLE valise (vide)
-export const VALISE0 = []
-
-// Valeurs par défaut pour un NOUVEAU sac à dos (vide)
-export const SAC0 = []
-
 // Types d'activités disponibles dans le formulaire
 export const ACTIVITY_TYPES = [
   { id: 'rando', label: 'Randonnée', emoji: '🥾' },

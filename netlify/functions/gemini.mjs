@@ -1,15 +1,9 @@
-import { connectedUser, DAILY_LIMIT, json, underDailyLimit } from '../lib/limits.mjs'
-import { geminiKeys } from '../lib/gemini.mjs'
-import { langueDe } from '../lib/langue.mjs'
-import { lance } from '../lib/travaux.mjs'
+import { connecte, DAILY_LIMIT, json, underDailyLimit, langueDe } from '../lib/base.mjs'
+import { geminiKeys, lance } from '../lib/ia.mjs'
 
 const MAX_PROMPT = 32000 // une question sur un séjour emporte ses notes
 
-export default async function handler(req) {
-  if (req.method !== 'POST') return json({ error: 'Method Not Allowed' }, 405)
-
-  const uid = await connectedUser(req)
-  if (!uid) return json({ error: 'CONNEXION' }, 401)
+export default connecte(async (req, uid) => {
   if (!geminiKeys().length) return json({ error: 'SANS_CLE' }, 500)
 
   let prompt, langue
@@ -19,4 +13,4 @@ export default async function handler(req) {
   if (!(await underDailyLimit('ia', uid, DAILY_LIMIT))) return json({ error: 'LIMITE_JOUR' }, 429)
 
   return lance(req, uid, { type: 'recherche', prompt, langue: langueDe(langue) })
-}
+})

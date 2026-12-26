@@ -34,9 +34,9 @@ async function reseauDabord(e, cle, nom, max) {
 self.addEventListener('fetch', e => {
   const { request: q } = e, u = new URL(q.url), ici = u.origin === self.location.origin
   if (q.method !== 'GET' || q.headers.has('range')) return
-  if (q.mode === 'navigate' && ici) return e.respondWith(reseauDabord(e, new Request('/'), SITE, 40))
-  if (ici && (u.pathname.startsWith('/assets/') || FIXES.includes(u.pathname))) return e.respondWith(gardeDabord(e, SITE, 40))
-  if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') return e.respondWith(gardeDabord(e, SITE, 40))
+  if (q.mode === 'navigate' && ici) return e.respondWith(reseauDabord(e, new Request('/'), SITE, 60))
+  if (ici && (u.pathname.startsWith('/assets/') || FIXES.includes(u.pathname))) return e.respondWith(gardeDabord(e, SITE, 60))
+  if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') return e.respondWith(gardeDabord(e, SITE, 60))
   if (ici && u.pathname === '/api/unsplash') return e.respondWith(reseauDabord(e, q, IMAGES, 40))
   if (u.hostname === 'images.unsplash.com') return e.respondWith(gardeDabord(e, IMAGES, 40))
 })
@@ -44,7 +44,7 @@ self.addEventListener('fetch', e => {
 // À la première visite, la page est déjà chargée : elle envoie la liste de ses fichiers
 self.addEventListener('message', e => {
   if (!Array.isArray(e.data?.garder)) return
-  e.waitUntil(caches.open(SITE).then(c => Promise.all(e.data.garder.slice(0, 40).map(async x => {
+  e.waitUntil(caches.open(SITE).then(c => Promise.all(e.data.garder.slice(0, 60).map(async x => {
     const u = new URL(x, self.location.origin)
     if (!(u.origin === self.location.origin && u.pathname.startsWith('/assets/')) && !/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return
     if (await c.match(u.href, { ignoreVary: true })) return

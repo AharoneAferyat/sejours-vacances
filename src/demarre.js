@@ -1,17 +1,10 @@
 // Choisit la langue, puis charge seulement cette version du site
 import { OPTIONS } from './options'
-import './index.css'
-import './landing.css'
-import './theme.css'
-import './appli.css'
-import './champs.css'
-import './idees/idees.css'
-import './idees/petites.css'
-import './idees/groupe.css'
-import './idees/voyage.css'
-import './idees/visuel.css'
-import './passages.css'
-import './responsive.css'
+import './styles/base.css'
+import './styles/appli.css'
+import './styles/idees.css'
+import './styles/ecrans.css'
+// L'ordre compte : les suivants corrigent les précédents
 
 function langue() {
   if (!OPTIONS.anglais) return 'fr'
@@ -34,4 +27,4 @@ if (langue() === 'en') {
   document.querySelector('meta[name=description]')?.setAttribute('content', 'Vote for the destination, plan the days with AI, share the budget and the packing lists: your trip with friends, all in one place.')
   document.querySelector('link[rel=manifest]')?.setAttribute('href', '/manifest-en.webmanifest')
   import('./main.jsx?en')
-} else import('./main.jsx')
+} else import('./main')

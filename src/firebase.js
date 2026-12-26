@@ -1,17 +1,9 @@
 import { initializeApp } from 'firebase/app'
-import {
-  initializeFirestore, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, onSnapshot, collection, query, where,
-  persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence,
-  runTransaction, writeBatch, arrayUnion, arrayRemove, increment, deleteField,
-} from 'firebase/firestore'
-import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onIdTokenChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, deleteUser,
-  reauthenticateWithPopup, reauthenticateWithCredential, EmailAuthProvider,
-} from 'firebase/auth'
+import { initializeFirestore, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, onSnapshot, collection, query, where, persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence, runTransaction, writeBatch, arrayUnion, arrayRemove, increment, deleteField } from 'firebase/firestore'
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onIdTokenChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, deleteUser, reauthenticateWithPopup, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth'
 import { LANGUE } from './langue'
-import { merge3, same } from './utils/merge'
-import { retire } from './utils/voyageurs'
+import { merge3, same } from './utils/base'
+import { retire } from './utils/sejour'
 
 const firebaseConfig = {
   apiKey: "AIzaSyDQHZKkob_S1zXDjjuWPc_SefM9Fk7rhMg",
@@ -203,7 +195,9 @@ export async function deleteTripCloud(tripId, uid) {
 
 const deleteLinks = async (tripId, uid) => {
   const links = await getDocs(query(collection(db, 'invites'), where('ownerUid', '==', uid)))
-  for (const d of links.docs) if (d.data().tripId === tripId) await deleteDoc(d.ref)
+  const siens = links.docs.filter(d => d.data().tripId === tripId)
+  await Promise.all(siens.map(d => deleteDoc(d.ref)))
+  return siens.length
 }
 
 // Une personne supprime son compte : le séjour continue pour les autres.
@@ -300,7 +294,12 @@ export const uninviteEmail = (tripId, email) => runTransaction(db, async tx => {
   const e = cleanEmail(email), jours = (await tx.get(tripRef(tripId))).data().invitedDays || []
   tx.update(tripRef(tripId), { invitedEmails: arrayRemove(e), ...(jours.some(i => i.email === e) && { invitedDays: jours.filter(i => i.email !== e) }), updatedAt: Date.now() })
 })
-export const removeMember = (tripId, uid) => leaveTrip(tripId, uid)
+// Ses liens d'invitation l'auraient laissé revenir : ils sont tous coupés d'abord
+export async function removeMember(tripId, uid, ownerUid) {
+  const liens = await deleteLinks(tripId, ownerUid)
+  await leaveTrip(tripId, uid)
+  return liens
+}
 
 export function subscribeToInvitations(email, uid, cb) {
   return onSnapshot(query(collection(db, 'trips'), where('invitedEmails', 'array-contains', cleanEmail(email))),

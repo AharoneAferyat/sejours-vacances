@@ -1,8 +1,5 @@
-import { connectedUser, json, underDailyLimit } from '../lib/limits.mjs'
-import { compteService, ouvre } from '../lib/google.mjs'
-import { courrierPret, facteur } from '../lib/courrier.mjs'
-import { langueDe } from '../lib/langue.mjs'
-import { invitation, peutInviter } from '../lib/invitation.mjs'
+import { connectedUser, json, underDailyLimit, compteService, ouvre, langueDe } from '../lib/base.mjs'
+import { courrierPret, facteur, invitation, peutInviter } from '../lib/courrier.mjs'
 
 const PAR_JOUR = 20, PAR_AMI = 3
 

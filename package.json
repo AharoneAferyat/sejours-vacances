@@ -1,7 +1,7 @@
 {
   "name": "wagon-9",
   "private": true,
-  "version": "9.7.0",
+  "version": "9.7.3",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,19 +1,102 @@
-import { enDevise, enEuros, tauxDuJour } from './devises'
-import { sansDoublon } from './doublons'
-import { demandeIA } from './demandeIA'
-import { formatDate, genId, getDaysBetween } from '.'
-import { ecart, jourSemaine } from './texte'
-import { getTodayStr } from './index'
-import { panneIA } from './erreursIA'
-import { MOI } from './prive'
+import lecteurUrl from 'zxing-wasm/reader/zxing_reader.wasm?url'
+import ouvrierUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
+import { tauxDuJour, enEuros, enDevise } from './comptes'
+import { sansDoublon } from '../ecrans/Bagage'
+import { demandeIA, panneIA } from './ia'
+import { genId, getTodayStr, ajouteJours, formatDate, getDaysBetween, jourSemaine, ecart } from './base'
+import { etapesDe, bornes } from './actions'
+import { MOI } from './sejour'
 import { avertir } from './dire'
 
-// Sépare les adresses collées, même quand deux liens se touchent
-export const liensDans = texte => {
-  const t = texte.trim()
-  const liens = t.match(/https?:\/\/(?:(?!https?:\/\/)\S)+/g)
-  return liens || (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t) ? ['https://' + t] : [])
+// Les codes des billets (QR code, Aztec, PDF417…), lus sur l'appareil : rien n'est envoyé.
+// On garde le dessin exact du code, case par case, pas une photo : { format, l, h, cases }.
+
+// ─── codes ──────────────────────────────────────────────────────────────
+
+const PAGES = 6
+let pret = null
+// Chargé seulement au premier billet : ces outils pèsent plus lourd que le reste du site
+const lecteur = () => (pret ||= import('zxing-wasm/reader').then(m => { m.prepareZXingModule({ overrides: { locateFile: (f, base) => (f.endsWith('.wasm') ? lecteurUrl : base + f) } }); return m.readBarcodes }).catch(e => { pret = null; throw e }))
+
+async function* images(file) {
+  if (file.type !== 'application/pdf') {
+    const img = await createImageBitmap(file), toile = document.createElement('canvas'), k = Math.min(1, 3000 / Math.max(img.width, img.height))
+    toile.width = Math.round(img.width * k); toile.height = Math.round(img.height * k)
+    const ctx = toile.getContext('2d', { willReadFrequently: true })
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, toile.width, toile.height); ctx.drawImage(img, 0, 0, toile.width, toile.height)
+    return yield ctx.getImageData(0, 0, toile.width, toile.height)
+  }
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.min.mjs')
+  pdfjs.GlobalWorkerOptions.workerSrc = ouvrierUrl
+  const tache = pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }), pdf = await tache.promise
+  try {
+    for (let n = 1; n <= Math.min(PAGES, pdf.numPages); n++) {
+      const page = await pdf.getPage(n), taille = page.getViewport({ scale: 1 })
+      const vue = page.getViewport({ scale: Math.min(3, 2600 / Math.max(taille.width, taille.height)) }), toile = document.createElement('canvas')
+      toile.width = Math.ceil(vue.width); toile.height = Math.ceil(vue.height)
+      const ctx = toile.getContext('2d', { willReadFrequently: true })
+      await page.render({ canvas: toile, canvasContext: ctx, viewport: vue, background: '#fff' }).promise
+      yield ctx.getImageData(0, 0, toile.width, toile.height)
+    }
+  } finally { tache.destroy() }
 }
+
+// Un lien vers une appli ou une page d'aide n'est pas un billet
+const PUB = /^https?:\/\/([^/]*\.)?(go\.link|app\.link|onelink\.me|page\.link|adj\.st|bit\.ly|apps\.apple\.com|itunes\.apple\.com|play\.google\.com|facebook\.com|instagram\.com)\//i
+
+function dessin({ data, width, height }) {
+  const octets = new Uint8Array(Math.ceil(width * height / 8))
+  data.forEach((v, i) => { if (v < 128) octets[i >> 3] |= 128 >> (i & 7) })
+  return { l: width, h: height, cases: btoa(String.fromCharCode(...octets)) }
+}
+
+// Renvoie les codes du fichier, dans l'ordre des pages. Une liste vide si on n'en trouve pas.
+export async function lireCodes(file) {
+  const lit = await lecteur(), trouves = new Map()
+  for await (const image of images(file)) {
+    const l = await lit(image, { tryHarder: true, maxNumberOfSymbols: 12 })
+    for (const c of l.sort((a, b) => a.position.topLeft.y - b.position.topLeft.y)) {
+      if (!c.isValid || !c.symbol?.width || c.symbol.width * c.symbol.height > 60000 || PUB.test(c.text) || trouves.has(c.text)) continue
+      trouves.set(c.text, { format: c.format, texte: c.text.slice(0, 600), ...dessin(c.symbol) })
+    }
+  }
+  return [...trouves.values()].slice(0, 10)
+}
+
+// Le tracé SVG d'un code : une barre par suite de cases noires
+export function trace({ l, h, cases }) {
+  const o = atob(cases), noir = i => o.charCodeAt(i >> 3) & (128 >> (i & 7))
+  let d = ''
+  for (let y = 0; y < h; y++) for (let x = 0; x < l;) {
+    if (!noir(y * l + x)) { x++; continue }
+    const x0 = x
+    while (x < l && noir(y * l + x)) x++
+    d += `M${x0} ${y}h${x - x0}v1H${x0}Z`
+  }
+  return d
+}
+
+// Relie les codes d'un document aux réservations que l'IA y a lues
+export function relieCodes(reservations, codesParFichier) {
+  const pris = new Set()
+  const l = reservations.map(r => ({ ...r }))
+  codesParFichier.forEach((codes, i) => {
+    const siennes = l.filter(r => r.document === i + 1)
+    if (!codes.length || !siennes.length) return
+    const garde = c => { pris.add(c); const { texte, ...dessin } = c; return dessin }
+    // La référence écrite dans le code désigne la bonne réservation ; sinon, l'ordre des pages
+    const chiffres = t => (t || '').replace(/[^a-z0-9]/gi, '').toLowerCase()
+    for (const r of siennes) {
+      const sien = r.ref && codes.filter(c => !pris.has(c) && chiffres(r.ref).length > 4 && chiffres(c.texte).includes(chiffres(r.ref)))
+      if (sien?.length && siennes.filter(x => chiffres(x.ref) === chiffres(r.ref)).length === 1) r.codes = sien.map(garde)
+    }
+    const reste = codes.filter(c => !pris.has(c)), sans = siennes.filter(r => !r.codes)
+    if (sans.length === 1) { if (reste.length) sans[0].codes = reste.map(garde) } else sans.forEach((r, n) => { if (reste[n]) r.codes = [garde(reste[n])] })
+  })
+  return l
+}
+
+// ─── importSejour ───────────────────────────────────────────────────────
 
 const ERREURS = {
   PAGE: "Ce site ne laisse pas l'IA ouvrir la page. Sur la page, sélectionne tout (Ctrl + A), copie, puis colle ici à la place du lien. Une capture d'écran ou un PDF marche aussi.",
@@ -38,7 +121,7 @@ const MAX_OCTETS = 4_200_000
 // Un PDF part tel quel ; une photo est réduite pour partir vite, en restant lisible
 export async function prepareFichier(file) {
   // Le QR code du billet est cherché en même temps, sur l'appareil. S'il n'y en a pas, on continue.
-  const codes = import('./codes').then(m => m.lireCodes(file)).catch(e => { console.warn('Codes :', e?.message || e); return [] })
+  const codes = lireCodes(file).catch(e => { console.warn('Codes :', e?.message || e); return [] })
   if (file.type === 'application/pdf') {
     if (file.size > MAX_OCTETS) throw new Error(`« ${file.name} » est trop lourd (4 Mo maximum). Fais plutôt une capture d'écran.`)
     return { nom: file.name, type: file.type, octets: file.size, data: await lireFichier(file), codes }
@@ -57,13 +140,7 @@ export async function prepareFichier(file) {
 }
 
 // Toutes les activités du séjour, étapes comprises. Leur rang sert de numéro pour l'IA.
-const etapesDe = trip => (trip.destinations?.length ? trip.destinations : [trip])
 export const activitesDe = trip => etapesDe(trip).flatMap(e => (e.days || []).flatMap(d => (d.activities || []).map(a => ({ ...a, date: d.date }))))
-
-const bornes = trip => {
-  const l = etapesDe(trip)
-  return { startDate: l.map(e => e.startDate).filter(Boolean).sort()[0], endDate: l.map(e => e.endDate).filter(Boolean).sort().at(-1) }
-}
 
 const contexte = (trip, vid) => ({
   nom: trip.name, lieu: etapesDe(trip).map(e => (trip.destinations?.length ? e.name : e.destination)).filter(Boolean).join(', '), debut: bornes(trip).startDate, fin: bornes(trip).endDate,
@@ -79,7 +156,7 @@ export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip
   if (!r.ok) throw new Error(ERREURS[r.error] || panneIA(r.error))
   if (r.pagesFermees) avertir(`Je n'ai pas pu ouvrir ${r.pagesFermees.length > 1 ? 'certains liens' : 'le lien'}. J'ai utilisé le reste, vérifie qu'il ne manque rien.`)
   const lu = trip ? r.ajout : r.sejour
-  if (fichiers.length && lu.reservations?.length) lu.reservations = (await import('./codes')).relieCodes(lu.reservations, await Promise.all(fichiers.map(f => f.codes || [])))
+  if (fichiers.length && lu.reservations?.length) lu.reservations = relieCodes(lu.reservations, await Promise.all(fichiers.map(f => f.codes || [])))
   // Un prix écrit dans une autre monnaie est converti au taux du jour. Sans taux, la personne écrit le montant en euros.
   if (lu.depenses?.some(d => d.devise)) lu.depenses = await Promise.all(lu.depenses.map(async d => {
     if (!d.devise || !d.montant) return { ...d, devise: undefined }
@@ -100,11 +177,6 @@ export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip
   return { ...r.ajout, activites: r.ajout.activites.map(a => ({ ...a, remplace: connues[a.remplace - 1]?.id || null })) }
 }
 
-export const ajouteJours = (date, n) => {
-  const d = new Date(date + 'T12:00:00')
-  d.setDate(d.getDate() + n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 const champs = a => ({
   emoji: a.emoji, title: a.titre, type: a.type, difficulty: a.difficulte, subtitle: a.resume, startTime: a.debut, endTime: a.fin,
@@ -136,12 +208,6 @@ export function caleProgramme(date, r) {
   const { dates } = departsPossibles(date, r)
   const debut = (date && dates.find(d => d >= date)) || (date ? dates.at(-1) : dates[0]) || date || ''
   return { debut, avant: debut ? joursAvant(date, debut) : null, sur: !dates.length || dates.includes(date) }
-}
-
-// Des étapes dans l'ordre, et les dates de tout le séjour
-export const rangeEtapes = l => {
-  const destinations = [...l].sort((a, b) => (a.startDate || '9999').localeCompare(b.startDate || '9999'))
-  return { destinations, ...bornes({ destinations }) }
 }
 
 // ─── Dépenses lues dans les billets et les factures ───────────────────────────

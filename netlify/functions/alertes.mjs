@@ -1,6 +1,5 @@
 import { getStore } from '@netlify/blobs'
-import { connectedUser, json, underDailyLimit } from '../lib/limits.mjs'
-import { compteService, ouvre } from '../lib/google.mjs'
+import { connectedUser, json, underDailyLimit, compteService, ouvre } from '../lib/base.mjs'
 import { cles, pousse } from '../lib/alertes.mjs'
 
 // GET : la clé publique dont le téléphone a besoin. POST : une alerte d'essai, sur ses propres appareils seulement.

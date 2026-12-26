@@ -1,5 +1,5 @@
 import { getStore } from '@netlify/blobs'
-import { compteService, ouvre } from '../lib/google.mjs'
+import { compteService, ouvre } from '../lib/base.mjs'
 import { cles, envoieAlertes, fuseaux } from '../lib/alertes.mjs'
 
 export const config = { schedule: '*/15 * * * *' }

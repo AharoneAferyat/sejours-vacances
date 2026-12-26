@@ -1,6 +1,5 @@
-import { json, underDailyLimit } from '../lib/limits.mjs'
-import { compteService, ouvre } from '../lib/google.mjs'
-import { LIEN, pagePour } from '../lib/famille.mjs'
+import { json, underDailyLimit, compteService, ouvre } from '../lib/base.mjs'
+import { LIEN, pagePour } from '../lib/groupe.mjs'
 
 const PAR_JOUR = 300
 

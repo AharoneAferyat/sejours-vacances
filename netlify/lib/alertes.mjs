@@ -1,8 +1,6 @@
 import { generateVAPIDKeys, sendNotification } from 'web-push'
-import { jour, langueDe } from './langue.mjs'
-import { datesOf } from '../../src/utils/presence.js'
-import { rdvDu } from '../../src/utils/rendezvous.js'
-import { avantHeure } from '../../src/utils/resas.js'
+import { jour, langueDe } from './base.mjs'
+import { datesOf, rdvDu, avantHeure } from '../../src/utils/sejour.js'
 
 const SITE = 'https://quai9.netlify.app'
 // Les seuls serveurs qui portent les notifications (Google, Apple, Mozilla, Microsoft) : une fausse adresse ne fait rien partir ailleurs

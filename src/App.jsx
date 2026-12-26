@@ -1,81 +1,60 @@
-import { annulable, avertir, demander } from './utils/dire'
 import { useState, useEffect, useRef } from 'react'
-import { useStore } from './hooks/useStore'
-import { useAdmin } from './hooks/useAdmin'
-import { getTodayStr, dateToStr, genId } from './utils'
-import { deplace, enleveJour, estAuBord, insere, surJours } from './utils/jours'
-import { retire } from './utils/voyageurs'
-import { cap, ecart, jourMois } from './utils/texte'
-import Doublons from './components/Doublons'
-import MeteoValise from './idees/MeteoValise'
-import ConseilsBagages, { ConseilsSac } from './idees/ConseilsBagages'
-import { sansDoublon } from './utils/doublons'
-import { same } from './utils/merge'
-import { validateShareCode, invitedDaysOf, removeMember, uninviteEmail, confieSejour, inviteEmail } from './firebase'
-import TripHeader from './components/TripHeader'
-import { liensDans } from './utils/importSejour'
-import { meConcerne, monCout, seulementMoi } from './utils/prive'
-import PourLeGroupe from './components/PourLeGroupe'
-import ImportSejour from './components/ImportSejour'
-import { gareDe, useTrain } from './components/Voie'
-import Exemple from './idees/Exemple'
-import { passe } from './utils/passage'
-import EmptyState from './components/EmptyState'
-import Account from './components/Account'
-import Invitations, { ConfirmEmail } from './components/Invitations'
-import Dashboard from './components/Dashboard'
-import JoinTripModal from './components/JoinTripModal'
-import { datesOf, isPartial, isThere, tripDates } from './utils/presence'
-import { useWeather, geocodeAddress } from './hooks/useWeather'
-import DayCard from './components/DayCard'
-import Valise from './components/Valise'
-import SacADos from './components/SacADos'
-import TripForm from './components/TripForm'
-import VoyageursModal from './components/VoyageursModal'
-import InfosTab from './components/InfosTab'
-import Budget from './components/Budget'
-import GlobalBudget from './components/GlobalBudget'
-import AIRandoSearch from './components/AIRandoSearch'
-import { ChampDate } from './components/Champs'
-import { useEnLigne } from './utils/horsLigne'
-import { rdvDu } from './utils/rendezvous'
-import { rangeEtapes } from './utils/importSejour'
-import { separe } from './utils/separe'
-import { Alertes } from './idees/SurPlace'
-import AdminPanel from './components/AdminPanel'
-import FAQ from './components/FAQ'
-import Landing from './components/Landing'
-import Logo from './components/Logo'
+import { getTodayStr, genId, lisTexte, liensDans } from './utils/base'
+import { validateShareCode, removeMember, uninviteEmail, confieSejour } from './firebase'
 import { OPTIONS } from './options'
+import { avertir, demander } from './utils/dire'
+import { useStore, useAdmin } from './hooks/useSejours'
+import { retire, monCout, seulementMoi, datesOf, isPartial, isThere, tripDates, verrouille } from './utils/sejour'
+import { TripHeader, gareDe, useTrain } from './ecrans/EnTete'
+import { passe, montreLigne, useEnLigne, entretient } from './utils/appareil'
+import { JoinTripModal, Landing } from './ecrans/Accueil'
+import { useWeather, geocodeAddress } from './hooks/useWeather'
+import { Logo, Vide } from './ecrans/Elements'
 import { typeDe } from './data/defaults'
-import { aussiDu } from './utils/aussi'
-import Repas from './idees/Repas'
-import Corvees from './idees/Corvees'
-import Voitures from './idees/Voitures'
-import BonJour from './idees/BonJour'
-import Dicter from './idees/Dicter'
-import Famille from './idees/Famille'
-import Courses from './idees/Courses'
-import { entretient } from './utils/alertesTel'
-import Recherche from './idees/Recherche'
-import { montreLigne } from './utils/cherche'
-import Carnet from './idees/Carnet'
-import Tableau from './idees/Tableau'
-import Dupliquer from './components/Dupliquer'
-import Legal from './idees/Legal'
-import { messagesDe } from './idees/Commentaires'
-import Bagage from './idees/Bagage'
-import Dessus from './idees/Dessus'
-import Vide from './idees/Vides'
-import { Visage } from './idees/Avatar'
+import { actionsDe } from './utils/actions'
+import { plusTard, toutCharge } from './utils/plusTard'
 
+// Chaque écran est dans un fichier à part, qui arrive juste après l'ouverture du site (voir plusTard)
+const ImportSejour = plusTard(() => import('./ecrans/Import').then(m => m.ImportSejour))
+const AdminPanel = plusTard(() => import('./ecrans/Admin').then(m => m.AdminPanel))
+const FAQ = plusTard(() => import('./ecrans/Aide').then(m => m.FAQ))
+const Famille = plusTard(() => import('./ecrans/Famille').then(m => m.Famille))
+const Carnet = plusTard(() => import('./ecrans/Carnet').then(m => m.Carnet))
+const Legal = plusTard(() => import('./ecrans/Legal').then(m => m.Legal))
+const Exemple = plusTard(() => import('./ecrans/MesSejours').then(m => m.Exemple))
+const EmptyState = plusTard(() => import('./ecrans/MesSejours').then(m => m.EmptyState))
+const Tableau = plusTard(() => import('./ecrans/MesSejours').then(m => m.Tableau))
+const Dupliquer = plusTard(() => import('./ecrans/MesSejours').then(m => m.Dupliquer))
+const Dashboard = plusTard(() => import('./ecrans/Sejour').then(m => m.Dashboard))
+const Planning = plusTard(() => import('./ecrans/Planning').then(m => m.Planning))
+const RechercheIA = plusTard(() => import('./ecrans/RechercheIA').then(m => m.AIRandoSearch))
+const InfosTab = plusTard(() => import('./ecrans/Infos').then(m => m.InfosTab))
+const Voitures = plusTard(() => import('./ecrans/Organisation').then(m => m.Voitures))
+const Budget = plusTard(() => import('./ecrans/Budget').then(m => m.Budget))
+const GlobalBudget = plusTard(() => import('./ecrans/Budget').then(m => m.GlobalBudget))
+const Bagages = plusTard(() => import('./ecrans/Bagages').then(m => m.Bagages))
+const TripForm = plusTard(() => import('./ecrans/Formulaire').then(m => m.TripForm))
+const AjouteEtape = plusTard(() => import('./ecrans/Formulaire').then(m => m.AjouteEtape))
+const VoyageursModal = plusTard(() => import('./ecrans/Voyageurs').then(m => m.VoyageursModal))
+const Account = plusTard(() => import('./ecrans/Compte').then(m => m.Account))
+const Recherche = plusTard(() => import('./ecrans/Recherche').then(m => m.Recherche))
+const Invitations = plusTard(() => import('./ecrans/Compte').then(m => m.Invitations), true)
+const ConfirmEmail = plusTard(() => import('./ecrans/Compte').then(m => m.ConfirmEmail), true)
+const Alertes = plusTard(() => import('./ecrans/Plan').then(m => m.Alertes), true)
+const BonJour = plusTard(() => import('./ecrans/Planning').then(m => m.BonJour), true)
+// Les habitués vont droit à leur séjour : tout part en même temps
+if (wasConnected()) toutCharge()
+
+
+// L'écran arrive parfois un peu après le raccourci
+const vaAuxBillets = (essais = 20) => { const e = document.getElementById('billets'); if (e) e.scrollIntoView({ block: 'start' }); else if (essais > 0) setTimeout(() => vaAuxBillets(essais - 1), 150) }
 
 // L'IA écrit « 12 € » ou « gratuit » : le planning attend un nombre
 const prixDe = p => { const n = /\d+(?:[.,]\d+)?/.exec(String(p ?? ''))?.[0]; return n ? n.replace(',', '.') : '' }
 
 // Ce navigateur a-t-il déjà été connecté ? (évite d'afficher la page d'accueil une seconde aux habitués)
 function wasConnected() {
-  try { return localStorage.getItem('q9_connecte') === '1' } catch { return false }
+  return lisTexte('q9_connecte') === '1'
 }
 
 // Le site, ou le séjour exemple (adresse /?exemple), qui montre les mêmes écrans sans compte
@@ -138,7 +117,6 @@ function Appli({ store, inscrire, onExemple }) {
   const [scrollToDayId, setScrollToDayId] = useState(null)
   const [activeDestIdx, setActiveDestIdx] = useState(0) // multi-destination: which destination is active
   const [showAddDest, setShowAddDest] = useState(false)
-  const [vueValise, setVueValise] = useState(() => { try { return localStorage.getItem('q9_valise') || 'dessus' } catch { return 'dessus' } })
   const [cherche, setCherche] = useState(false)
   const [copie, setCopie] = useState(null) // le séjour à dupliquer
   // Raccourcis de l'icône (appui long) : dépense, billet, recherche
@@ -197,7 +175,7 @@ function Appli({ store, inscrire, onExemple }) {
   useEffect(() => { window.scrollTo(0, 0); if (tab !== 'ai') setDemandeIA('') }, [tab])
 
   // Le lieu est trouvé tout seul à partir du nom de la destination : c'est ce qui permet la météo
-  const lieu = trip && !isAdminManaging && !(destLat && destLon) ? (destName || destAccommodation).trim() : ''
+  const lieu = trip && !isAdminManaging && !verrouille(trip, store.uid) && !(destLat && destLon) ? (destName || destAccommodation).trim() : ''
   const lieuxCherches = useRef(new Set())
   useEffect(() => {
     const cle = `${trip?.id}|${activeDest?.id}|${lieu}`
@@ -296,8 +274,6 @@ function Appli({ store, inscrire, onExemple }) {
   const maValise = trip?.voyageurData?.[monId]?.valise || []
   const autre = monId !== vid ? tripVoyageurs.find(v => v.id === vid)?.name : ''
   const depense = trip ? monCout(trip, monId).total : 0
-  const premierVide = destDays.find(d => d.date >= today && !d.activities.some(a => !a.skipped && meConcerne(a, monId)))
-  const desPersos = destDays.some(d => d.activities.some(a => a.pour))
   const selectTrip = id => { if (isAdminManaging) { admin.choisit(id); if (gareDe(tab) < 0) setTab('dashboard') } else if (id !== trip?.id || gareDe(cible.current) < 0) passe(() => { store.setActiveTrip(id); window.scrollTo(0, 0); if (gareDe(cible.current) < 0) poseTab('dashboard') }) }
 
   ouvreSejour.current = id => { if (trips.some(t => t.id === id)) { selectTrip(id); setTab('dashboard') } }
@@ -308,7 +284,7 @@ function Appli({ store, inscrire, onExemple }) {
     if (!cours) return
     if (cours.id !== trip?.id) store.setActiveTrip(cours.id)
     if (quoi === 'depense') { poseTab('budget'); setDepenseOuverte(true) }
-    if (quoi === 'billet') { poseTab('infos'); setTimeout(() => document.getElementById('billets')?.scrollIntoView({ block: 'start' }), 400) }
+    if (quoi === 'billet') { poseTab('infos'); setTimeout(() => vaAuxBillets(), 400) }
     if (quoi === 'chercher') setCherche(true)
   }
   const vaVoir = x => {
@@ -346,99 +322,14 @@ function Appli({ store, inscrire, onExemple }) {
   // Venir pour une partie du séjour : le compte à rebours et le billet suivent mes jours
   const moiLa = trip?.voyageurs?.find(v => v.id === monId)
   const peutInviter = !!trip && (isAdminManaging || trip.ownerUid === store.uid)
-  // ─── CHANGER LE SÉJOUR ────────────────────────────────────────────────────
-  // Tout passe par ici, pour l'organisateur, un invité ou l'admin. `changes` : un objet, ou une fonction du séjour.
-  const enregistre = (id, changes) => (isAdminManaging ? admin.modifie(id, changes) : store.updateTrip(id, changes))
-  const clos = () => avertir(uid === trip.ownerUid ? 'Ce séjour est clos. Rouvre-le pour le changer.' : 'Ce séjour est clos : seul son organisateur peut le rouvrir.')
-  const modifie = changes => (trip.closed ? clos() : enregistre(trip.id, changes))
-  // Les comptes restent ouverts après la clôture : les remboursements arrivent souvent plus tard
-  const modifieComptes = changes => enregistre(trip.id, changes)
-  // Quand l'organisateur garde la main, un invité s'occupe de ses affaires, de ses comptes et des réponses au groupe
-  const lecteur = OPTIONS.droits && trip?.droits === 'lecture' && !peutInviter
-  const chef = trip?.voyageurs?.find(v => v.uid && v.uid === trip.ownerUid)?.name || "l'organisateur"
-  const garde = () => avertir(`${cap(chef)} garde la main sur le programme. Demande-lui, ou écris au groupe.`)
-  const programme = changes => (lecteur ? garde() : modifie(changes))
+  const actions = actionsDe({ trip, trips, jours: getAllDays(trip), store, admin, uid, monId, peutInviter })
+  const { enregistre, clos, modifie, modifieComptes, lecteur, garde, programme, modifieInfos, rangeDocument, regime, poseVisage, surJour, surActivite, ajouteActivite, dejaLa, invite, ditInvite } = actions
   const ouvreModif = () => (trip.closed ? clos() : lecteur ? garde() : setEditingTrip(trip))
-  const communs = l => (l || []).filter(x => !x.prive)
-  const modifieInfos = changes => {
-    if (!lecteur) return modifie(changes)
-    const c = typeof changes === 'function' ? changes(trip) : changes
-    return ['resas', 'infoBlocks'].some(k => c[k] && !same(communs(c[k]), communs(trip[k]))) ? garde() : modifie(changes)
-  }
-  // Un document donné à l'IA par un invité sans la main : seuls ses billets et ses dépenses sont rangés
-  const rangeDocument = ranger => {
-    if (!lecteur) return modifie(ranger)
-    modifie(t => { const c = ranger(t); return { ...(c.voyageurData && { voyageurData: c.voyageurData }), ...(c.expenses && { expenses: c.expenses }), ...(c.resas && { resas: [...communs(t.resas), ...c.resas.filter(r => r.prive)] }) } })
-    avertir(`Tes billets et tes dépenses sont rangés. ${cap(chef)} garde la main sur le programme.`)
-  }
-  // Un régime montré au groupe suit la personne dans tous les séjours où elle l'a déjà montré
-  const regime = (vId, r) => {
-    const pose = t => ({ voyageurs: t.voyageurs.map(v => { const { regime: _, ...x } = v; return v.id !== vId ? v : r ? { ...x, regime: r } : x }) })
-    modifie(pose)
-    const u = trip.voyageurs?.find(v => v.id === vId)?.uid
-    if (u && r) trips.filter(t => t.id !== trip.id && !t.closed && t.voyageurs?.some(v => v.uid === u && v.regime)).forEach(t => enregistre(t.id, x => ({ voyageurs: x.voyageurs.map(v => (v.uid === u ? { ...v, regime: r } : v)) })))
-  }
   const modifieSejour = t => { const x = trips.find(y => y.id === t.id); OPTIONS.droits && x.droits === 'lecture' && !isAdminManaging && x.ownerUid !== uid ? avertir('Seul l\'organisateur peut modifier ce séjour.') : setEditingTrip(x) }
   // Le séjour s'ouvre sans passage : le billet qui grandit couvre déjà l'écran
   const ouvreDirect = id => { if (isAdminManaging) admin.choisit(id); else store.setActiveTrip(id); poseTab('dashboard') }
   // Mon visage me suit partout ; celui d'un voyageur sans compte reste dans ce séjour
   const monVisage = moiLa?.avatar || store.avatar
-  const poseVisage = (v, avatar) => {
-    const u = v.uid, pose = x => ({ voyageurs: x.voyageurs.map(y => ((u ? y.uid === u : y.id === v.id) ? { ...y, avatar } : y)) })
-    if (u && u === store.uid && !isAdminManaging) store.setAvatar?.(avatar)
-    ;(u ? trips.filter(t => t.voyageurs?.some(y => y.uid === u)) : [trip]).forEach(t => enregistre(t.id, pose))
-  }
-  const surJour = (dayId, fn, change = programme) => change(t => surJours(t, l => l.map(d => (d.id === dayId ? fn({ ...d, activities: d.activities || [] }) : d))))
-  const surActivite = (dayId, actId, fn, change) => surJour(dayId, d => ({ ...d, activities: d.activities.flatMap(a => (a.id === actId ? fn(a) : [a])) }), change)
-  const surAffaires = (liste, fn) => modifie(t => ({ voyageurData: { ...t.voyageurData, [vid]: { ...t.voyageurData?.[vid], [liste]: fn(t.voyageurData?.[vid]?.[liste] || []) } } }))
-  const surTout = fn => modifie(t => ({ voyageurData: { ...t.voyageurData, [vid]: fn(t.voyageurData?.[vid] || {}) } }))
-  const affaire = (liste, id, fn) => surAffaires(liste, l => l.map(i => (i.id === id ? { ...i, ...fn(i) } : i)))
-
-  // « Ajouter au budget » : le prix est par personne, donc le total suit ceux qui sont là ce jour-là. Une activité ne compte qu'une fois.
-  const depenseDe = (act, dayId) => {
-    const prix = parseFloat(act.price) || 0, day = getAllDays(trip).find(d => d.id === dayId)
-    const gens = act.pour ? [act.pour] : (trip.voyageurs || []).filter(v => isThere(v, day?.date, trip)).map(v => v.id), perso = act._budgetType === 'perso'
-    const depense = { id: genId('exp'), label: act.title || 'Activité', amount: Math.round(prix * (perso ? 1 : gens.length) * 100) / 100, category: 'activites', type: perso ? 'perso' : 'common', payerId: monId, participants: perso ? [] : gens, dayId, date: day?.date || '', createdAt: Date.now(), activityId: act.id }
-    const pose = l => (l.some(e => e.activityId === act.id) ? l.map(e => (e.activityId === act.id ? { ...depense, id: e.id, payerId: e.payerId, createdAt: e.createdAt } : e)) : [...l, depense])
-    modifie(t => (perso ? { voyageurData: { ...t.voyageurData, [monId]: { ...t.voyageurData?.[monId], depenses: pose(t.voyageurData?.[monId]?.depenses || []) } } } : { expenses: pose(t.expenses || []) }))
-  }
-  const range = ({ _addToBudget, _budgetType, addToBudget, budgetType, ...a }) => a
-  const ajouteActivite = (dayId, act) => {
-    const a = { ...range(act), id: act.id || genId('act'), notes: act.notes || [], done: act.done || false }
-    if (act._addToBudget && parseFloat(act.price) > 0) depenseDe({ ...act, id: a.id }, dayId)
-    surJour(dayId, d => ({ ...d, activities: insere(d.activities, a) }))
-  }
-  const changeActivite = (dayId, actId, c) => {
-    if (c._addToBudget && parseFloat(c.price) > 0) depenseDe({ ...c, id: actId }, dayId)
-    surJour(dayId, d => {
-      const avant = d.activities.find(a => a.id === actId), apres = { ...avant, ...range(c) }
-      return { ...d, activities: 'startTime' in c && c.startTime !== avant?.startTime ? insere(d.activities, apres) : d.activities.map(a => (a.id === actId ? apres : a)) }
-    })
-  }
-  const supprimeActivite = (dayId, actId) => {
-    const payee = [...(trip.expenses || []), ...(trip.voyageurData?.[monId]?.depenses || [])].some(e => e.activityId === actId)
-    annulable(payee ? 'Activité supprimée. Sa dépense reste dans le budget' : 'Activité supprimée', () => surActivite(dayId, actId, () => []))
-  }
-  const deplaceActivite = async (dayId, actId, date) => {
-    if (lecteur) return garde()
-    if (!getAllDays(trip).some(d => d.date === date)) {
-      if (isMultiDest) return avertir("Ce jour n'est dans aucune étape. Change d'abord les dates du séjour.")
-      const avant = date < trip.startDate, n = avant ? ecart(date, trip.startDate) : ecart(trip.endDate, date)
-      if (n > 30) return avertir('Cette date est trop loin du séjour.')
-      if (!await demander(`Allonger le séjour ? Le ${jourMois(date)} est ${avant ? 'avant son début' : 'après sa fin'}. Le séjour ${avant ? 'commencera' : 'finira'} ce jour-là.`)) return
-    }
-    programme(t => deplace(t, dayId, actId, date))
-  }
-
-  const dejaLa = (email, sauf) => trip.voyageurs?.some(v => v.id !== sauf && v.email?.trim().toLowerCase() === email && (v.uid || sauf || trip.invitedEmails?.includes(email)))
-  const invite = async (tripId, email, days, mot) => {
-    if (trip.closed) return clos(), false
-    const e = email.trim().toLowerCase()
-    if (trip.voyageurs?.some(v => v.uid && v.email?.trim().toLowerCase() === e)) return 'deja'
-    return peutInviter && store.inviteToTrip(tripId, e, days, mot)
-  }
-
-  const ditInvite = (e, r) => r && r !== 'deja' && avertir(r === 'envoye' ? `L'e-mail pour ${e} est parti. Dis-lui de regarder aussi dans ses spams.` : `${e} est invité. L'invitation l'attend dans son compte : préviens cette personne.`)
 
   const normalizedTrip = trip ? {
     ...trip, budget: trip.monBudget ?? trip.budget,
@@ -512,42 +403,8 @@ function Appli({ store, inscrire, onExemple }) {
           )}
 
         {/* PLANNING */}
-        {tab === 'planning' && trip && (() => {
-          // Aller au jour demandé, une fois l'écran affiché
-          if (scrollToDayId) {
-            setTimeout(() => {
-              document.getElementById('day-' + scrollToDayId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              setScrollToDayId(null)
-            }, 100)
-          }
-          return (
-          <>
-            {destDays.length === 0 && trip.options?.length > 0 && <section className="q9-bleu"><div className="q9-in"><h2>Il reste à choisir</h2><p>{trip.options.length} séjour{trip.options.length > 1 ? 's' : ''} en lice. Vote, puis l'organisateur tranche.</p><button className="q9-btn q9-jaune" onClick={() => setTab('dashboard')}>Aller voter</button></div></section>}
-            {destDays.length === 0 && !trip.options?.length && <section className="q9-bleu"><div className="q9-in"><h2>Aucun jour pour le moment</h2>{OPTIONS.dispos && trip.dispos ? <><p>Le groupe cherche encore la date. Les journées seront créées quand elle sera choisie.</p><button className="q9-btn q9-jaune" onClick={() => setTab('dashboard')}>Cocher mes jours libres</button></> : <><p>Choisis les dates du séjour pour créer les journées.</p><button className="q9-btn q9-jaune" onClick={ouvreModif}>Choisir les dates</button></>}</div></section>}
-            {desPersos && tripVoyageurs.length > 1 && <div className="q9-vue"><div className="q9-in"><div className="q9-onglets" role="group" aria-label="Quel programme"><button aria-pressed={!tousPlanning} onClick={() => setTousPlanning(false)}>Mon programme</button><button aria-pressed={tousPlanning} onClick={() => setTousPlanning(true)}>Tout le monde</button></div></div></div>}
-            {destDays.map((day, i) => (
-              <DayCard
-                key={day.id} day={day} voyageurs={trip.voyageurs || []} moi={monId} tous={tousPlanning} rdv={rdvDu(trip, day.date)} aussi={aussiDu(trip, day.date, monId)} couleur={day === premierVide ? 'q9-rouge' : ['', 'q9-bleu', 'q9-soleil'][i % 3]} absent={(trip.voyageurs || []).filter(v => !isThere(v, day.date, trip)).map(v => v.name)} isToday={day.date === today}
-                bord={estAuBord(trip, day.id)} aBudget={(trip.expenses || []).concat(trip.voyageurData?.[monId]?.depenses || []).filter(e => e.activityId).map(e => e.activityId)}
-                onValidateDay={() => surJour(day.id, d => ({ ...d, validated: !d.validated }))}
-                onDeleteDay={() => lecteur ? garde() : annulable(estAuBord(trip, day.id) ? 'Jour supprimé' : 'Journée vidée', () => programme(t => enleveJour(t, day.id)))}
-                onAddActivity={ajouteActivite}
-                onUpdateActivity={changeActivite}
-                onDeleteActivity={supprimeActivite}
-                onSplitActivity={(dayId, act) => surActivite(dayId, act.id, separe)}
-                onMoveActivity={deplaceActivite}
-                onReorderActivities={(dayId, from, to) => surJour(dayId, d => { const l = [...d.activities], [m] = l.splice(from, 1); l.splice(to, 0, m); return { ...d, activities: l } })}
-                onValidateActivity={(dayId, actId) => surActivite(dayId, actId, a => [{ ...a, done: !a.done, skipped: false }])}
-                lecture={lecteur || trip.closed} messagesDe={OPTIONS.commentaires ? messagesDe : null} onMessage={(dayId, actId, fn) => surActivite(dayId, actId, a => [{ ...a, ...fn(a) }], modifie)}
-                onAISearch={(dayId) => { setAiTargetDayId(dayId); setShowAI(true) }}
-              />
-            ))}
-            {OPTIONS.dicter && !trip.closed && destDays.length > 0 && <Dicter key={'i' + trip.id} trip={trip} moi={monId} lecteur={lecteur} onActivite={ajouteActivite} onChange={modifie} />}
-            {OPTIONS.repas && <Repas key={'r' + trip.id} trip={trip} moi={monId} uid={isAdminManaging ? null : store.uid} lecture={!!trip.closed} onChange={modifie} onRegime={regime} setTab={setTab} />}
-            {OPTIONS.corvees && <Corvees key={'k' + trip.id} trip={trip} moi={monId} lecture={!!trip.closed} onChange={modifie} />}
-          </>
-          )
-        })()}
+        {tab === 'planning' && trip && <Planning trip={trip} days={destDays} voyageurs={tripVoyageurs} monId={monId} uid={isAdminManaging ? null : store.uid} lecteur={lecteur} tous={tousPlanning} setTous={setTousPlanning} versJour={scrollToDayId} onVu={() => setScrollToDayId(null)}
+          actions={actions} onDates={ouvreModif} onIA={dayId => { setAiTargetDayId(dayId); setShowAI(true) }} setTab={setTab} />}
 
         {/* INFOS */}
         {tab === 'infos' && trip && (
@@ -560,66 +417,13 @@ function Appli({ store, inscrire, onExemple }) {
         )}
 
         {/* BAGAGES */}
-        {tab === 'bagages' && trip && <>
-          <section className="q9-soleil"><div className="q9-in q9-duo q9-haut">
-            <div className="q9-suit">
-              <h2>La valise</h2>
-              <p>Une valise par voyageur. Coche ce qui est dedans.</p>
-              {tripVoyageurs.length > 1 && (
-                <div className="q9-onglets" role="group" aria-label="La valise de">
-                  {tripVoyageurs.map(v => <button key={v.id} aria-pressed={v.id === vid} onClick={() => isAdminManaging ? setAdminVid(v.id) : store.setActiveVoyageur(trip.id, v.id)}>{OPTIONS.avatars && <Visage v={v} taille={30} />}{v.name}</button>)}
-                </div>
-              )}
-              {OPTIONS.dessus && affaires.valise?.length > 0 && <div className="q9-onglets petit" role="group" aria-label="Voir la valise">{[['dessus', 'Vue du dessus'], ['face', 'Vue de face']].map(([id, nom]) => <button key={id} aria-pressed={vueValise === id} onClick={() => { setVueValise(id); try { localStorage.setItem('q9_valise', id) } catch {} }}>{nom}</button>)}</div>}
-              {OPTIONS.dessus && !affaires.valise?.length ? <Vide dessin="valise" titre="Il y a de la place" bouton={trip.closed ? '' : 'Remplir ma valise'} onClick={() => surAffaires('valise', l => [...l, ...[['Chargeur de téléphone', 'tech'], ['Brosse à dents', 'toilette'], ["Carte d'identité", 'autre']].map(([text, category]) => ({ id: genId('vi'), text, category, qty: 1, done: false }))])}>Commence par trois choses qu'on oublie toujours : le chargeur, la brosse à dents et la carte d'identité.</Vide>
-                : OPTIONS.dessus && vueValise === 'dessus' ? <Dessus cle={trip.id + vid} items={affaires.valise || []} onToggle={id => affaire('valise', id, i => ({ done: !i.done }))} />
-                  : <Bagage type="valise" cle={trip.id + vid} items={affaires.valise} autre={affaires.sac} />}
-            </div>
-            <div className="q9-carte">
-            {OPTIONS.meteoValise && <MeteoValise key={'m' + trip.id + vid} trip={trip} vid={vid} onChange={surTout} />}
-            {OPTIONS.conseils && <ConseilsBagages key={'i' + trip.id + vid} trip={trip} vid={vid} autre={autre} onChange={surTout} />}
-            <Doublons ou="valise" affaires={affaires} onChange={surTout} />
-            <Valise
-              items={affaires.valise || []}
-              voyageurs={tripVoyageurs}
-              activeVoyageurId={vid}
-              suggestions={sansDoublon(destDays.flatMap(d => (d.activities || []).flatMap(a => a.gear || [])), (affaires.sac || []).map(i => i.text))}
-              onToggle={id => affaire('valise', id, i => ({ done: !i.done }))}
-              onAdd={(text, cat, flags) => surAffaires('valise', l => [...l, { id: genId('vi'), text, done: false, qty: 1, category: cat || 'autre', essential: !!flags?.essential, consumable: !!flags?.consumable }])}
-              onRemove={id => surAffaires('valise', l => l.filter(i => i.id !== id))}
-              onUpdateQty={(id, qty) => affaire('valise', id, () => ({ qty }))}
-              onMoveToSac={item => surAffaires('sac', l => [...l, { ...item, id: genId('si'), done: false }])}
-              onConsume={id => affaire('valise', id, i => ({ consumed: !i.consumed }))}
-            />
-            </div>
-          </div></section>
-          <PourLeGroupe key={trip.id} objets={trip.partage || []} voyageurs={tripVoyageurs} moi={monId}
-            onChange={fn => modifie(t => ({ partage: fn(t.partage || []) }))} />
-          {OPTIONS.courses && <Courses key={'c' + trip.id} prives={!isAdminManaging && store.verrou === true} courses={trip.courses || []} onChange={fn => modifie(t => ({ courses: fn(t.courses || []) }))} onBudget={() => setTab('budget')} />}
-          <section><div className="q9-in q9-duo q9-haut">
-            <div className="q9-suit"><h2>Le sac à dos</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p><Bagage type="sac" cle={trip.id + vid} items={affaires.sac} autre={affaires.valise} /></div>
-            <div className="q9-carte cadre">
-            {OPTIONS.conseils && <ConseilsSac trip={trip} vid={vid} onChange={surTout} />}
-            <Doublons ou="sac" affaires={affaires} onChange={surTout} />
-            <SacADos
-              baseItems={affaires.sac || []}
-              days={destDays}
-              voyageurs={tripVoyageurs}
-              activeVoyageurId={vid}
-              onToggle={id => affaire('sac', id, i => ({ done: !i.done }))}
-              onAdd={text => surAffaires('sac', l => [...l, { id: genId('si'), text, done: false }])}
-              onRemove={id => surAffaires('sac', l => l.filter(i => i.id !== id))}
-              onMoveToValise={item => surAffaires('valise', l => [...l, { qty: 1, category: 'autre', ...item, id: genId('vi'), done: false }])}
-              onUpdate={(dayId, changes) => surJour(dayId, d => ({ ...d, ...changes }), modifie)}
-            />
-            </div>
-          </div></section>
-        </>}
+        {tab === 'bagages' && trip && <Bagages trip={trip} days={destDays} voyageurs={tripVoyageurs} vid={vid} monId={monId} autre={autre} prives={!isAdminManaging && store.verrou === true}
+          onVoyageur={id => (isAdminManaging ? setAdminVid(id) : store.setActiveVoyageur(trip.id, id))} modifie={modifie} surJour={surJour} setTab={setTab} />}
 
         {/* IA RANDOS */}
         {tab === 'ai' && trip && (
           <section className="q9-rouge"><div className="q9-in q9-etroit"><div className="q9-carte">
-            <AIRandoSearch
+            <RechercheIA
               trip={trip} destination={destName || trip.name} days={destDays}
               targetDayId={null}
               onSelectActivity={handleAIResult} onRetire={(dayId, actId) => surActivite(dayId, actId, () => [])}
@@ -653,78 +457,8 @@ function Appli({ store, inscrire, onExemple }) {
           onClose={() => { setModele(null); setShowTripForm(false); setEditingTrip(null) }}
         />
       )}
-
-
-
-      {/* ── ADD DESTINATION MODAL ── */}
-      {showAddDest && trip && (() => {
-        const DEST_COLORS = ['#0F6E56','#185FA5','#A32D2D','#BA7517','#7C3AED','#0891B2','#BE185D','#065F46']
-        const usedColors = (trip.destinations || []).map(d => d.color)
-        const autres = tripVoyageurs.filter(v => v.id !== monId)
-        const enAttente = isAdminManaging || trip.ownerUid === store.uid ? (trip.invitedEmails || []).filter(m => !invitedDaysOf(trip, m)) : []
-        const nextColor = DEST_COLORS.find(c => !usedColors.includes(c)) || DEST_COLORS[0]
-        return (
-          <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setShowAddDest(false)}>
-            <div className="modal" style={{ maxWidth: 460 }}>
-              <h2>Ajouter une étape</h2>
-              <form onSubmit={e => {
-                e.preventDefault()
-                const fd = new FormData(e.target)
-                const name = fd.get('destName')?.trim()
-                const startDate = fd.get('startDate')
-                const endDate = fd.get('endDate')
-                if (!name || !startDate || !endDate) return avertir("Il manque la destination ou les dates")
-                if (endDate < startDate) return avertir("Le départ est avant l'arrivée")
-
-                const days = []
-                const s = new Date(startDate + 'T00:00:00'), en = new Date(endDate + 'T00:00:00')
-                for (let d = new Date(s); d <= en; d.setDate(d.getDate() + 1)) {
-                  const iso = dateToStr(d)
-                  days.push({ id: 'day_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), date: iso, label: d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), activities: [], validated: false })
-                }
-
-                const newDest = { id: 'dest_' + Date.now(), name, startDate, endDate, color: fd.get('color') || nextColor, accommodation: fd.get('accommodation') || '', accommodationPhone: '', lat: null, lon: null, headerPhoto: null, days }
-
-                // Les étapes restent dans l'ordre des dates : on peut en ajouter une avant la première
-                const update = rangeEtapes([...(isMultiDest ? trip.destinations : [{ ...destinations[0], id: 'dest_original', name: trip.destination || trip.name }]), newDest])
-                // Les autres gardent leurs jours s'ils ne viennent pas à cette étape
-                if (autres.length + enAttente.length > 0 && !fd.get('tous')) {
-                  const jours = tripDates(trip)
-                  update.voyageurs = trip.voyageurs.map(v => (autres.includes(v) && !v.days && !v.destinationIds ? { ...v, days: jours } : v))
-                  enAttente.forEach(m => inviteEmail(trip.id, m, jours).catch(e => console.warn('Invitation :', e.code))) // sans leur renvoyer d'e-mail
-                }
-                programme(update)
-                setActiveDestIdx(update.destinations.indexOf(newDest))
-                setShowAddDest(false)
-              }}>
-                <div className="form-group"><label>Destination *</label><input name="destName" placeholder="ex: Grenoble, Annecy…" required autoFocus /></div>
-                <div className="form-row">
-                  <div className="form-group"><label>Début *</label><ChampDate name="startDate" etiquette="Début" ouvre={trip.startDate} /></div>
-                  <div className="form-group"><label>Fin *</label><ChampDate name="endDate" etiquette="Fin" ouvre={trip.endDate} /></div>
-                </div>
-                {autres.length + enAttente.length > 0 && (
-                  <div className="form-group">
-                    <label className="q9-coche"><input type="checkbox" name="tous" defaultChecked /><span>Tout le monde vient à cette étape</span></label>
-                    <small>Décoche si tu y vas sans les autres : ils gardent leurs jours et ne paient pas pour les tiens.</small>
-                  </div>
-                )}
-                <div className="form-group"><label>Hébergement</label><input name="accommodation" placeholder="Adresse ou nom" /></div>
-                <div className="form-group"><label>Couleur</label>
-                  <div style={{ display: 'flex', gap: '.35rem', flexWrap: 'wrap' }}>
-                    {DEST_COLORS.map(c => (
-                      <input key={c} type="radio" name="color" value={c} defaultChecked={c === nextColor} className="q9-pastille" aria-label={`Couleur ${c}`} style={{ background: c }} />
-                    ))}
-                  </div>
-                </div>
-                <div className="modal-actions">
-                  <button type="button" className="btn" onClick={() => setShowAddDest(false)}>Annuler</button>
-                  <button type="submit" className="btn btn-primary">Ajouter l'étape</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )
-      })()}
+      {showAddDest && trip && <AjouteEtape trip={trip} etapes={isMultiDest ? trip.destinations : [{ ...destinations[0], id: 'dest_original', name: trip.destination || trip.name }]} voyageurs={tripVoyageurs} monId={monId} chef={peutInviter} onClose={() => setShowAddDest(false)}
+        onAjoute={(changes, etape) => { programme(changes); setActiveDestIdx(changes.destinations.indexOf(etape)); setShowAddDest(false) }} />}
 
       {showVoyageurs && trip && (
         <VoyageursModal
@@ -744,7 +478,7 @@ function Appli({ store, inscrire, onExemple }) {
             const v = trip.voyageurs.find(x => x.id === vId)
             modifie(t => retire(t, vId, garde))
             if (trip.closed || !peutInviter) return
-            if (v.uid) removeMember(trip.id, v.uid).catch(e => console.warn('Retrait :', e.code))
+            if (v.uid) removeMember(trip.id, v.uid, trip.ownerUid).then(liens => liens && avertir(`${v.name} n'est plus dans le séjour. Les anciens liens d'invitation sont coupés : crées-en un nouveau si tu attends encore quelqu'un.`), e => console.warn('Retrait :', e.code))
             else if (v.email && trip.invitedEmails?.includes(v.email.toLowerCase())) uninviteEmail(trip.id, v.email).catch(e => console.warn('Retrait :', e.code))
           }}
           onUpdateEmail={(vId, email) => {
@@ -760,7 +494,7 @@ function Appli({ store, inscrire, onExemple }) {
       )}
 
       {showAI && trip && (
-        <AIRandoSearch
+        <RechercheIA
           trip={trip}
           destination={destName || trip.name}
           days={destDays}

@@ -1,4 +1,4 @@
-import { json } from '../lib/limits.mjs'
+import { json } from '../lib/base.mjs'
 
 // Renvoie un stock de photos d'une destination. Le site en choisit une différente à chaque visite.
 

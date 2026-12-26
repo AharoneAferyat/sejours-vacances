@@ -6,14 +6,22 @@ service cloud.firestore {
     // Un e-mail non confirmé ne prouve rien : il ne donne accès à aucune invitation
     function myEmail() { return request.auth.token.email_verified == true ? request.auth.token.email.lower() : ''; }
 
-    // Réglages personnels : chacun les siens
+    // Réglages personnels : chacun les siens, et seulement les réglages connus du site
     match /users/{uid} {
-      allow get, create, update, delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+      function reglages() { return ['email', 'name', 'photo', 'provider', 'langue', 'lastLoginAt', 'createdAt', 'updatedAt', 'migratedAt',
+        'activeTripId', 'archives', 'avatar', 'ville', 'regime', 'rappels', 'alertes', 'paiement']; }
+      function bonEmail() { return !('email' in request.resource.data) || request.resource.data.email == null || request.resource.data.email.lower() == request.auth.token.email.lower(); }
+      allow get, delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(reglages()) && bonEmail();
+      allow update: if signedIn() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(reglages()) && bonEmail();
       allow list: if isAdmin();
     }
 
     match /trips/{tripId} {
       function sharing() { return ['ownerUid', 'memberUids', 'invitedEmails', 'joinCode']; }
+      // Le programme et les infos du séjour : figés pour les invités quand l'organisateur garde la main, ou quand le séjour est clos
+      function programme() { return ['name', 'subtitle', 'destination', 'destinations', 'days', 'startDate', 'endDate', 'accommodation', 'accommodationPhone',
+        'headerPhoto', 'decor', 'color', 'lat', 'lon', 'rdv', 'resas', 'infoBlocks']; }
       function before() { return resource.data; }
       function after() { return request.resource.data; }
       function changed() { return after().diff(before()).affectedKeys(); }
@@ -38,7 +46,10 @@ service cloud.firestore {
       function entrusts() {
         return isOwner() && changed().hasOnly(['ownerUid', 'updatedAt']) && after().ownerUid in before().memberUids;
       }
-      function memberUpdate() { return isMember() && !changed().hasAny(sharing()); }
+      function memberUpdate() {
+        return isMember() && !changed().hasAny(sharing()) && !changed().hasAny(['droits', 'closed', 'invitedDays'])
+          && ((before().get('droits', '') != 'lecture' && before().get('closed', false) != true) || !changed().hasAny(programme()));
+      }
       function leaves() {
         return isMember() && !isOwner() && changed().hasOnly(['memberUids', 'updatedAt'])
           && after().memberUids == before().memberUids.removeAll([request.auth.uid]);
@@ -79,7 +90,8 @@ service cloud.firestore {
         function trip() { return get(/databases/$(database)/documents/trips/$(tripId)).data; }
         allow read, delete: if signedIn() && (request.auth.uid in trip().memberUids || isAdmin());
         allow create: if signedIn() && request.auth.uid in trip().memberUids && request.resource.data.uid == request.auth.uid
-          && request.resource.data.data.matches('data:image/.*');
+          && request.resource.data.keys().hasOnly(['dayId', 'data', 'uid', 'addedAt']) && request.resource.data.data is string
+          && request.resource.data.data.size() < 1000000 && request.resource.data.data.matches('data:image/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+');
       }
     }
 
@@ -89,6 +101,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && request.resource.data.usedCount == 0
+        && code.matches('SHR-[A-Z0-9]{8,}') && request.resource.data.keys().hasOnly(['ownerUid', 'tripId', 'tripName', 'createdAt', 'usedCount', 'days', 'maxUses', 'expiresAt'])
         && get(/databases/$(database)/documents/trips/$(request.resource.data.tripId)).data.ownerUid == request.auth.uid;
       allow update: if signedIn()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount'])

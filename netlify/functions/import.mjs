@@ -1,8 +1,5 @@
-import { connectedUser, DAILY_LIMIT, json, underDailyLimit } from '../lib/limits.mjs'
-import { geminiKeys } from '../lib/gemini.mjs'
-import { trierContexte } from '../lib/sejour.mjs'
-import { langueDe } from '../lib/langue.mjs'
-import { lance } from '../lib/travaux.mjs'
+import { connecte, DAILY_LIMIT, json, underDailyLimit, langueDe } from '../lib/base.mjs'
+import { geminiKeys, trierContexte, lance } from '../lib/ia.mjs'
 
 const MAX_TEXTE = 40000
 const MAX_LIENS = 5
@@ -19,10 +16,7 @@ function lienPublic(v) {
 }
 
 // Transforme des pages, billets ou textes en séjour, ou en ajouts à un séjour existant. Les fichiers sont effacés après lecture ; la personne relit avant d'enregistrer.
-export default async function handler(req) {
-  if (req.method !== 'POST') return json({ error: 'Method Not Allowed' }, 405)
-  const uid = await connectedUser(req)
-  if (!uid) return json({ error: 'CONNEXION' }, 401)
+export default connecte(async (req, uid) => {
   if (!geminiKeys().length) return json({ error: 'SANS_CLE' }, 500)
 
   let body
@@ -47,4 +41,4 @@ export default async function handler(req) {
   if (body.ticket) return lance(req, uid, { type: 'ticket', source: { debut, fin: jour(body.fin) }, langue, fichiers: fichiers.map(({ type, data }) => ({ type, data })) })
   if (body.traduction) return lance(req, uid, { type: 'traduction', langue, fichiers: fichiers.map(({ type, data }) => ({ type, data })) })
   return lance(req, uid, { type: 'import', source: { liens, texte, fichiers: fichiers.length }, fichiers: fichiers.map(({ type, data }) => ({ type, data })), debut, sejour, langue })
-}
+})
