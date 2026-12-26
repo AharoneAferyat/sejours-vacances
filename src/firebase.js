@@ -4,6 +4,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onIdTokenChanged
 import { LANGUE } from './langue'
 import { merge3, same } from './utils/base'
 import { retire } from './utils/sejour'
+import { protege, refusRobots, BLOQUE } from './utils/robots'
 
 const firebaseConfig = {
   apiKey: "AIzaSyDQHZKkob_S1zXDjjuWPc_SefM9Fk7rhMg",
@@ -76,7 +77,7 @@ async function effaceCopie() {
 }
 
 // Prévient à la connexion, à la déconnexion, et quand le compte change (prénom, e-mail confirmé)
-export const onAuthChange = callback => onIdTokenChanged(auth, callback)
+export const onAuthChange = callback => onIdTokenChanged(auth, u => { if (u) protege(app); callback(u) })
 
 // Après avoir cliqué sur le lien reçu par e-mail : met à jour le compte ouvert
 export async function refreshAccount() {
@@ -341,6 +342,7 @@ export async function generateShareCode(uid, tripId, tripName = '', options = {}
 }
 
 export async function validateShareCode(code) {
+  protege(app)
   try {
     const snap = await getDoc(doc(db, 'invites', code))
     if (!snap.exists()) return { error: "Ce code n'existe pas ou a été supprimé. Demande un nouveau lien à ton ami." }
@@ -348,7 +350,7 @@ export async function validateShareCode(code) {
     if (data.expiresAt && Date.now() > data.expiresAt) return { error: 'Cette invitation a expiré. Demande un nouveau lien à ton ami.' }
     if (data.maxUses && data.usedCount >= data.maxUses) return { error: 'Cette invitation a déjà servi le nombre de fois prévu.' }
     return { ...data, code, valid: true }
-  } catch { return { error: 'Vérification impossible. Réessaie dans un instant.' } }
+  } catch (e) { return { error: refusRobots(e) ? BLOQUE : 'Vérification impossible. Réessaie dans un instant.' } }
 }
 
 export async function joinWithShareCode(invite, me) {

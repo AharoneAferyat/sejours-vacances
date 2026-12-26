@@ -427,3 +427,8 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
   - Règles plus strictes : réglages, photos (vraies images seulement, moins de 1 Mo) et codes d'invitation.
   - Fonction IA d'arrière-plan : une clé par demande, connue du serveur seulement.
   - En-têtes de protection et contrôle des clés dans `netlify.toml`.
+- **v9.7.4** : protection anti-robots, Firebase App Check avec reCAPTCHA Enterprise (`src/utils/robots.js`). Règles Firebase inchangées.
+  - Appelée à la connexion et à l'ouverture d'une invitation, pas sur la page d'accueil publique.
+  - Abandonne après 4 secondes si Google ne répond pas, pour ne jamais figer le site.
+  - Une nouvelle adresse du site doit être ajoutée à la clé « Wagon 9 » (Google Cloud, Fraud Defense, Clés) avant de servir.
+  - N'activer « Appliquer » pour Firestore dans Firebase, App Check, qu'une fois les demandes « validées » largement majoritaires.

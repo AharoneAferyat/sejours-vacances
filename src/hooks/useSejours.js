@@ -4,6 +4,7 @@ import { eteint } from '../utils/appareil'
 import { avertir, brancheRetour } from '../utils/dire'
 import { LANGUE } from '../langue'
 import { OPTIONS } from '../options'
+import { refusRobots } from '../utils/robots'
 import { monChangement } from '../ecrans/Elements'
 import { aDeplacer, avecPrive, MOI, separe, retire, verrouille, PROGRAMME } from '../utils/sejour'
 import { onAuthChange, accountInfo, refreshAccount, savePrive, tripContent, createTrip, saveTrip, subscribeToPrive, loadUser, migrateOldTrips, saveUser, subscribeToTrips, subscribeToInvitations, signOutUser, deleteTripCloud, quitteSejour, inviteEmail, envoieInvitation, removeMember } from '../firebase'
@@ -282,9 +283,9 @@ export function useStore() {
         const trips = [...incoming, ...notSentYet].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''))
         apply({ ...s, trips, activeTripId: garde(trips, s.activeTripId) })
         setDataLoaded(true)
-      }, e => { console.warn('Séjours :', e.code); setLoadError(e.code || 'inconnue') })
+      }, e => { console.warn('Séjours :', e.code); setLoadError(refusRobots(e) ? 'robots' : e.code || 'inconnue') })
     }
-    start().catch(e => { console.warn('Chargement :', e.code || e); if (!cancelled) setLoadError(e.code || 'inconnue') })
+    start().catch(e => { console.warn('Chargement :', e.code || e); if (!cancelled) setLoadError(refusRobots(e) ? 'robots' : e.code || 'inconnue') })
     return () => { cancelled = true; stop(); clearTimeout(timer.current) }
   }, [uid])
 

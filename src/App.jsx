@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { getTodayStr, genId, lisTexte, liensDans } from './utils/base'
 import { validateShareCode, removeMember, uninviteEmail, confieSejour } from './firebase'
 import { OPTIONS } from './options'
+import { BLOQUE } from './utils/robots'
 import { avertir, demander } from './utils/dire'
 import { useStore, useAdmin } from './hooks/useSejours'
 import { retire, monCout, seulementMoi, datesOf, isPartial, isThere, tripDates, verrouille } from './utils/sejour'
@@ -250,7 +251,7 @@ function Appli({ store, inscrire, onExemple }) {
     return (
       <div className="q9-attente"><Logo size={48} />
         {store.loadError
-          ? <><p>{store.loadError === 'unavailable' ? "Tes séjours n'ont pas pu être chargés. Vérifie ta connexion internet." : `Tes séjours n'ont pas pu être chargés, mais ils ne sont pas perdus. Le site a un souci (${store.loadError}).`}</p><button className="q9-btn q9-jaune" onClick={() => window.location.reload()}>Réessayer</button><button className="q9-lien" onClick={store.signOut}>Se déconnecter</button></>
+          ? <><p>{store.loadError === 'robots' ? BLOQUE : store.loadError === 'unavailable' ? "Tes séjours n'ont pas pu être chargés. Vérifie ta connexion internet." : `Tes séjours n'ont pas pu être chargés, mais ils ne sont pas perdus. Le site a un souci (${store.loadError}).`}</p><button className="q9-btn q9-jaune" onClick={() => window.location.reload()}>Réessayer</button><button className="q9-lien" onClick={store.signOut}>Se déconnecter</button></>
           : <p>Chargement de tes séjours…</p>}
       </div>
     )
