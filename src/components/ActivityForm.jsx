@@ -65,7 +65,7 @@ const FEATURES = [
 const EMPTY = {
   emoji: '🥾', title: '', subtitle: '', type: 'rando', difficulty: 'facile',
   startTime: '', endTime: '', distanceKm: '', dplus: '', durationMin: '', durationH: '', durationM: '', price: '',
-  features: [], desc: '', gear: '', tip: '',
+  features: [], desc: '', gear: '', tip: '', lieu: '',
   links: '', // "url|label,url|label"
   notes: [], done: false, pour: '',
 }
@@ -117,6 +117,7 @@ export default function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, a
       dplus: parseFloat(form.dplus) || 0,
       durationMin: (parseFloat(form.durationH) || 0) * 60 + (parseFloat(form.durationM) || 0),
       price: form.price || '',
+      lieu: (form.lieu || '').trim(),
       _addToBudget: form.addToBudget || false,
       _budgetType: form.budgetType || 'common',
     })
@@ -147,6 +148,11 @@ export default function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, a
             <label htmlFor="act-fin">Fin</label>
             <ChampHeure id="act-fin" etiquette="Fin" value={form.endTime} onChange={e => set('endTime', e.target.value)} />
           </div>
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="act-lieu">Lieu ou adresse</label>
+          <input id="act-lieu" value={form.lieu || ''} onChange={e => set('lieu', e.target.value)} placeholder="ex: 12 rue du Lac, pour savoir y aller" />
         </div>
 
         <div className="form-row">

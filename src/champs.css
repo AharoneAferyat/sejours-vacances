@@ -224,3 +224,38 @@ input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Affaires notées deux fois */
 .q9-doublons { margin-bottom: 20px; padding: 16px 18px; border-radius: 14px; background: #ffeec9; color: var(--encre); } .q9-doublons ul { margin: 6px 0 0; padding: 0; list-style: none; } .q9-doublons li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 18px; padding: 10px 0; border-top: 1px solid rgba(29,24,56,.18); } .q9-doublons li:first-child { border-top: 0; } .q9-doublons li > span:first-child { flex: 1 1 210px; min-width: 0; overflow-wrap: anywhere; line-height: 1.45; } .q9-doublons li > span:last-child { display: flex; flex-wrap: wrap; gap: 0 16px; } .q9-doublons .q9-btn { margin-top: 10px; }
+
+/* La somme et sa monnaie, la photo du ticket */
+.q9-somme { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 .6rem; }
+.q9-taux { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: -2px 0 .9rem; font-size: 15px; } .q9-taux p { margin: 0; }
+.q9-taux p b { display: block; font: 800 26px/1.15 var(--titre); }
+.q9-taux label { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; } .q9-taux input { width: 110px; min-height: 44px; padding: 0 12px; border: 2px solid var(--encre); border-radius: 12px; background: #fff; color: var(--encre); font: inherit; }
+.q9-photo-ticket span { display: flex; align-items: center; gap: 10px; } .form-group .q9-photo-ticket[aria-busy=true] { border-style: solid; background: var(--jaune); cursor: progress; }
+.q9-note-ticket { margin: 8px 0 0; font-size: 14.5px; line-height: 1.45; } .q9-note-ticket:empty { display: none; }
+
+/* Fiche d'une activité, idées de l'IA */
+.modal.q9-fiche { max-width: 560px; }
+.q9-fiche-sous { margin: -6px 0 6px; font-size: 17px; color: var(--gris); }
+.q9-fiche-jour { margin: 0 0 12px; font-weight: 700; }
+.q9-faits .badge { display: inline-flex; align-items: center; padding: 5px 11px; font-size: 15px; } .q9-faits { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.q9-fiche-texte { white-space: pre-line; margin: 10px 0; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+.q9-fiche-conseil { margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: var(--jaune); color: var(--encre); font-size: 16px; line-height: 1.5; }
+.q9-fiche-liens { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 6px 0; } .q9-fiche-liens a { display: inline-flex; align-items: center; min-height: 44px; color: var(--encre); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.q9-idee { margin-bottom: 12px; padding: 16px 18px; border: 2px solid var(--encre); border-radius: 18px; background: #fff; color: var(--encre); }
+.q9-idee.ajoute { background: var(--jaune); border-color: var(--jaune); } .q9-idee.passe { border-style: dashed; background: none; }
+.q9-idee-jour { margin: 0 0 4px; font-size: 16px; font-weight: 700; } .q9-idee-jour::first-letter { text-transform: uppercase; }
+.q9-idee-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; } button.q9-idee-tete { min-height: 44px; }
+.q9-idee-tete b { display: block; font: 800 26px/1.05 var(--titre); overflow-wrap: anywhere; } .q9-idee-tete small { display: block; margin-top: 4px; font-size: 16px; line-height: 1.4; } .q9-idee-tete svg { flex: none; margin-top: 4px; }
+.q9-idee-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* Photos souvenirs, tous mes budgets */
+.q9-souvenirs { list-style: none; margin: 18px 0; padding: 0; } .q9-souvenirs li { padding: 14px 0; border-top: 2px solid currentColor; }
+.q9-souvenirs-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } .q9-souvenirs h3 { margin: 0; font: 800 24px/1.1 var(--titre); }
+.q9-souvenirs label { position: relative; min-height: 44px; cursor: pointer; } .q9-souvenirs label.plein { opacity: .7; cursor: default; } .q9-souvenirs label:focus-within { outline: 3px solid var(--rouge); outline-offset: 2px; }
+.q9-souvenirs-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
+.q9-souvenirs figure { position: relative; margin: 0; } .q9-souvenirs img { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; object-fit: cover; }
+.q9-souvenirs figure button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(29, 24, 56, .78); color: #fff; }
+.q9-budgets { list-style: none; margin: 0; padding: 0; } .q9-budgets li { border-top: 2px solid var(--encre); }
+.q9-budgets button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 20px; width: 100%; padding: 16px 0; border: 0; background: none; color: var(--encre); text-align: left; }
+.q9-budgets b { display: block; font-size: 19px; overflow-wrap: anywhere; } .q9-budgets button:hover b { text-decoration: underline; text-underline-offset: 4px; } .q9-budgets strong { font: 800 30px/1 var(--titre); } .q9-budgets small { font-size: 16px; }
+.q9-budgets .q9-jauge { grid-column: 1 / -1; height: 14px; margin: 8px 0 2px; border-width: 2px; } .q9-budgets .reste { grid-column: 1 / -1; }

@@ -4,6 +4,7 @@ import { avantHeure, resasDu } from '../utils/resas'
 import MonBillet from './MonBillet'
 import { Reference } from './Reservations'
 import { rdvDu, texteRdv } from '../utils/rendezvous'
+import { aussiDu } from '../utils/aussi'
 import { useWeather } from '../hooks/useWeather'
 
 const minutes = h => { const [a, b] = h.split(':').map(Number); return a * 60 + (b || 0) }
@@ -24,7 +25,7 @@ function etats(activites, now) {
 }
 
 // Le jour même : un panneau de gare avec la suite du programme, le temps et le sac à préparer
-export default function JourJ({ trip, moi, jour, numero, total, sac, onOpen, onAjouter, onPlanning }) {
+export default function JourJ({ trip, moi, jour, numero, total, sac, onOpen, onAjouter, onPlanning, onBord }) {
   const [montre, setMontre] = useState(null)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id) }, [])
@@ -46,6 +47,7 @@ export default function JourJ({ trip, moi, jour, numero, total, sac, onOpen, onA
         <h2>{suivant >= 0 ? `Prochain départ ${lignes[suivant][0]}` : cours >= 0 ? 'C\'est en cours' : reste ? 'La journée est à vous' : activites.length ? 'Terminus pour aujourd\'hui' : 'Rien de prévu aujourd\'hui'}</h2>
         <p>Jour {numero} sur {total}{weather ? `. Il fait ${weather.temp}°${weather.label ? `, ${weather.label.toLowerCase()}` : ''}, et ${weather.tempMax}° au plus chaud${pluie ? '. Prends de quoi t\'abriter' : ''}` : ''}.</p>
         {rdvDu(trip, jour.date) && <p className="q9-dansac"><b>Rendez-vous</b> {texteRdv(rdvDu(trip, jour.date))}.</p>}
+        {aussiDu(trip, jour.date, moi).map(t => <p key={t} className="q9-dansac">{t}.</p>)}
         {resas.length > 0 && <ul className="q9-resas-jour">{resas.map(r => <li key={r.id}><span><b>{[r.heure, r.titre].filter(Boolean).join(' ')}</b>{(r.lieu || r.place || r.note) && <small>{[r.lieu, r.place, avantHeure(r) && `sois là à ${avantHeure(r)}`, r.note].filter(Boolean).join(', ')}</small>}</span>{r.codes?.length ? <button className="q9-btn q9-jaune" onClick={() => setMontre(r)} aria-label={`Montrer le billet ${r.titre}`}>Montrer mon billet</button> : <Reference r={r} />}</li>)}</ul>}
         {activites.length > 0 && (
           <div className="q9-panneau">
@@ -63,6 +65,7 @@ export default function JourJ({ trip, moi, jour, numero, total, sac, onOpen, onA
         <div className="q9-actions">
           <button className="q9-btn q9-jaune" onClick={onPlanning}>Voir le planning</button>
           <button className="q9-btn q9-vide" onClick={onAjouter}>Ajouter un billet, une info</button>
+          {onBord && <button className="q9-btn q9-vide" onClick={onBord}>Ouvrir l'écran de bord</button>}
         </div>
       </div>
     </section>

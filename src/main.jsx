@@ -2,15 +2,9 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import Annonces from './components/Annonces'
-import './index.css'
-import './landing.css'
-import './theme.css'
-import './appli.css'
-import './champs.css'
-import './idees/idees.css'
-import './passages.css'
-import './responsive.css'
 import { installe } from './utils/horsLigne'
+import './utils/grand' // avant l'affichage : pas de texte qui change de taille sous les yeux
+import './utils/installation' // écoute dès le départ : le navigateur ne propose qu'une fois
 
 installe()
 

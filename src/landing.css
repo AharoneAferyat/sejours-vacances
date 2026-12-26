@@ -14,6 +14,7 @@
 .q9 section { padding: clamp(56px, 8vw, 104px) max(5vw, 20px); }
 .q9 h1, .q9 h2, .q9-dialog h2 { font-family: 'Big Shoulders Display', Impact, sans-serif; font-weight: 800; text-wrap: balance; }
 .q9 h1 { font-size: clamp(54px, 7.4vw, 96px); line-height: .94; }
+html[lang=en] .q9 h1 { line-height: 1; } /* « Meeting point » a des lettres qui descendent */
 .q9 h1 span { white-space: nowrap; }
 .q9 h2 { font-size: clamp(42px, 5vw, 64px); line-height: 1; }
 .q9 h2 + p, .q9 h2 + p + p { margin-top: 16px; max-width: 460px; }
@@ -182,3 +183,5 @@
 .q9-questions details[open] summary::after { content: '−'; }
 .q9-questions details p { max-width: 640px; padding-bottom: 18px; }
 .q9-cherche { width: 100%; min-height: 54px; margin-top: 12px; padding: 0 16px; border: 2px solid #1d1838; border-radius: 12px; background: #fff; color: #1d1838; font: 500 18px Figtree, sans-serif; }
+/* En anglais, une phrase peut commencer par un nombre écrit en lettres */
+html[lang=en] .q9 :is(h1, h2)::first-letter, html[lang=en] .q9-appli :is(h1, h2)::first-letter, html[lang=en] .q9-in > div > p::first-letter { text-transform: uppercase; }

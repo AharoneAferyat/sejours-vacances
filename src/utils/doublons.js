@@ -1,21 +1,21 @@
 // « Couteau » et « 1 couteau », « Lunch box » et « Boîte type lunch box » : la même affaire, écrite autrement.
 const simple = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/['’]/g, ' ')
 // Ils ne changent pas l'affaire
-const VIDES = new Set('de du des d la le les l un une en et ou pour contre a au aux avec type genre style petit petite petits petites grand grande grands grandes gros grosse bon bonne bonnes bons paire paires boite boites personnel personnelle personnels personnelles eventuellement si possible votre vos ton ta tes son sa ses mon ma mes'.split(' '))
+const VIDES = new Set('the an of for with and or some your my small big large pair pairs good de du des d la le les l un une en et ou pour contre a au aux avec type genre style petit petite petits petites grand grande grands grandes gros grosse bon bonne bonnes bons paire paires boite boites personnel personnelle personnels personnelles eventuellement si possible votre vos ton ta tes son sa ses mon ma mes'.split(' '))
 // Une précision sur le modèle, jamais une autre affaire
 const PRECISIONS = new Set('ecran total indice spf ips fps categorie cat protection minimum min maximum max haute bonne qualite obligatoire conseille conseillee recommande recommandee'.split(' '))
 // Ceux-ci en font une autre affaire, même si le reste est pareil
-const AUTRES = new Set('rechange secours longue longues court courte courtes long longs supplementaire'.split(' '))
+const AUTRES = new Set('spare extra short long emergency rechange secours longue longues court courte courtes long longs supplementaire'.split(' '))
 
 const mots = t => {
   const l = simple(t).replace(/\bt(?:ee)?[ -]?shirts?\b/g, 'tshirt').replace(/(\d+)\s*(?:litres?|l)\b/g, '$1l')
-    .replace(/\b(?:gourdes? ou )?bouteilles? d eau\b|\bgourdes? ou bouteilles?(?: en)?(?: plastique)?\b/g, 'gourde').replace(/\bbaume a levres\b/g, 'stick a levres').replace(/\blampe frontale\b/g, 'frontale').match(/[a-z0-9]+/g) || []
+    .replace(/\b(?:gourdes? ou )?bouteilles? d eau\b|\bgourdes? ou bouteilles?(?: en)?(?: plastique)?\b/g, 'gourde').replace(/\bbaume a levres\b/g, 'stick a levres').replace(/\blampe frontale\b/g, 'frontale').replace(/\b(?:water|drinks?) bottles?\b/g, 'bottle').replace(/\b(?:head ?torch|head ?lamp)(e?s)?\b/g, 'headtorch').match(/[a-z0-9]+/g) || []
   const utiles = l.filter(m => !VIDES.has(m) && !/^\d+$/.test(m)).map(m => (m.length > 3 ? m.replace(/[sx]$/, '') : m))
   return [...new Set(utiles.filter((m, i) => !i || !PRECISIONS.has(m)))]
 }
 // L'affaire elle-même, et ce qui est ajouté derrière : « (protection des affaires) », « pour les salades »
 const decoupe = t => {
-  const s = simple(t), plus = [...s.matchAll(/\(([^)]*)\)/g)].map(m => m[1]), sans = s.replace(/\([^)]*\)/g, ' '), [nom, ...pour] = sans.split(/\s+(?:pour|contre)\s+/)
+  const s = simple(t), plus = [...s.matchAll(/\(([^)]*)\)/g)].map(m => m[1]), sans = s.replace(/\([^)]*\)/g, ' '), [nom, ...pour] = sans.split(/\s+(?:pour|contre|for|against)\s+/)
   return { tout: mots(sans + ' ' + plus.join(' ')), nom: mots(nom), plus: mots([...plus, ...pour].join(' ')) }
 }
 const memes = (a, b) => a.length > 0 && a.length === b.length && a.every(m => b.includes(m))

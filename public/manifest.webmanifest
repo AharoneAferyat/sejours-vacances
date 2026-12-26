@@ -3,11 +3,17 @@
   "short_name": "Wagon 9",
   "description": "Organise tes séjours entre amis",
   "lang": "fr",
+  "id": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1d1838",
   "theme_color": "#1d1838",
   "share_target": { "action": "/", "method": "GET", "params": { "title": "titre", "text": "texte", "url": "page" } },
+  "shortcuts": [
+    { "name": "Ajouter une dépense", "short_name": "Dépense", "url": "/?vers=depense", "icons": [{ "src": "/raccourci-depense.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Mon billet", "url": "/?vers=billet", "icons": [{ "src": "/raccourci-billet.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Chercher dans le séjour", "short_name": "Chercher", "url": "/?vers=chercher", "icons": [{ "src": "/raccourci-chercher.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
   "icons": [
     { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png" }

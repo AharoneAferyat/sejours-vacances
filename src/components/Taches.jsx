@@ -38,6 +38,7 @@ function Modifier({ tache, voyageurs, moi, fin, onSave, onClose }) {
 export default function Taches({ trip, moi, onChange }) {
   const [texte, setTexte] = useState('')
   const [ouverte, setOuverte] = useState(null)
+  const parti = !!trip.startDate && trip.startDate <= getTodayStr() // sur place, on ne propose plus de réserver le train
   const taches = trip.taches || [], voyageurs = trip.voyageurs || []
   const change = fn => onChange(t => ({ taches: fn(t.taches || []) }))
   const deja = new Set(taches.map(t => t.texte.toLowerCase()))
@@ -56,9 +57,9 @@ export default function Taches({ trip, moi, onChange }) {
     <section className={retard ? 'q9-rouge' : undefined} id="a-faire">
       <div className="q9-in q9-duo q9-haut">
         <div>
-          <h2>À faire avant de partir</h2>
-          <p>{!taches.length ? 'Réserver, payer, louer : notez ici ce qui ne doit pas être oublié.' : reste ? `Il reste ${reste === 1 ? 'une' : enLettres(reste)} chose${reste > 1 ? 's' : ''} à faire${retard ? ', et une date est passée' : ''}.` : 'Tout est fait, vous pouvez partir tranquilles.'}</p>
-          <div className="q9-idees">{IDEES.filter(t => !deja.has(t.toLowerCase())).slice(0, taches.length ? 3 : 5).map(t => <button key={t} onClick={() => ajoute(t)}>+ {t}</button>)}</div>
+          <h2>{parti ? 'Encore à faire' : 'À faire avant de partir'}</h2>
+          <p>{!taches.length ? 'Réserver, payer, louer : notez ici ce qui ne doit pas être oublié.' : reste ? `Il reste ${reste === 1 ? 'une' : enLettres(reste)} chose${reste > 1 ? 's' : ''} à faire${retard ? ', et une date est passée' : ''}.` : parti ? 'Tout est fait, profitez.' : 'Tout est fait, vous pouvez partir tranquilles.'}</p>
+          {!parti && <div className="q9-idees">{IDEES.filter(t => !deja.has(t.toLowerCase())).slice(0, taches.length ? 3 : 5).map(t => <button key={t} onClick={() => ajoute(t)}>+ {t}</button>)}</div>}
         </div>
         <div className="q9-carte">
           <form className="q9-envie" onSubmit={e => { e.preventDefault(); ajoute(texte) }}>
@@ -69,7 +70,7 @@ export default function Taches({ trip, moi, onChange }) {
             {rangeTaches(taches, moi).map(t => {
               const faite = estFaite(t, moi)
               return (
-                <li key={t.id} className={faite ? 'faite' : undefined}>
+                <li key={t.id} data-ligne={t.id} className={faite ? 'faite' : undefined}>
                   <Coche on={faite} onChange={on => maj(t.id, x => (x.vid === 'chacun' ? { faitPar: { ...x.faitPar, [moi]: on } } : { fait: on }))}><b>{t.texte}</b>
                     <small>{qui(t)}</small>{t.pour && !faite && <small className={t.pour < getTodayStr() ? 'retard' : undefined}>{quand(t.pour)}</small>}</Coche>
                   {!t.vid && !faite && <button className="q9-btn" onClick={() => maj(t.id, () => ({ vid: moi }))}>Je m'en occupe</button>}
@@ -83,7 +84,7 @@ export default function Taches({ trip, moi, onChange }) {
           </ul>
         </div>
       </div>
-      {ouverte && <Modifier tache={ouverte} voyageurs={voyageurs} moi={moi} fin={trip.startDate} onClose={() => setOuverte(null)} onSave={t => { maj(t.id, () => ({ texte: t.texte, vid: t.vid, pour: t.pour })); setOuverte(null) }} />}
+      {ouverte && <Modifier tache={ouverte} voyageurs={voyageurs} moi={moi} fin={parti ? trip.endDate : trip.startDate} onClose={() => setOuverte(null)} onSave={t => { maj(t.id, () => ({ texte: t.texte, vid: t.vid, pour: t.pour })); setOuverte(null) }} />}
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { typeDe } from '../data/defaults'
 import { loadImage } from './ticketImage'
 import { datesOf, tripDates } from './presence'
 import { meConcerne } from './prive'
@@ -20,7 +21,7 @@ export function chiffres(trip, moi) {
   const jours = (trip.destinations?.length ? trip.destinations : [trip]).flatMap(e => e.days || []).filter(d => dates.includes(d.date)).sort((a, b) => a.date.localeCompare(b.date))
   const faites = jours.flatMap(d => (d.activities || []).filter(a => !a.skipped && meConcerne(a, moi))), somme = k => faites.reduce((t, a) => t + (parseFloat(a[k]) || 0), 0)
   // Les trajets et les repas ne sont pas des souvenirs à mettre en avant
-  const sorties = faites.filter(a => !['voyage', 'repas', 'repos'].includes(a.type)), km = somme('distanceKm'), montee = somme('dplus')
+  const sorties = faites.filter(a => !['voyage', 'repas', 'repos'].includes(typeDe(a.type))), km = somme('distanceKm'), montee = somme('dplus')
   const force = a => (parseFloat(a.distanceKm) || 0) + (parseFloat(a.dplus) || 0) / 50 + (a.notes?.length || 0) * 3
   return {
     dates,

@@ -21,7 +21,7 @@ function Question({ q, fin }) {
       <div className="q9-question" role="alertdialog" aria-modal="true" aria-label={titre} onKeyDown={tab}>
         <h2>{titre}</h2>
         {suite && <p>{suite}</p>}
-        <div><button ref={non} className="q9-btn" onClick={() => fin(false)}>{verbe === 'Oui' ? 'Non' : 'Annuler'}</button><button className={`q9-btn ${/Supprimer|Quitter|Retirer|Effacer/.test(verbe) ? 'danger' : 'q9-jaune'}`} onClick={() => fin(true)}>{verbe}</button></div>
+        <div><button ref={non} className="q9-btn" onClick={() => fin(false)}>{verbe === 'Oui' ? 'Non' : 'Annuler'}</button><button className={`q9-btn ${/Supprimer|Quitter|Retirer|Effacer|Delete|Leave|Remove|Clear|Erase/.test(verbe) ? 'danger' : 'q9-jaune'}`} onClick={() => fin(true)}>{verbe}</button></div>
       </div>
     </div>
   )

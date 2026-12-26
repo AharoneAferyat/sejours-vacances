@@ -1,7 +1,10 @@
 import { getStore } from '@netlify/blobs'
 import { json } from './limits.mjs'
 import { askGemini, cause, POUR_CHERCHER, POUR_LIRE } from './gemini.mjs'
+import { enLangue } from './langue.mjs'
 import { lisPage } from './page.mjs'
+import { promptTicket, trierTicket } from './ticket.mjs'
+import { promptTraduction, trierTraduction } from './traduction.mjs'
 import { promptAjout, promptSejour, trierAjout, trierSejour } from './sejour.mjs'
 
 // L'IA peut mettre plus longtemps que ce que Netlify accepte pour une réponse directe (erreur 504).
@@ -29,13 +32,26 @@ export async function lance(req, uid, demande, store = travaux()) {
 }
 
 // La réponse de l'IA, triée, prête pour le site
-export async function reponse({ type, prompt, source, fichiers = [], debut, sejour }, temps) {
+export async function reponse({ type, prompt, source, fichiers = [], debut, sejour, langue }, temps) {
   if (type === 'recherche') {
-    const { data, errors } = await askGemini({ models: POUR_CHERCHER, prompt, maxTokens: 8000, ...temps })
+    const { data, errors } = await askGemini({ models: POUR_CHERCHER, prompt: enLangue(prompt, langue), maxTokens: 8000, ...temps })
     return data ? { ok: true, data } : { error: cause(errors), attempts: errors }
   }
+  if (type === 'ticket') {
+    // Un ticket est court : les modèles rapides suffisent, et laissent les précis aux billets
+    const { data, errors } = await askGemini({ models: POUR_CHERCHER, prompt: enLangue(promptTicket(source), langue), fichiers, maxTokens: 2000, ...temps })
+    if (!data) return { error: cause(errors), attempts: errors }
+    const ticket = trierTicket(data[0])
+    return ticket ? { ok: true, ticket } : { error: 'PAS_UN_TICKET' }
+  }
+  if (type === 'traduction') {
+    const { data, errors } = await askGemini({ models: POUR_CHERCHER, prompt: enLangue(promptTraduction(langue), langue), fichiers, maxTokens: 12000, ...temps })
+    if (!data) return { error: cause(errors), attempts: errors }
+    const traduction = trierTraduction(data[0])
+    return traduction ? { ok: true, traduction } : { error: 'PAS_DE_TEXTE' }
+  }
   const demande = (s, limites) => askGemini({
-    models: POUR_LIRE, prompt: sejour ? promptAjout({ ...s, sejour }) : promptSejour({ ...s, debut }),
+    models: POUR_LIRE, prompt: enLangue(sejour ? promptAjout({ ...s, sejour }) : promptSejour({ ...s, debut }), langue),
     fichiers, lirePage: s.liens.length > 0, maxTokens: 16000, ...temps, ...limites,
   })
   let { data, errors } = await demande(source, temps?.limite && source.liens.length ? { limite: Math.min(temps.limite, 110000) } : {})

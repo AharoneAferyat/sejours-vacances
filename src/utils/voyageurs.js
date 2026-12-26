@@ -45,6 +45,10 @@ export function retire(t, vid, garde = true) {
     ...(compte && { anciens: [...(t.anciens || []).filter(a => a.id !== vid), { id: vid, name: v.name, ...(v.uid && { uid: v.uid }) }] }),
     ...(t.taches && { taches: t.taches.map(x => (x.vid === vid ? { ...x, vid: '' } : x)) }),
     ...(t.partage && { partage: t.partage.map(x => (x.vid === vid ? { ...x, vid: '' } : x)) }),
+    ...(t.repas && { repas: t.repas.map(r => (r.qui?.includes(vid) ? { ...r, qui: r.qui.filter(x => x !== vid) } : r)) }),
+    ...(t.voitures && { voitures: t.voitures.filter(c => c.vid !== vid).map(c => ({ ...c, passagers: (c.passagers || []).filter(p => p.vid !== vid) })) }),
+    ...(t.corvees && { corvees: { ...t.corvees, tours: (t.corvees.tours || []).filter(x => x.vid !== vid) } }),
+    ...(t.dispos?.oui?.[vid] && { dispos: { ...t.dispos, oui: Object.fromEntries(Object.entries(t.dispos.oui).filter(([k]) => k !== vid)) } }),
   }
 }
 
@@ -61,13 +65,14 @@ export function reunit(t, mien, sien) {
   const cles = o => { if (!o || !(mien in o)) return o; const { [mien]: m, ...r } = o; return { ...r, [sien]: typeof m === 'number' ? cents(m + (r[sien] || 0)) : m ?? r[sien] ?? null } }
   const { [mien]: a = {}, ...reste } = t.voyageurData || {}, b = reste[sien] || {}, { depenses, budget, ...affaires } = a
   const joint = Object.fromEntries(Object.entries(affaires).filter(([k, v]) => Array.isArray(v) && Array.isArray(b[k] ?? [])).map(([k, v]) => [k, [...(b[k] || []), ...v.filter(x => !(b[k] || []).some(y => (y.text || y.id) === (x.text || x.id)))]]))
-  const listes = Object.fromEntries(['days', 'destinations', 'taches', 'partage', 'resas'].filter(k => t[k]).map(k => [k, change(t[k])]))
+  const listes = Object.fromEntries(['days', 'destinations', 'taches', 'partage', 'resas', 'repas', 'voitures', 'corvees'].filter(k => t[k]).map(k => [k, change(t[k])]))
   return {
     ...listes,
     ...(listes.taches && { taches: listes.taches.map(x => (x.faitPar ? { ...x, faitPar: cles(x.faitPar) } : x)) }),
     voyageurs: t.voyageurs.filter(v => v.id !== mien).map(v => (v.id === sien ? { ...v, uid: moi.uid, email: moi.email || v.email || null } : v)),
     voyageurData: { ...reste, [sien]: { ...affaires, ...b, ...joint } },
     expenses: (t.expenses || []).map(change).map(e => ({ ...e, ...(e.participants && { participants: [...new Set(e.participants)] }), ...(e.parts && { parts: cles(e.parts) }) })),
+    ...(t.dispos && { dispos: { ...change(t.dispos), oui: cles(t.dispos.oui) } }),
     ...(t.sondages && { sondages: t.sondages.map(q => ({ ...change(q), votes: cles(q.votes) })) }),
     ...(t.message && { message: { ...change(t.message), lu: cles(t.message.lu) } }),
   }

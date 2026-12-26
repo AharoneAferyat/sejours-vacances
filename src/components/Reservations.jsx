@@ -82,13 +82,13 @@ export default function Reservations({ trip, moi, onChange, onAjouter }) {
   const enregistre = r => { change(l => (r.id ? l.map(x => (x.id === r.id ? { ...x, ...r } : x)) : [...l, { ...r, id: genId('resa') }])); setOuverte(null) }
   const qui = r => (r.prive ? 'Pour toi seul' : !r.vid ? 'Pour le groupe' : r.vid === moi ? 'Pour toi, visible par le groupe' : `Pour ${voyageurs.find(v => v.id === r.vid)?.name || 'un voyageur'}`)
   return (
-    <section className="q9-soleil">
+    <section className="q9-soleil" id="billets">
       <div className="q9-in">
         <h2>Billets et réservations</h2>
         <p>{resas.length ? 'Un billet « pour toi seul » reste caché aux autres. Tout s\'ouvre sans réseau si le séjour a déjà été ouvert sur ton téléphone.' : 'Numéros de train, références, adresses : rangez-les ici, vous les aurez sous la main le jour J.'}</p>
         {resas.length > 0 && <ul className="q9-resas">
           {resas.map(r => (
-            <li key={r.id}>
+            <li key={r.id} data-ligne={r.id}>
               <small>{[TYPES_RESA.find(t => t[0] === r.type)?.[1], qui(r)].filter(Boolean).join(', ')}</small>
               <h3>{r.titre}</h3>
               {(r.date || r.heure) && <p><b>{[r.date && cap(jourCourt(r.date)), r.heure].filter(Boolean).join(', ')}</b></p>}

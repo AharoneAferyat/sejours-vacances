@@ -33,7 +33,7 @@ export default function Courses({ courses, prives, onChange, onBudget }) {
         <form className="q9-envie" onSubmit={e => { e.preventDefault(); ajoute(texte) }}><input aria-label={moi ? 'À acheter pour moi' : 'À acheter'} maxLength={200} value={texte} onChange={e => setTexte(e.target.value)} placeholder={moi ? 'Dentifrice, biscuits' : 'Pâtes, pain, 6 œufs'} /><button className="q9-btn q9-jaune">Ajouter</button></form>
         {moi && <p className="q9-note">Toi seul vois ces achats.</p>}
         <ul className="q9-groupe q9-taches q9-courses">{[...courses].sort((a, b) => a.pris - b.pris).map(c => (
-          <li key={c.id} className={c.pris ? 'faite' : undefined}><Coche on={c.pris} onChange={pris => onChange(l => l.map(x => (x.id === c.id ? { ...x, pris } : x)))}><b>{c.texte}</b>{c.prive && <small>Pour toi seul</small>}</Coche>
+          <li key={c.id} data-ligne={c.id} className={c.pris ? 'faite' : undefined}><Coche on={c.pris} onChange={pris => onChange(l => l.map(x => (x.id === c.id ? { ...x, pris } : x)))}><b>{c.texte}</b>{c.prive ? <small>Pour toi seul</small> : c.plat && <small>Pour : {c.plat}</small>}</Coche>
             <button className="q9-lien" aria-label={`Supprimer ${c.texte}`} onClick={() => annulable(`« ${c.texte} » supprimé`, () => onChange(l => l.filter(x => x.id !== c.id)))}>Supprimer</button></li>
         ))}</ul>
       </div>

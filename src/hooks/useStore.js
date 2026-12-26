@@ -1,7 +1,9 @@
+import { eteint } from '../utils/alertesTel'
 import { avertir, brancheRetour } from '../utils/dire'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { getTodayStr } from '../utils'
 import { merge3, same } from '../utils/merge'
+import { LANGUE } from '../langue'
 import { OPTIONS } from '../options'
 import { monChangement } from '../idees/Nouveautes'
 import { aDeplacer, avecPrive, MOI, separe } from '../utils/prive'
@@ -79,6 +81,7 @@ export function useStore() {
   const [user, setUser] = useState(null) // { uid, email, name, emailVerified }
   const [authLoading, setAuthLoading] = useState(true)
   const [state, setState] = useState(EMPTY)
+  const [visage, setVisage] = useState(null) // le mien, gardé dans mon compte
   const [dataLoaded, setDataLoaded] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [saveError, setSaveError] = useState(false)
@@ -238,11 +241,12 @@ export function useStore() {
     const start = async () => {
       // Sans réseau, on continue avec la copie gardée sur l'appareil
       const mine = await loadUser(uid).catch(e => { if (e.code !== 'unavailable') throw e; return null })
-      let activeTripId = mine?.activeTripId || null
+      // Une alerte touchée ouvre le bon séjour
+      let activeTripId = new URLSearchParams(window.location.search).get('sejour') || mine?.activeTripId || null
       if (mine?.trips?.length && !mine.migratedAt) activeTripId = await migrateOldTrips(uid, user.email, mine)
-      if (mine || navigator.onLine) saveUser(uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, lastLoginAt: user.lastLoginAt, ...(mine?.createdAt ? {} : { createdAt: user.accountCreatedAt || Date.now() }) }).catch(e => console.warn('Compte :', e.code))
+      if (mine || navigator.onLine) saveUser(uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, langue: LANGUE, lastLoginAt: user.lastLoginAt, ...(mine?.createdAt ? {} : { createdAt: user.accountCreatedAt || Date.now() }) }).catch(e => console.warn('Compte :', e.code))
       if (cancelled) return
-      apply({ ...EMPTY, activeTripId, archives: mine?.archives || {} })
+      apply({ ...EMPTY, activeTripId, archives: mine?.archives || {} }); setVisage(mine?.avatar || null)
 
       let reprise = enAttente(uid)
       stop = subscribeToTrips(uid, docs => {
@@ -296,10 +300,11 @@ export function useStore() {
 
   const signOut = useCallback(async () => {
     await save()
+    if (uid) await eteint(uid)
     await signOutUser()
     apply(EMPTY)
     setDataLoaded(false)
-  }, [save, apply])
+  }, [save, apply, uid])
 
   // ─── TRIPS ─────────────────────────────────────────────────────────────────
   const addTrip = useCallback((trip, modele, invitedEmails = []) => {
@@ -351,9 +356,9 @@ export function useStore() {
 
   // ─── VOYAGEURS ─────────────────────────────────────────────────────────────
   // Avec un e-mail, la personne reçoit aussi l'invitation dans son compte
-  const inviteToTrip = useCallback(async (tripId, email, days) => {
+  const inviteToTrip = useCallback(async (tripId, email, days, mot) => {
     const e = email.trim().toLowerCase()
-    try { await inviteEmail(tripId, e, days); return (await envoieInvitation(tripId, e)) ? 'envoye' : true } catch (err) { console.warn('Invitation :', err.code); return false }
+    try { await inviteEmail(tripId, e, days); return await envoieInvitation(tripId, e, mot) } catch (err) { console.warn('Invitation :', err.code); return false }
   }, [])
 
   const setActiveVoyageur = useCallback((tripId, vid) => {
@@ -374,6 +379,7 @@ export function useStore() {
     authLoading, dataLoaded, loadError, syncing, saveError, invitations,
     isAdmin, signOut,
     activeTrip, tripVoyageurs, activeVoyageurId,
+    avatar: visage, setAvatar: a => { setVisage(a); saveUser(uid, { avatar: a }).catch(e => console.warn('Visage :', e.code)) },
     addTrip, updateTrip, deleteTrip, setActiveTrip,
     inviteToTrip, setActiveVoyageur,
   }

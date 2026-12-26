@@ -1,6 +1,7 @@
 import { connectedUser, DAILY_LIMIT, json, underDailyLimit } from '../lib/limits.mjs'
 import { geminiKeys } from '../lib/gemini.mjs'
 import { trierContexte } from '../lib/sejour.mjs'
+import { langueDe } from '../lib/langue.mjs'
 import { lance } from '../lib/travaux.mjs'
 
 const MAX_TEXTE = 40000
@@ -35,10 +36,15 @@ export default async function handler(req) {
   if (fichiers.length > MAX_FICHIERS || fichiers.some(f => !TYPES.includes(f?.type) || typeof f.data !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(f.data))) return json({ error: 'FICHIER' }, 400)
   if (fichiers.reduce((n, f) => n + f.data.length * 0.75, 0) > MAX_OCTETS) return json({ error: 'TROP_LOURD' }, 413)
   if (!liens.length && !texte && !fichiers.length) return json({ error: 'VIDE' }, 400)
-  const debut = /^20\d{2}-\d{2}-\d{2}$/.test(body.debut) ? body.debut : null
+  const jour = v => (/^20\d{2}-\d{2}-\d{2}$/.test(v) ? v : null)
+  const debut = jour(body.debut)
   const sejour = body.sejour ? trierContexte(body.sejour) : null
   if (body.sejour && !sejour) return json({ error: 'Invalid body' }, 400)
+  if ((body.ticket || body.traduction) && fichiers.length !== 1) return json({ error: 'FICHIER' }, 400)
   if (!(await underDailyLimit('ia', uid, DAILY_LIMIT))) return json({ error: 'LIMITE_JOUR' }, 429)
 
-  return lance(req, uid, { type: 'import', source: { liens, texte, fichiers: fichiers.length }, fichiers: fichiers.map(({ type, data }) => ({ type, data })), debut, sejour })
+  const langue = langueDe(body.langue)
+  if (body.ticket) return lance(req, uid, { type: 'ticket', source: { debut, fin: jour(body.fin) }, langue, fichiers: fichiers.map(({ type, data }) => ({ type, data })) })
+  if (body.traduction) return lance(req, uid, { type: 'traduction', langue, fichiers: fichiers.map(({ type, data }) => ({ type, data })) })
+  return lance(req, uid, { type: 'import', source: { liens, texte, fichiers: fichiers.length }, fichiers: fichiers.map(({ type, data }) => ({ type, data })), debut, sejour, langue })
 }

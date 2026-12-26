@@ -2,7 +2,7 @@ import Icon from './Icon'
 import { Choix } from './Champs'
 import { demander } from '../utils/dire'
 import { useEffect, useState } from 'react'
-import { generateShareCode, getShareLinks, deleteShareLink, uninviteEmail, invitedDaysOf } from '../firebase'
+import { generateShareCode, getShareLinks, deleteShareLink, uninviteEmail, invitedDaysOf, envoieInvitation, mailsPrets } from '../firebase'
 import QRCode from './QRCode'
 import DayPicker from './DayPicker'
 import Rendezvous from './Rendezvous'
@@ -20,7 +20,10 @@ export default function InvitePanel({ trip, uid, admin, onInvite, onChange }) {
   const [email, setEmail] = useState('')
   const [days, setDays] = useState(null)
   const [sent, setSent] = useState(null)
-  const [parti, setParti] = useState(false)
+  const [parti, setParti] = useState('') // 'envoye', 'limite' ou true si aucun e-mail n'est parti
+  const [mot, setMot] = useState('')
+  const [mails, setMails] = useState(false)
+  const [envoi, setEnvoi] = useState(null)
   const [error, setError] = useState('')
   const [links, setLinks] = useState([])
   const [open, setOpen] = useState(null)
@@ -32,6 +35,8 @@ export default function InvitePanel({ trip, uid, admin, onInvite, onChange }) {
   const load = () => getShareLinks(uid, trip.id).then(setLinks).catch(() => {})
   useEffect(() => { if (isOwner && !admin && !exemple.actif) load() }, [trip.id, isOwner])
 
+  useEffect(() => { let la = true; if (isOwner && !exemple.actif) mailsPrets().then(ok => la && setMails(ok)); return () => { la = false } }, [isOwner])
+
   const chef = trip.voyageurs?.find(v => v.uid && v.uid === trip.ownerUid)?.name
   if (exemple.actif) return <p>Tes amis montent à bord par e-mail, avec un lien ou un QR code, pour tout le séjour ou quelques jours. Ici, c'est un exemple : personne n'est invité.</p>
   if (!isOwner) return <p>{chef ? `Demande à ${chef}, qui organise ce séjour : ` : 'Demande à l\'organisateur : '}lui seul peut inviter.</p>
@@ -40,10 +45,11 @@ export default function InvitePanel({ trip, uid, admin, onInvite, onChange }) {
     e.preventDefault()
     const to = email.trim().toLowerCase()
     setError('')
-    const fait = await onInvite(trip.id, to, days)
+    const fait = await onInvite(trip.id, to, days, mot.trim())
     if (fait === 'deja') return setError(`${to} est déjà à bord.`)
-    if (fait) { setSent(to); setParti(fait === 'envoye'); setEmail('') } else setError("L'invitation n'est pas partie. Réessaie dans un instant.")
+    if (fait) { setSent(to); setParti(fait); setEmail(''); setMot('') } else setError("L'invitation n'est pas partie. Réessaie dans un instant.")
   }
+  const renvoie = async e => { setError(''); setSent(null); setEnvoi(e); const r = await envoieInvitation(trip.id, e); setEnvoi(null); setSent(e); setParti(r) }
   const create = async () => {
     setError('')
     try {
@@ -65,11 +71,13 @@ export default function InvitePanel({ trip, uid, admin, onInvite, onChange }) {
           <input id="inviter-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="ami@mail.com" />
           <button className="btn btn-primary">Inviter</button>
         </div>
+        {mails && <><label htmlFor="inviter-mot" style={{ marginTop: '.8rem' }}>Un petit mot dans l'e-mail (facultatif)</label>
+        <textarea id="inviter-mot" rows={2} maxLength={300} value={mot} onChange={e => setMot(e.target.value)} placeholder="On a besoin de toi pour la raclette !" /></>}
       </form>
-      {sent && <p role="status">{sent} est invité{parti ? '. Un e-mail vient de partir.' : <>. L'invitation l'attend dans son compte : <a href={mail}>préviens cette personne</a>.</>}</p>}
+      {sent && <p role="status">{parti === 'envoye' ? <>L'e-mail pour {sent} vient de partir. Dis-lui de regarder aussi dans ses spams : la première fois, il arrive souvent là.</> : parti === 'limite' ? <>Assez d'e-mails pour aujourd'hui : 3 par ami et 20 en tout. L'invitation reste dans son compte : <a href={mail}>préviens cette personne</a>.</> : <>{sent} est invité. L'invitation l'attend dans son compte : <a href={mail}>préviens cette personne</a>.</>}</p>}
       {error && <p role="alert" style={{ color: 'var(--red)' }}>{error}</p>}
       {(trip.invitedEmails || []).map(e => (
-        <div key={e} className="q9-ligne"><span>{e}<small>En attente{invitedDaysOf(trip, e) && `, ${presenceText(invitedDaysOf(trip, e))}`}</small></span><button className="btn" onClick={() => uninviteEmail(trip.id, e).catch(() => setError("L'invitation n'a pas pu être annulée. Réessaie dans un instant."))}>Annuler</button></div>
+        <div key={e} className="q9-ligne"><span>{e}<small>En attente{invitedDaysOf(trip, e) && `, ${presenceText(invitedDaysOf(trip, e))}`}</small></span>{mails && <button className="btn" disabled={!!envoi} aria-label={`Renvoyer l'e-mail à ${e}`} onClick={() => renvoie(e)}>{envoi === e ? 'Envoi…' : 'Renvoyer'}</button>}<button className="btn" onClick={() => uninviteEmail(trip.id, e).catch(() => setError("L'invitation n'a pas pu être annulée. Réessaie dans un instant."))}>Annuler</button></div>
       ))}
 
       {!admin && <><div className="form-row" style={{ marginTop: '1rem' }}>

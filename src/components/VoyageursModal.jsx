@@ -1,7 +1,10 @@
 import Icon from './Icon'
 import { avertir, demander } from '../utils/dire'
 import { OPTIONS } from '../options'
+import Regime from '../idees/Regime'
+import { texteRegime, videRegime } from '../utils/regime'
 import Prenom from '../idees/Prenom'
+import { MonVisage, Visage } from '../idees/Avatar'
 import { Choix } from './Champs'
 import { traces } from '../utils/voyageurs'
 import { useState } from 'react'
@@ -39,26 +42,13 @@ function Retirer({ v, trip, compte, onRemove }) {
   )
 }
 
-function Avatar({ name, size = 44, color, index = 0 }) {
-  const colors = ['#d13f1f','#1c5f98','#1d1838','#8a5a00','#8a3465','#2f7fc4','#5b2c5c']
-  const bg = color || colors[index % colors.length]
-  return (
-    <div style={{
-      width: size, height: size, borderRadius: '50%', background: bg,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: size * 0.4, fontWeight: 700, color: '#fff', flexShrink: 0,
-      boxShadow: '0 2px 8px rgba(0,0,0,.12)'
-    }}>
-      {name.charAt(0).toUpperCase()}
-    </div>
-  )
-}
-
-export default function VoyageursModal({ moi, uid, admin, lecteur, onDroits, onConfier, trip, voyageurs, canInvite, onAdd, onRemove, onUpdateEmail, onUpdateVoyageur, onClose }) {
+export default function VoyageursModal({ moi, uid, admin, lecteur, onDroits, onConfier, trip, voyageurs, canInvite, onAdd, onRemove, onUpdateEmail, onUpdateVoyageur, onRegime, onVisage, onClose }) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [showAccess, setShowAccess] = useState(null)
+  const [regime, setRegime] = useState(null)
+  const [habille, setHabille] = useState(null)
   const [newDays, setNewDays] = useState(null) // jours de présence du nouveau voyageur
 
   const handleAdd = () => {
@@ -80,11 +70,11 @@ export default function VoyageursModal({ moi, uid, admin, lecteur, onDroits, onC
 
         {/* Avatars row */}
         <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-          {voyageurs.map((v, i) => (
+          {voyageurs.map(v => (
             <button key={v.id} type="button" className="q9-tete" aria-expanded={showAccess === v.id}
               onClick={() => setShowAccess(showAccess === v.id ? null : v.id)}>
               <div style={{ position: 'relative' }}>
-                <Avatar name={v.name} size={52} index={i} />
+                <Visage v={v} taille={52} />
                 {isOrganizer(v, trip) && (
                   <div style={{ position: 'absolute', bottom: -2, right: -2, fontSize: '.8rem', background: '#fff', borderRadius: '50%', width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 4px rgba(0,0,0,.15)' }}><Icon name="valide" size={13} /></div>
                 )}
@@ -108,13 +98,12 @@ export default function VoyageursModal({ moi, uid, admin, lecteur, onDroits, onC
         {/* Access info panel */}
         {showAccess && (() => {
           const v = voyageurs.find(x => x.id === showAccess)
-          const i = voyageurs.findIndex(x => x.id === showAccess)
           if (!v) return null
           return (
             <div style={{ background: 'var(--gray-light)', borderRadius: 10, padding: '.9rem', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.65rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
-                  <Avatar name={v.name} size={36} index={i} />
+                  <Visage v={v} taille={44} />
                   <div>
                     <div style={{ fontWeight: 600, fontSize: '.88rem' }}>{v.name}</div>
                     {isOrganizer(v, trip) && <div style={{ fontSize: '.8rem', color: 'var(--green)' }}>Organisateur</div>}
@@ -122,9 +111,18 @@ export default function VoyageursModal({ moi, uid, admin, lecteur, onDroits, onC
                 </div>
               </div>
 
+              {OPTIONS.avatars && !admin && (v.id === moi || (!v.uid && !lecteur && !trip.closed)) && <p style={{ marginBottom: '.8rem' }}><button className="btn" onClick={() => setHabille(v)}>{v.id === moi ? 'Changer mon visage' : 'Changer son visage'}</button></p>}
               {OPTIONS.prenoms && (admin || !v.uid || v.id === moi) && !trip.closed && !lecteur && v.id !== moi && <Prenom key={v.id + v.name} label={v.uid ? 'Prénom' : 'Prénom (ajouté à la main, sans compte)'} valeur={v.name} onSave={name => { onUpdateVoyageur(v.id, { name }) }} />}
               {(!lecteur || v.id === moi) && <DayPicker trip={trip} value={isPartial(v, trip) ? datesOf(v, trip) : null} label="Présence"
                 onChange={days => onUpdateVoyageur?.(v.id, { days, destinationIds: null })} />}
+              {OPTIONS.regimes && (() => {
+                const mien = v.id === moi && !admin, libre = !trip.closed && (mien || (!v.uid && !lecteur))
+                return (libre || !videRegime(v.regime)) && <div style={{ margin: '.6rem 0 1rem' }}>
+                  <div style={{ fontSize: '.95rem', fontWeight: 600, marginBottom: '.4rem' }}>Allergies et régimes</div>
+                  {!videRegime(v.regime) && <p style={{ fontSize: '.85rem', marginBottom: '.4rem' }}>{v.name} : {texteRegime(v.regime)}</p>}
+                  {libre && <button className="btn" onClick={() => setRegime(v)}>{videRegime(v.regime) ? 'Remplir' : 'Changer'}</button>}
+                </div>
+              })()}
               {!isOrganizer(v, trip) && (
                 <>
                   <div style={{ fontSize: '.95rem', fontWeight: 600, marginBottom: '.4rem' }}>
@@ -169,6 +167,8 @@ export default function VoyageursModal({ moi, uid, admin, lecteur, onDroits, onC
         <div className="modal-actions">
           <button className="btn btn-primary" onClick={onClose}>Fermer</button>
         </div>
+        {habille && <MonVisage voyageur={habille} moi={habille.id === moi} onSave={a => onVisage(habille, a)} onClose={() => setHabille(null)} />}
+        {regime && <Regime voyageur={regime} uid={regime.id === moi && !admin ? regime.uid : null} onSave={r => onRegime(regime.id, r)} onClose={() => setRegime(null)} />}
       </div>
     </div>
   )

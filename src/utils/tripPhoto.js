@@ -80,11 +80,11 @@ export function fallbackPhoto(name='', dest='') {
   }
   
   // 2. Fallback par type de paysage
-  if (/mont|alp|ski|neige|glacier|pyren|sommet|altitude|col |trek/.test(t)) return TYPE_PHOTOS.mountain
-  if (/mer|ocean|plage|cote|beach|sea|surf|ile |island/.test(t)) return TYPE_PHOTOS.beach
-  if (/foret|bois|nature|campagne|parc|arbre|jungle/.test(t)) return TYPE_PHOTOS.forest
-  if (/lac|riviere|cascade|gorge|canyon/.test(t)) return TYPE_PHOTOS.lake
-  if (/ville|city|urban|centre/.test(t)) return TYPE_PHOTOS.city
+  if (/mont|alp|ski|neige|glacier|pyren|sommet|altitude|col |trek|snow|peak/.test(t)) return TYPE_PHOTOS.mountain
+  if (/mer|ocean|plage|cote|beach|sea|surf|ile |island|coast/.test(t)) return TYPE_PHOTOS.beach
+  if (/foret|bois|nature|campagne|parc|arbre|jungle|forest|wood|countryside/.test(t)) return TYPE_PHOTOS.forest
+  if (/lac|riviere|cascade|gorge|canyon|lake|river|waterfall/.test(t)) return TYPE_PHOTOS.lake
+  if (/ville|city|urban|centre|town/.test(t)) return TYPE_PHOTOS.city
   
   // 3. Défaut
   return TYPE_PHOTOS.default

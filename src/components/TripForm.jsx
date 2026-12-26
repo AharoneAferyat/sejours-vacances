@@ -1,7 +1,10 @@
-import { ChampDate } from './Champs'
+import { ChampDate, Choix, Coche } from './Champs'
+import { OPTIONS } from '../options'
+import { MAX_JOURS } from '../utils/dispos'
+import { ecart } from '../utils/texte'
 import { avertir, demander } from '../utils/dire'
 import { useState } from 'react'
-import { genId, getDaysBetween, formatDate } from '../utils'
+import { genId, getDaysBetween, getTodayStr, formatDate } from '../utils'
 import { DECORS, decorDe } from '../utils/decor'
 import { couleurs } from '../utils/ciel'
 import { Paysage } from './Paysage'
@@ -37,6 +40,7 @@ export default function TripForm({ initial: brut, actuel, onSave, onClose, onImp
     })) : []
   )
 
+  const [cherche, setCherche] = useState(false), [nbJours, setNbJours] = useState(3) // dates pas encore choisies : le groupe les cherche
   const [geocoding, setGeocoding] = useState(false)
   const [geoResult, setGeoResult] = useState(null)
   // Nouvelle ville : l'ancienne position ne vaut plus rien, elle sera recherchée automatiquement
@@ -61,6 +65,13 @@ export default function TripForm({ initial: brut, actuel, onSave, onClose, onImp
 
   const handleSave = async () => {
     if (!form.name.trim()) return avertir('Donne un nom au séjour')
+    if (cherche) {
+      if (!form.startDate || !form.endDate) return avertir('Choisis la période où chercher')
+      if (form.startDate < getTodayStr()) return avertir('La période commence dans le passé')
+      if (ecart(form.startDate, form.endDate) + 1 < nbJours) return avertir(`Il faut au moins ${nbJours} jours entre les deux dates`)
+      if (ecart(form.startDate, form.endDate) + 1 > MAX_JOURS) return avertir('Choisis une période de quatre mois au plus')
+      return onSave({ id: genId('trip'), ...form, startDate: '', endDate: '', days: [], dispos: { du: form.startDate, au: form.endDate, jours: nbJours, oui: {} } })
+    }
     if (!form.startDate || !form.endDate) return avertir("Choisis les dates d'arrivée et de départ")
     if (form.endDate < form.startDate) return avertir("Le départ est avant l'arrivée")
 
@@ -136,11 +147,15 @@ export default function TripForm({ initial: brut, actuel, onSave, onClose, onImp
         </div>
 
         <div className="form-row">
-          <div className="form-group"><label htmlFor="sej-debut">Arrivée *</label><ChampDate id="sej-debut" etiquette="Arrivée" value={form.startDate} du={form.startDate} au={form.endDate} ouvre={form.endDate} onChange={e => set('startDate', e.target.value)} /></div>
-          <div className="form-group"><label htmlFor="sej-fin">Départ *</label><ChampDate id="sej-fin" etiquette="Départ" value={form.endDate} du={form.startDate} au={form.endDate} ouvre={form.startDate} onChange={e => set('endDate', e.target.value)} /></div>
+          <div className="form-group"><label htmlFor="sej-debut">{cherche ? 'Pas avant le *' : 'Arrivée *'}</label><ChampDate id="sej-debut" etiquette={cherche ? 'Pas avant le' : 'Arrivée'} value={form.startDate} du={form.startDate} au={form.endDate} ouvre={form.endDate} onChange={e => set('startDate', e.target.value)} /></div>
+          <div className="form-group"><label htmlFor="sej-fin">{cherche ? 'Pas après le *' : 'Départ *'}</label><ChampDate id="sej-fin" etiquette={cherche ? 'Pas après le' : 'Départ'} value={form.endDate} du={form.startDate} au={form.endDate} ouvre={form.startDate} onChange={e => set('endDate', e.target.value)} /></div>
         </div>
 
-        {nbDays !== null && (
+        {!initial && OPTIONS.dispos && !extraDests.length && <div className="form-group"><Coche on={cherche} onChange={setCherche}>On cherche encore la date ensemble</Coche>
+          {cherche && <><small>Chacun cochera ses jours libres, et Wagon 9 trouvera la meilleure période.</small>
+            <label htmlFor="sej-jours" style={{ marginTop: 12 }}>Combien de jours sur place ?</label><Choix id="sej-jours" etiquette="Nombre de jours" value={nbJours} onChange={e => setNbJours(+e.target.value)}>{Array.from({ length: 21 }, (_, i) => <option key={i} value={i + 1}>{i ? `${i + 1} jours` : 'Une journée'}</option>)}</Choix></>}</div>}
+
+        {nbDays !== null && !cherche && (
           <div style={{ fontSize: '.8rem', color: 'var(--green)', marginBottom: '.75rem', fontWeight: 500 }}>
             {nbDays} jour{nbDays > 1 ? 's' : ''}
             {initial
@@ -231,11 +246,11 @@ export default function TripForm({ initial: brut, actuel, onSave, onClose, onImp
           </div>
         )}
 
-        <button onClick={() => {
+        {!cherche && <button onClick={() => {
           const usedColors = [form.color, ...extraDests.map(d => d.color)]
           const nextColor = COLORS.find(c => !usedColors.includes(c)) || COLORS[2]
           setExtraDests(prev => [...prev, { id: genId('dest'), name: '', startDate: '', endDate: '', accommodation: '', color: nextColor, lat: null, lon: null }])
-        }} className="q9-tirets">Ajouter une étape</button>
+        }} className="q9-tirets">Ajouter une étape</button>}
 
         <div className="modal-actions">
           <button className="btn" onClick={onClose}>Annuler</button>

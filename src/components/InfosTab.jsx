@@ -2,7 +2,13 @@ import { annulable, avertir, demander } from '../utils/dire'
 import { useState } from 'react'
 import { Choix } from './Champs'
 import Reservations from './Reservations'
+import { useWeather } from '../hooks/useWeather'
+import { useFuseau } from '../idees/SurPlace'
+import { urgences } from '../utils/urgences'
 import { cap, jourCourt } from '../utils/texte'
+import { OPTIONS } from '../options'
+import Traduire from '../idees/Traduire'
+import Phrases from '../idees/Phrases'
 
 const ICONS = ['📋','🏕','🚄','📞','🗺','🛡','🚌','🍽','💊','🏥','💰','🔑','⚠️','📸','🎒','🌤','🏊','⛷','🦌','🌿','🏔','🌊','🎯','📍','🗓','💡']
 
@@ -59,7 +65,8 @@ function renderContent(text) {
 }
 
 
-export default function InfosTab({ trip, moi, onChange, onUpdateTrip, onEditTrip, onAjouter }) {
+export default function InfosTab({ uid, voitures, trip, moi, onChange, onUpdateTrip, onEditTrip, onAjouter }) {
+  const { weather } = useWeather(trip?.lat, trip?.lon), zone = useFuseau(trip?.lat, trip?.lon, weather?.zone)
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState(null)
 
@@ -82,11 +89,11 @@ export default function InfosTab({ trip, moi, onChange, onUpdateTrip, onEditTrip
 
   if (!trip) return null
 
-  const adresse = trip.accommodation
+  const adresse = trip.accommodation, [phrase, numeros] = urgences(zone)
   return (
     <>
       <section className="q9-bleu">
-        <div className="q9-in q9-duo q9-haut">
+        <div className="q9-in q9-duo q9-haut" data-ligne="logement">
           <div>
             <h2>Où vous dormez</h2>
             <p>{adresse || 'Pas encore de logement. Ajoute son adresse en modifiant le séjour.'}</p>
@@ -105,6 +112,8 @@ export default function InfosTab({ trip, moi, onChange, onUpdateTrip, onEditTrip
 
       <Reservations trip={trip} moi={moi} onChange={onChange} onAjouter={onAjouter} />
 
+      {voitures}
+
       <section>
         <div className="q9-in">
           <h2>Bon à savoir</h2>
@@ -113,7 +122,7 @@ export default function InfosTab({ trip, moi, onChange, onUpdateTrip, onEditTrip
             {blocks.map(block => (editingId === block.id
               ? <BlockForm key={block.id} initial={block} onSave={save} onClose={() => setEditingId(null)} />
               : (
-                <article key={block.id}>
+                <article key={block.id} data-ligne={block.id}>
                   <h3>{block.icon} {block.title}</h3>{block.prive && <small className="q9-pour">Pour toi seul</small>}
                   <div>{renderContent(block.content)}</div>
                   <p className="q9-outils"><button className="q9-lien" onClick={() => setEditingId(block.id)}>Modifier</button><button className="q9-lien" onClick={async () => await demander(`Supprimer « ${block.title} » ?`) && annulable('Info supprimée', () => del(block.id))}>Supprimer</button></p>
@@ -125,11 +134,15 @@ export default function InfosTab({ trip, moi, onChange, onUpdateTrip, onEditTrip
         </div>
       </section>
 
+      {OPTIONS.traduire && !trip.closed && <Traduire trip={trip} moi={moi} uid={uid} />}
+
+      {OPTIONS.phrases && !trip.closed && <Phrases key={zone} zone={zone} />}
+
       <section className="q9-nuit">
         <div className="q9-in">
           <h2>En cas de besoin</h2>
-          <p>En France. Le 112 marche dans toute l'Europe.</p>
-          <div className="q9-secours">{[['112', 'Urgences'], ['15', 'Samu'], ['18', 'Pompiers']].map(([n, l]) => <a key={n} href={`tel:${n}`}><b>{n}</b>{l}</a>)}</div>
+          <p>{phrase}</p>
+          <div className="q9-secours">{numeros.map(([n, l]) => <a key={n} href={`tel:${n}`}><b>{n}</b>{l}</a>)}</div>
         </div>
       </section>
     </>

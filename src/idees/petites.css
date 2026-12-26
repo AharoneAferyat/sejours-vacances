@@ -1,0 +1,40 @@
+/* Les petites touches : billet qui penche, pince du contrôleur, pluie de tickets, recherche, grands caractères */
+.q9-billet { --pose: -2deg; }
+@media (max-width: 1023px) { .q9-billet { --pose: -1deg; } }
+.q9-billet.q9-vif { transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(var(--pose)); transition: transform .55s cubic-bezier(.2, .9, .3, 1.2); }
+.q9-billet.q9-tenu { transition-duration: .12s; transition-timing-function: ease-out; }
+
+/* La pince descend, mord le billet, remonte */
+.q9-pince { position: absolute; z-index: 2; left: 50%; top: 28px; width: 58px; height: 104px; margin-left: -29px; overflow: visible; pointer-events: none; opacity: 0; animation: q9-pince 1s calc(var(--n, 0) * .12s) ease-in-out both; }
+.q9-pince g { transform-box: view-box; transform-origin: 29px 40px; animation: q9-mord 1s calc(var(--n, 0) * .12s) ease-in-out both; }
+.q9-pince g + g { --s: -1; }
+@keyframes q9-pince { 0% { opacity: 0; transform: translateY(46px); } 25%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(46px); } }
+@keyframes q9-mord { 0%, 32%, 60%, 100% { transform: rotate(calc(var(--s, 1) * 9deg)); } 44%, 50% { transform: none; } }
+
+.q9-fete { position: fixed; inset: 0; z-index: 9000; overflow: hidden; pointer-events: none; }
+.q9-fete i { position: absolute; top: -40px; width: 34px; height: 20px; border-radius: 3px; background: radial-gradient(circle 4px at 0 50%, transparent 3.5px, currentColor 4px) left / 51% 100% no-repeat, radial-gradient(circle 4px at 100% 50%, transparent 3.5px, currentColor 4px) right / 51% 100% no-repeat; animation: q9-tombe-ticket linear both; }
+.q9-fete i::after { content: ''; position: absolute; left: 11px; top: 4px; bottom: 4px; border-left: 2px dashed rgba(29, 24, 56, .45); }
+@keyframes q9-tombe-ticket { to { transform: translate(var(--x), calc(100vh + 80px)) rotate(var(--t)) scale(var(--l)); } }
+
+.q9-loupe { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 2px solid rgba(255, 255, 255, .8); border-radius: 50%; background: none; color: #fff; }
+.q9-loupe:hover { background: rgba(255, 255, 255, .16); }
+.q9-fouille .q9-champ { max-width: none; }
+.q9-fouille-dit { margin: 12px 0; color: var(--gris); font-size: 16px; }
+.q9-trouves { margin: 0 0 14px; padding: 0; list-style: none; }
+.q9-trouves li { display: flex; align-items: center; gap: 6px; border-top: 2px dashed #bdb8cf; }
+.q9-trouves li > button:first-child { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; min-height: 56px; padding: 11px 4px; border: 0; background: none; color: var(--encre); text-align: left; }
+.q9-trouves li > button:first-child:hover b { text-decoration: underline; }
+.q9-trouves span { min-width: 0; overflow-wrap: anywhere; }
+.q9-trouves b, .q9-trouves small { display: block; }
+.q9-trouves b { font-size: 17px; line-height: 1.25; }
+.q9-trouves small { margin-top: 2px; color: var(--gris); font-size: 15px; line-height: 1.35; }
+.q9-trouves .q9-lien { flex: none; min-height: 44px; }
+.q9-trouve { border-radius: 10px; animation: q9-trouve 3.2s ease-out; }
+@keyframes q9-trouve { 0%, 70% { outline: 4px solid var(--jaune); outline-offset: 4px; background-color: rgba(255, 197, 82, .3); } 100% { outline: 4px solid transparent; outline-offset: 4px; } }
+
+/* Grands caractères : voir utils/grand.js */
+.q9-grand { --texte: 1.2; --titres: 1.08; --gris: #423d5c; }
+@media (max-width: 379px) { .q9-grand { --texte: 1.14; } }
+@media (prefers-reduced-motion: reduce) { .q9-pince { display: none; } .q9-billet.q9-vif { transition: none; } .q9-trouve { animation: none; outline: 4px solid var(--jaune); outline-offset: 4px; } }
+/* Là où la place est comptée (barre, menu, étiquettes des cartes), le texte ne grandit pas */
+.q9-grand .q9-barre, .q9-grand .q9-voie, .q9-grand .q9-plan-arret, .q9-grand .q9-plan-hub, .q9-grand .q9-poincons, .q9-grand .q9-reseau-carte { --texte: 1; --titres: 1; }

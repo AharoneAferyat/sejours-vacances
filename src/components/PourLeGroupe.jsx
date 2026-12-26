@@ -29,7 +29,7 @@ export default function PourLeGroupe({ objets, voyageurs, moi, onChange }) {
             {objets.map(o => {
               const qui = voyageurs.find(v => v.id === o.vid)
               return (
-                <li key={o.id} className={qui ? 'pris' : undefined}>
+                <li key={o.id} data-ligne={o.id} className={qui ? 'pris' : undefined}>
                   <span><b>{o.text}</b><small>{qui ? (qui.id === moi ? 'Tu t\'en charges' : `${qui.name} s'en charge`) : 'Personne pour l\'instant'}</small></span>
                   {!qui ? <button className="q9-btn" onClick={() => attribue(o.id, moi)}>Je prends</button> : <button className="q9-lien" onClick={() => attribue(o.id, '')} aria-label={`Libérer ${o.text}`}>Libérer</button>}
                   <button className="q9-lien" onClick={() => annulable(`« ${o.text} » supprimé`, () => onChange(l => l.filter(x => x.id !== o.id)))} aria-label={`Supprimer ${o.text}`}>Supprimer</button>

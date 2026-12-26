@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Logo from '../components/Logo'
 import { daysOf, isThere, tripDates } from '../utils/presence'
+import { aussiDu } from '../utils/aussi'
 import { rdvDu, texteRdv } from '../utils/rendezvous'
 import { avantHeure, rangeResas } from '../utils/resas'
 import { meConcerne } from '../utils/prive'
@@ -35,11 +36,11 @@ export default function Imprimer({ trip, moi, onClose }) {
         {lieux.some(l => l.accommodation) && <section><h2>Où on dort</h2>{lieux.filter(l => l.accommodation).map(l => <p key={l.name + l.accommodation}><b>{lieux.length > 1 && `${l.name} : `}</b>{[l.accommodation, l.accommodationPhone].filter(Boolean).join(', ')}</p>)}</section>}
         <section><h2>Le programme</h2>
           {jours.map(d => {
-            const l = (d.activities || []).filter(a => !a.skipped && meConcerne(a, vid)), sans = (trip.voyageurs || []).filter(v => !isThere(v, d.date, trip)).map(v => v.name), r = rdvDu(trip, d.date)
+            const l = (d.activities || []).filter(a => !a.skipped && meConcerne(a, vid)), sans = (trip.voyageurs || []).filter(v => !isThere(v, d.date, trip)).map(v => v.name), r = rdvDu(trip, d.date), aussi = aussiDu(trip, d.date, vid)
             return <div className="q9-feuille-jour" key={d.id}><h3>{jourNumero(d.date)}</h3><ul>
               {r && <li><time /><span><b>Rendez-vous</b> {texteRdv(r)}</span></li>}
               {l.map(a => <li key={a.id}><time>{a.startTime}</time><span><b>{a.title}</b>{a.subtitle && ` ${a.subtitle}`}{a.pour && !perso && ` (pour ${trip.voyageurs?.find(v => v.id === a.pour)?.name || 'un voyageur'})`}</span></li>)}
-              {!l.length && !r && <li><time /><span>Libre</span></li>}{sans.length > 0 && <li><time /><span><small>Sans {sans.join(', ')}</small></span></li>}</ul></div>
+              {aussi.map(t => <li key={t}><time /><span>{t}</span></li>)}{!l.length && !r && !aussi.length && <li><time /><span>Libre</span></li>}{sans.length > 0 && <li><time /><span><small>Sans {sans.join(', ')}</small></span></li>}</ul></div>
           })}
         </section>
         {resas.length > 0 && <section><h2>{perso ? 'Mes billets et réservations' : 'Réservations du groupe'}</h2>{resas.map(r => (

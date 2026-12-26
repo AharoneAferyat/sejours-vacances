@@ -67,12 +67,12 @@ function Sondage({ q, gens, moi, chef, onChange }) {
 }
 
 // Le mot épinglé et les questions au groupe, en haut du séjour
-export default function Mots({ trip, moi, chef, onChange }) {
+export default function Mots({ trip, moi, chef, onChange, onDates }) {
   const [ouvert, setOuvert] = useState(null)
   const gens = trip.voyageurs || [], m = OPTIONS.message && trip.message, questions = OPTIONS.sondage ? trip.sondages || [] : []
   if (gens.length < 2 && !m && !questions.length) return null
   const ecrit = OPTIONS.message && chef, demande = OPTIONS.sondage
-  if (!m && !questions.length && !ecrit && !demande) return null
+  if (!m && !questions.length && !ecrit && !demande && !onDates) return null
   const vus = m ? gens.filter(v => m.lu?.[v.id]) : [], auteur = m && gens.find(v => v.id === m.de)
   return (
     <section className="q9-mots"><div className="q9-in">
@@ -85,9 +85,10 @@ export default function Mots({ trip, moi, chef, onChange }) {
         </div>
       </div>}
       {questions.length > 0 && <div className="q9-sondages">{questions.map(q => <Sondage key={q.id} q={q} gens={gens} moi={moi} chef={chef} onChange={onChange} />)}</div>}
-      {((ecrit && !m) || demande) && <div className="q9-actions q9-mots-plus">
+      {((ecrit && !m) || demande || onDates) && <div className="q9-actions q9-mots-plus">
         {ecrit && !m && <button className="q9-btn" onClick={() => setOuvert('mot')}>Épingler un message</button>}
         {demande && <button className="q9-btn" onClick={() => setOuvert('question')}>Poser une question au groupe</button>}
+        {onDates && <button className="q9-btn" onClick={onDates}>Trouver une date ensemble</button>}
       </div>}
     </div>
       {ouvert === 'mot' && <Ecrire trip={trip} moi={moi} onChange={onChange} onClose={() => setOuvert(null)} />}

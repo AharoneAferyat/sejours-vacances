@@ -37,10 +37,12 @@ export async function ouvre(compte, { base = BASE, comptes = `https://identityto
   }
   return {
     // Les séjours qui ne sont pas finis
-    sejours: async apres => (await poste(`${base}:runQuery`, { structuredQuery: {
-      from: [{ collectionId: 'trips' }], where: { fieldFilter: { field: { fieldPath: 'endDate' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: apres } } }, limit: 3000,
+    sejours: async (apres, avant) => (await poste(`${base}:runQuery`, { structuredQuery: {
+      from: [{ collectionId: 'trips' }], where: { compositeFilter: { op: 'AND', filters: [['GREATER_THAN_OR_EQUAL', apres], ...(avant ? [['LESS_THAN_OR_EQUAL', avant]] : [])].map(([op, stringValue]) => ({ fieldFilter: { field: { fieldPath: 'endDate' }, op, value: { stringValue } } })) } }, limit: 3000,
     } })).filter(x => x.document).map(x => doc(x.document)),
     lit: async chemin => { const r = await fetch(`${base}/${chemin}`, { headers: entetes }); return r.ok ? doc(await r.json()) : null },
+    // Retire un seul champ, sans toucher au reste
+    efface: async (chemin, champ) => { await fetch(`${base}/${chemin}?updateMask.fieldPaths=${encodeURIComponent(champ)}&currentDocument.exists=true`, { method: 'PATCH', headers: entetes, body: JSON.stringify({ fields: {} }) }) },
     // L'adresse vient du compte, jamais du séjour : un voyageur ne peut pas faire écrire à quelqu'un d'autre
     adresses: async uids => {
       const l = new Map()

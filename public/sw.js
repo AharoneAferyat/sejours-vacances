@@ -52,3 +52,20 @@ self.addEventListener('message', e => {
     if (bonne(q, r)) await c.put(q, r)
   }))))
 })
+
+// Les alertes : le message arrive déjà écrit par le serveur
+self.addEventListener('push', e => {
+  let m = {}
+  try { m = e.data.json() } catch { /* message illisible : on montre quand même quelque chose, le navigateur l'exige */ }
+  e.waitUntil(self.registration.showNotification(m.titre || 'Wagon 9', { body: m.texte || 'Du nouveau dans ton séjour.', icon: '/icone-192.png', tag: m.cle, lang: m.langue || 'fr', data: { sejour: m.sejour || '' } }))
+})
+self.addEventListener('notificationclick', e => {
+  e.notification.close()
+  const { sejour } = e.notification.data || {}, page = sejour ? `/?sejour=${encodeURIComponent(sejour)}` : '/'
+  e.waitUntil((async () => {
+    const [la] = await self.clients.matchAll({ type: 'window' })
+    if (!la) return self.clients.openWindow(page)
+    await la.focus()
+    if (sejour) la.postMessage({ ouvrir: sejour }) // sans recharger : ce qui est en train d'être écrit reste
+  })())
+})

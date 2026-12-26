@@ -39,3 +39,26 @@ if (doux) window.addEventListener('click', e => {
     if (bouton) bouton.click()
   })
 }, true)
+
+// Entrer dans le billet : il se détache de la page, grandit, puis sa photo s'efface devant le paysage du séjour.
+// `depuis` : ce que la personne a touché. `change` : ouvre le séjour, une fois l'écran couvert.
+export function entreBillet(depuis, { photo, nom }, change) {
+  if (!OPTIONS.billet || !depuis?.getBoundingClientRect || !document.body.animate || document.hidden || calme()) return passe(change)
+  const r = depuis.getBoundingClientRect(), L = window.innerWidth, H = window.innerHeight, l = Math.min(320, L * .8), h = l * .78
+  const e = Object.assign(document.createElement('div'), { className: 'q9 q9-entree-billet', ariaHidden: 'true' })
+  e.innerHTML = '<div class="q9-bande"><span>Billet de séjour</span><span>Wagon 9</span></div><img alt=""><strong></strong>'
+  e.querySelector('img').src = photo; e.querySelector('strong').textContent = nom
+  document.body.append(e)
+  const cadre = (x, y, a, b, reste) => ({ left: `${x}px`, top: `${y}px`, width: `${a}px`, height: `${b}px`, ...reste })
+  const va = e.animate([
+    cadre(r.left, r.top, r.width, r.height, { opacity: 0, borderRadius: '16px', transform: 'none', easing: 'ease-out' }),
+    { offset: .12, opacity: 1 },
+    cadre((L - l) / 2, (H - h) / 2, l, h, { offset: .5, borderRadius: '18px', transform: 'rotate(-3deg)', easing: 'cubic-bezier(.6, 0, .2, 1)' }),
+    cadre(0, 0, L, H, { opacity: 1, borderRadius: '0', transform: 'none' }),
+  ], { duration: 820, fill: 'forwards' })
+  // Une coupure (onglet caché, erreur) ne doit jamais laisser l'écran couvert
+  let ouvert = false
+  const ouvre = () => { if (ouvert) return; ouvert = true; clearTimeout(garde); e.style.pointerEvents = 'none'; try { flushSync(change); window.scrollTo(0, 0) } finally { const s = e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease', fill: 'forwards' }); s.onfinish = s.oncancel = () => e.remove(); setTimeout(() => e.remove(), 900) } }
+  const garde = setTimeout(ouvre, 1300)
+  va.onfinish = va.oncancel = ouvre
+}

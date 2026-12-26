@@ -9,20 +9,20 @@ const nu = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLow
 
 // `deja` : ce qui, une fois dans les bagages, rend le conseil inutile
 const AFFAIRES = [
-  { id: 'bonnet', text: 'Bonnet', deja: /bonnet(?! de (bain|douche))|cagoule|chapka/, si: m => m.min <= 3 },
-  { id: 'gants', text: 'Gants chauds', deja: /\bgants?\b(?! de toilette)|moufle/, si: m => m.min <= 3 },
-  { id: 'cou', text: 'Écharpe ou tour de cou', deja: /echarpe|tour de cou|cache[- ]cou|snood|\bbuff\b/, si: m => m.min <= 1 },
-  { id: 'manteau', text: 'Manteau chaud', deja: /manteau|doudoune|parka|anorak|(veste|blouson|combinaison) (de |du )?ski|veste (chaude|d hiver|d'hiver)/, si: m => m.min <= 5 },
-  { id: 'polaire', text: 'Pull ou polaire', deja: /polaire|\bpulls?\b|sweat|gilet chaud|\blaine/, si: m => m.min <= 12 },
-  { id: 'souscouche', text: 'Sous-couche chaude', deja: /sous[- ]?couche|thermique|collant|premiere couche|sous[- ]vetements? (chaud|techn)/, si: m => m.min <= -4 },
-  { id: 'neige', text: 'Chaussures pour la neige', deja: /apres[- ]?ski|chaussures? (de |pour la )?(neige|rando|marche|montagne)|bottes?|chaussures? (impermeable|chaude|montante)/, si: m => m.neige >= 2 },
-  { id: 'pluie', text: 'Veste de pluie', deja: /pluie|impermeable|k[- ]?way|poncho|coupe[- ]vent|parapluie|gore|(veste|combinaison) (de )?ski/, si: m => m.pluie },
-  { id: 'vent', text: 'Coupe-vent', deja: /coupe[- ]vent|k[- ]?way|impermeable|manteau|doudoune|parka|veste/, si: m => m.vent >= 50 && !m.pluie },
-  { id: 'soleil', text: 'Crème solaire', categorie: 'toilette', deja: /creme solaire|ecran total|protection solaire|\bspf\b/, si: m => m.uv >= 5 || (m.neige >= 2 && m.uv >= 2) },
-  { id: 'lunettes', text: 'Lunettes de soleil', deja: /lunettes? (de |du )?(soleil|ski|glacier)|masque (de )?ski|solaires\b/, si: m => m.uv >= 5 || (m.neige >= 2 && m.uv >= 2) },
-  { id: 'chapeau', text: 'Casquette ou chapeau', deja: /casquette|chapeau|\bbob\b/, si: m => m.uv >= 6 || m.max >= 27 },
-  { id: 'leger', text: 'Vêtements légers', deja: /\bshorts?\b|debardeur|robe|t[- ]?shirt|tee[- ]?shirt|leger/, si: m => m.max >= 25 },
-  { id: 'gourde', text: 'Gourde', categorie: 'autre', deja: /gourde|bouteille|camelbak|poche a eau/, si: m => m.max >= 27 },
+  { id: 'bonnet', text: 'Bonnet', deja: /bonnet(?! de (bain|douche))|cagoule|chapka|beanie|(warm|woolly|wool|winter|ski) hat|balaclava/, si: m => m.min <= 3 },
+  { id: 'gants', text: 'Gants chauds', deja: /\bgants?\b(?! de toilette)|moufle|gloves?\b|mittens?/, si: m => m.min <= 3 },
+  { id: 'cou', text: 'Écharpe ou tour de cou', deja: /echarpe|tour de cou|cache[- ]cou|snood|\bbuff\b|scarf|neck ?(warmer|gaiter)/, si: m => m.min <= 1 },
+  { id: 'manteau', text: 'Manteau chaud', deja: /manteau|doudoune|parka|anorak|(veste|blouson|combinaison) (de |du )?ski|veste (chaude|d hiver|d'hiver)|(warm|winter|ski|down|puffer) (coat|jacket)|\bcoat\b/, si: m => m.min <= 5 },
+  { id: 'polaire', text: 'Pull ou polaire', deja: /polaire|\bpulls?\b|sweat|gilet chaud|\blaine|jumper|sweater|hoodie|fleece/, si: m => m.min <= 12 },
+  { id: 'souscouche', text: 'Sous-couche chaude', deja: /sous[- ]?couche|thermique|collant|premiere couche|sous[- ]vetements? (chaud|techn)|base ?layer|thermal|thermals/, si: m => m.min <= -4 },
+  { id: 'neige', text: 'Chaussures pour la neige', deja: /apres[- ]?ski|chaussures? (de |pour la )?(neige|rando|marche|montagne)|bottes?|chaussures? (impermeable|chaude|montante)|(snow|walking|hiking|winter|waterproof) ?(boots|shoes)|\bboots\b/, si: m => m.neige >= 2 },
+  { id: 'pluie', text: 'Veste de pluie', deja: /pluie|impermeable|k[- ]?way|poncho|coupe[- ]vent|parapluie|gore|(veste|combinaison) (de )?ski|rain|waterproof|umbrella|ski jacket/, si: m => m.pluie },
+  { id: 'vent', text: 'Coupe-vent', deja: /coupe[- ]vent|k[- ]?way|impermeable|manteau|doudoune|parka|veste|wind(proof|breaker)|waterproof|jacket|\bcoat\b/, si: m => m.vent >= 50 && !m.pluie },
+  { id: 'soleil', text: 'Crème solaire', categorie: 'toilette', deja: /creme solaire|ecran total|protection solaire|\bspf\b|sun ?(cream|screen|block)/, si: m => m.uv >= 5 || (m.neige >= 2 && m.uv >= 2) },
+  { id: 'lunettes', text: 'Lunettes de soleil', deja: /lunettes? (de |du )?(soleil|ski|glacier)|masque (de )?ski|solaires\b|sun ?glasses|goggles/, si: m => m.uv >= 5 || (m.neige >= 2 && m.uv >= 2) },
+  { id: 'chapeau', text: 'Casquette ou chapeau', deja: /casquette|chapeau|\bbob\b|\bcap\b|(?<!warm |woolly |wool |winter |ski )\bhat\b/, si: m => m.uv >= 6 || m.max >= 27 },
+  { id: 'leger', text: 'Vêtements légers', deja: /\bshorts?\b|debardeur|robe|t[- ]?shirt|tee[- ]?shirt|leger|dress|\blight cloth|\btops?\b/, si: m => m.max >= 25 },
+  { id: 'gourde', text: 'Gourde', categorie: 'autre', deja: /gourde|bouteille|camelbak|poche a eau|bottle|flask/, si: m => m.max >= 27 },
 ]
 
 // Ce que la personne a refusé dans les conseils de la météo, par son nom

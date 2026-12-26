@@ -1,7 +1,7 @@
 {
   "name": "wagon-9",
   "private": true,
-  "version": "9.0.0",
+  "version": "9.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,9 +16,11 @@
     "pdfjs-dist": "^6.5.438",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "web-push": "^4.0.0",
     "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.7",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@vitejs/plugin-react": "^4.2.0",

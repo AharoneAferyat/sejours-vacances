@@ -23,7 +23,7 @@ function useHeure() {
 }
 
 // Le fuseau du lieu vient avec la météo. On le garde pour que l'heure reste juste sans réseau.
-function useFuseau(lat, lon, zone) {
+export function useFuseau(lat, lon, zone) {
   const cle = lat && lon ? `q9_fuseau:${(+lat).toFixed(1)},${(+lon).toFixed(1)}` : ''
   useEffect(() => { if (cle && zone) try { localStorage.setItem(cle, zone) } catch {} }, [cle, zone])
   if (zone || !cle) return zone || ''
@@ -49,7 +49,7 @@ export function Alertes({ trip, vid }) {
 
 // Un mot en volets : une lettre qui change fait tourner son volet, comme sur les vieux panneaux
 // `large` : un nom de lieu, dont les volets rétrécissent quand un mot est trop long pour la ligne
-function Volets({ texte, large }) {
+export function Volets({ texte, large }) {
   const mots = (texte.length > 28 ? texte.slice(0, 27).trimEnd() + '.' : texte).toUpperCase().match(/[^\s-]+-?|-/g) || []
   return <span className={`q9-volets${large ? ' large' : ''}`} style={{ '--long': Math.max(...mots.map(m => m.length)) }}><span className="q9-lu">{texte}</span><span aria-hidden="true">{mots.map((mot, m) => <span key={m}>{[...mot].map((c, i) => <i key={i + c} className={c === ':' ? 'deux' : c === '-' ? 'trait' : undefined} style={{ '--n': m * 3 + i }}>{c}</i>)}</span>)}</span></span>
 }

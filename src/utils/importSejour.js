@@ -1,3 +1,4 @@
+import { enDevise, enEuros, tauxDuJour } from './devises'
 import { sansDoublon } from './doublons'
 import { demandeIA } from './demandeIA'
 import { formatDate, genId, getDaysBetween } from '.'
@@ -79,6 +80,12 @@ export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip
   if (r.pagesFermees) avertir(`Je n'ai pas pu ouvrir ${r.pagesFermees.length > 1 ? 'certains liens' : 'le lien'}. J'ai utilisé le reste, vérifie qu'il ne manque rien.`)
   const lu = trip ? r.ajout : r.sejour
   if (fichiers.length && lu.reservations?.length) lu.reservations = (await import('./codes')).relieCodes(lu.reservations, await Promise.all(fichiers.map(f => f.codes || [])))
+  // Un prix écrit dans une autre monnaie est converti au taux du jour. Sans taux, la personne écrit le montant en euros.
+  if (lu.depenses?.some(d => d.devise)) lu.depenses = await Promise.all(lu.depenses.map(async d => {
+    if (!d.devise || !d.montant) return { ...d, devise: undefined }
+    const t = await tauxDuJour(d.devise, d.date)
+    return t ? { ...d, montantDevise: d.montant, taux: t.taux, montant: enEuros(d.montant, t.taux) } : { ...d, devise: undefined, montant: null, ecrit: enDevise(d.montant, d.devise) }
+  }))
   // Dans le doute, un billet est pour moi et le reste pour le groupe
   lu.reservations = (lu.reservations || []).map(x => ({ ...x, pour: x.pour || (x.type === 'logement' ? 'groupe' : 'moi') }))
   // Une seule de chaque, valise et sac compris : l'IA répète parfois la même affaire avec d'autres mots
@@ -101,7 +108,7 @@ export const ajouteJours = (date, n) => {
 
 const champs = a => ({
   emoji: a.emoji, title: a.titre, type: a.type, difficulty: a.difficulte, subtitle: a.resume, startTime: a.debut, endTime: a.fin,
-  durationMin: a.dureeMin, distanceKm: a.distanceKm, dplus: a.dplus, desc: a.description, tip: a.conseil, gear: a.materiel, price: a.prix ? String(a.prix) : '',
+  durationMin: a.dureeMin, distanceKm: a.distanceKm, dplus: a.dplus, desc: a.description, tip: a.conseil, gear: a.materiel, price: a.prix ? String(a.prix) : '', ...(a.lieu && { lieu: a.lieu }),
 })
 // `vid` : mon voyageur, ou MOI tant que le séjour n'existe pas
 const pourMoi = (a, vid) => (a.pour === 'moi' ? { pour: vid } : {})
@@ -148,7 +155,7 @@ export function depensesALire(lu, trip, vid) {
   const lues = lu.depenses?.length || !trip ? lu.depenses || [] : lu.activites.filter(a => a.prix > 0).map(a => ({ titre: a.titre, montant: a.prix, categorie: { voyage: 'transport', repas: 'repas' }[a.type] || 'activites', date: a.date, ref: '' }))
   const libres = trip ? depensesDe(trip, vid) : []
   return lues.map(d => {
-    const i = !d.montant ? -1 : libres.findIndex(e => Math.abs(montantDe(e.amount) - d.montant) < 0.01 && ((d.ref && e.ref === d.ref) || (d.date && e.date === d.date) || motsDe(e.label).some(m => motsDe(d.titre).includes(m))))
+    const i = !d.montant ? -1 : libres.findIndex(e => (d.devise ? e.devise === d.devise && e.montantDevise === d.montantDevise : Math.abs(montantDe(e.amount) - d.montant) < 0.01) && ((d.ref && e.ref === d.ref) || (d.date && e.date === d.date) || motsDe(e.label).some(m => motsDe(d.titre).includes(m))))
     if (i >= 0) libres.splice(i, 1) // deux billets au même prix : une seule dépense connue n'en cache qu'un
     return { ...d, montant: d.montant ? (Number.isInteger(d.montant) ? String(d.montant) : d.montant.toFixed(2)).replace('.', ',') : '', pour: d.pour === 'groupe' ? 'common' : 'perso', garde: i < 0 && !(trip && d.date && joursHors(trip, d.date) > 7), deja: i >= 0 }
   })
@@ -156,7 +163,7 @@ export function depensesALire(lu, trip, vid) {
 export const aCompter = l => (l || []).filter(d => d.garde && d.titre.trim() && montantDe(d.montant) > 0)
 const noteDepenses = (l, jours, vid) => aCompter(l).map(d => {
   const jour = jours.find(j => j.date === d.date)
-  return { id: genId('exp'), label: d.titre.trim(), amount: montantDe(d.montant), category: d.categorie, type: d.pour, payerId: vid, participants: [], dayId: jour?.id || '', date: d.date || '', ref: d.ref || '', createdAt: Date.now(), activityId: jour?.activities.find(a => montantDe(a.price) === montantDe(d.montant))?.id || '' }
+  return { id: genId('exp'), label: d.titre.trim(), amount: montantDe(d.montant), category: d.categorie, type: d.pour, payerId: vid, participants: [], ...(d.devise && { devise: d.devise, montantDevise: d.montantDevise, taux: d.taux }), dayId: jour?.id || '', date: d.date || '', ref: d.ref || '', createdAt: Date.now(), activityId: jour?.activities.find(a => montantDe(a.price) === montantDe(d.montant))?.id || '' }
 })
 
 // `avant`, `apres` : { date, lieu } si la personne arrive plus tôt ou repart plus tard. Avec un lieu, c'est une étape à part.

@@ -5,7 +5,7 @@ const enHeure = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m 
 
 // « Cours de ski (2 séances) » ou « Deux séances de ski » : combien de moments, et le titre sans la parenthèse
 const compte = titre => {
-  const m = /\s*[(,:-]?\s*(?<![\p{L}\d])(\d|deux|trois|quatre)\s*(?:x\s*)?(séances?|sessions?|cours|sorties?|descentes?|visites?|leçons?)(?!\p{L})\s*\)?/iu.exec(titre)
+  const m = /\s*[(,:-]?\s*(?<![\p{L}\d])(\d|deux|trois|quatre|two|three|four)\s*(?:x\s*)?(séances?|sessions?|cours|sorties?|descentes?|visites?|leçons?|lessons?|classes|dives?|runs?|visits?|outings?)(?!\p{L})\s*\)?/iu.exec(titre)
   const n = m ? { deux: 2, trois: 3, quatre: 4 }[m[1].toLowerCase()] || +m[1] : 0
   if (n < 2 || n > 6) return null
   const reste = (titre.slice(0, m.index) + ' ' + titre.slice(m.index + m[0].length)).trim().replace(/^(de |d'|d’|du |en )/i, '')

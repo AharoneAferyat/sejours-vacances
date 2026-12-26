@@ -43,7 +43,7 @@ Pour les e-mails (facultatif, le site marche sans) :
 Elles sont dans `firestore.rules`. Après chaque modification du fichier : Firebase → Firestore Database → Règles, tout remplacer, Publier.
 
 ## Où sont rangées les données
-- `users/{uid}` : réglages personnels, lisibles par la personne seulement (contient encore l'ancienne copie des séjours d'avant la v3)
+- `users/{uid}` : réglages personnels (dont `ville` et `alertes` depuis la v9.2), lisibles par la personne seulement (contient encore l'ancienne copie des séjours d'avant la v3)
 - `trips/{id}` : un document par séjour (`ownerUid`, `memberUids`, `invitedEmails`), lisible par ses membres et les personnes invitées
 - `trips/{id}/prives/{uid}` (v7) : ce qui est « Pour moi » (`depenses`, `resas`, `infos`, `budget`), lisible par cette personne seulement (et l'admin)
 - `trips/{id}/photos/{id}` : photos souvenirs, à part car un document est limité à 1 Mo
@@ -153,6 +153,8 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Chacun voit son propre total (`monCout` dans `utils/prive.js`) et fixe son propre budget
 - Un remboursement marqué comme réglé efface la dette sans changer le total dépensé
 - Lien activité ↔ dépense
+- **Autres monnaies** (option 23, `utils/devises.js`) : `amount` et `parts` restent toujours en euros, donc aucun calcul ne change. Une dépense payée ailleurs garde en plus `devise`, `montantDevise`, `partsDevise` et `taux` (ce que vaut 1 €). Taux du jour : Frankfurter (`api.frankfurter.dev`, gratuit, sans clé), copie sur l'appareil pour le hors connexion, modifiable à la main
+- **Ticket en photo** (option 24, `utils/ticket.js`, `netlify/lib/ticket.mjs`) : fonction `import` avec `ticket: true`, modèles rapides d'abord. L'IA remplit le formulaire, rien n'est enregistré sans la personne, la photo est effacée après lecture
 
 ### Météo
 - Le lieu est trouvé tout seul à partir du nom de la destination
@@ -332,8 +334,51 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - **v8.8** : option 22 (`conseils`). `idees/ConseilsBagages.jsx` + `utils/conseilsBagages.js` : l'IA propose quoi mettre dans la valise et le sac, d'après le programme, le lieu, la saison, la météo et ce qui est déjà noté. Même fonction Netlify que la recherche (`gemini`). Les idées sont gardées dans `voyageurData[vid].conseils` (`valise`, `sac`, `refus`), jamais ajoutées ni cochées toutes seules.
 - **v8.9** : un nouveau lien d'invitation expire au bout de 30 jours par défaut (« Sans limite de temps » reste possible), et la liste des liens dit jusqu'à quand chacun marche. Les liens déjà créés ne changent pas.
 - **v9.0** : le site s'appelle maintenant **Wagon 9** (Quai 9 était déjà le nom d'un site de jeu). Logo, accueil, aide, mentions, e-mails, messages, billet en image, bilan et vidéo sont changés. Gardés exprès : les noms internes `q9-…`, l'identifiant `@quai9` des agendas (sinon les événements déjà ajoutés seraient en double), l'adresse Gmail et l'adresse Netlify.
+- **v9.1** : dépenses dans une autre monnaie, ticket en photo (options 23 et 24), prix en monnaie étrangère convertis dans les documents lus par l'IA. Invitations : petit mot dans l'e-mail (liens retirés), bouton « Renvoyer », 3 envois par jour et par ami, rappel de regarder dans les spams. Pseudo de l'éditeur dans les mentions légales. Revue complète : `Fiche.jsx` (une activité présentée partout pareil), `utils/urgences.js` (numéros du pays d'après le fuseau), dates et saison données à l'IA, budget par jour rangé par date, « Avancer / Reculer dans la journée » au doigt, écrans d'idées, de souvenirs et « Tous tes budgets » remis dans la DA.
+- **v9.2** : options 25 à 27, aucune nouvelle variable Netlify, règles Firebase inchangées.
+  - **Le plan du séjour** (`idees/Plan.jsx`, `utils/plan.js`, `cartes.css`) : une ligne par jour, un arrêt par activité, le logement en correspondance. Le premier jour, le trajet arrive au logement, puis la journée en repart. Un grand séjour est coupé en plusieurs plans. C'est un schéma : aucun lieu n'est nécessaire.
+  - **Lieu d'une activité** (`lieu`, facultatif, rempli aussi par l'IA) : bouton « Y aller », et temps de marche depuis le logement (`utils/lieux.js`, Nominatim, une demande par seconde, réponses gardées sur l'appareil).
+  - **Ton réseau** (`idees/Reseau.jsx`, `utils/reseau.js`) dans « Mes voyages » : une gare par séjour terminé, une couleur par année, le prochain en pointillés. Contours des pays dans `data/pays.json` (Natural Earth, domaine public, allégés), chargés seulement sur cette page. Ville de départ facultative dans `users/{uid}.ville`.
+  - **Alertes sur le téléphone** (`utils/alertesTel.js`, `idees/SurTelephone.jsx`, `public/sw.js`) : une semaine avant, la veille (entre 17 h et 20 h à Paris), et dans les deux heures avant un rendez-vous, un billet de transport ou un trajet. `netlify/functions/alertes.mjs` donne la clé et envoie un essai, `alertes-passage.mjs` tourne toutes les 15 minutes. Les clés d'envoi se créent seules et restent dans Netlify Blobs (magasin `alertes`) : ne pas l'effacer, sinon chacun devra rallumer ses alertes. Appareils dans `users/{uid}.alertes`. Demande `FIREBASE_COMPTE`, déjà en place pour les e-mails. L'heure est celle de chez soi jusqu'au premier jour, puis celle du lieu.
+  - **Installer Wagon 9** : bouton du navigateur quand il existe, sinon les étapes selon l'appareil.
+- **v9.3** : petites touches, options 28 à 31. Aucune nouvelle variable Netlify, règles Firebase inchangées. Tout est dans `idees/petites.css`.
+  - **Billet** : une pince poinçonne les journées finies, une fois la bande à l'écran (`BilletJours.jsx`). Il penche sous la souris ou le doigt (`utils/incline.js`).
+  - **Comptes réglés** : pluie de tickets (`utils/fete.js`) quand la dernière dette disparaît grâce à un remboursement noté. « Il y avait des dettes » est retenu sur l'appareil (`q9_comptes_…`), donc la fête a lieu une seule fois.
+  - **Chercher** (`idees/Recherche.jsx`, `utils/cherche.js`) : sur l'appareil, sans IA. Chaque ligne trouvable porte `data-ligne="identifiant"` : une nouvelle liste doit l'avoir aussi, et être ajoutée dans `tout()`.
+  - **Grands caractères** (`utils/grand.js`) : `vite.config.js` multiplie chaque taille de texte des fichiers CSS par `--texte` ou `--titres`. Les tailles écrites en px dans le JSX n'en profitent pas : les mettre dans un fichier CSS.
+  - **Photos souvenirs** : plusieurs d'un coup, envoyées une par une.
+  - **Raccourcis de l'icône** : `shortcuts` du manifeste, adresses `/?vers=depense`, `billet` ou `chercher`.
+- **v9.4** : la vie de groupe, options 32 à 38. Aucune nouvelle variable Netlify, règles Firebase inchangées. Tout est dans `idees/groupe.css`.
+  - **Budget prévu** (`idees/Prevu.jsx`, `utils/prevu.js`) : une estimation par poste dans `trip.prevu`, par personne ou pour le groupe, comparée à ce qui est dépensé.
+  - **Trouver une date** (`idees/Dates.jsx`, `utils/dispos.js`) : `trip.dispos` garde les jours cochés par voyageur. Un séjour peut être créé sans dates. Choisir une période pose les dates et efface `dispos`.
+  - **Repas** (`idees/Repas.jsx`, `utils/repas.js`) : `trip.repas`, un plat et une personne par midi ou soir. Les ingrédients vont dans les courses, sans doublon.
+  - **Allergies et régimes** (`idees/Regime.jsx`, `utils/regime.js`) : gardés dans `users/{uid}.regime`, copiés dans `voyageur.regime` seulement si la personne accepte de les montrer. Jamais envoyés à l'IA.
+  - **Covoiturage** (`idees/Voitures.jsx`, `utils/voitures.js`) : `trip.voitures`, une ligne par trajet, avec places et passagers.
+  - **Corvées** (`idees/Corvees.jsx`, `utils/corvees.js`) : `trip.corvees`. La roue choisit parmi les personnes qui en ont fait le moins.
+  - **Rembourser** (`idees/Rembourser.jsx`, `netlify/functions/paiement.mjs`) : lien ou IBAN dans `users/{uid}.paiement`, jamais dans le séjour. Le serveur refait les comptes et ne les donne qu'à la personne qui doit de l'argent. Demande `FIREBASE_COMPTE`, déjà en place.
+- **v9.5** : l'aide sur place, options 39 à 44. Aucune nouvelle variable Netlify, règles Firebase inchangées. Tout est dans `idees/voyage.css`.
+  - **Traduire** (`idees/Traduire.jsx`, `utils/traduire.js`, `netlify/lib/traduction.mjs`) : passe par `import` avec `traduction: true`. L'IA dit ce que contient chaque plat, et la comparaison avec les allergies se fait sur l'appareil : elles ne partent jamais.
+  - **Phrases** (`idees/Phrases.jsx`, `data/phrases.js`) : dix phrases en treize langues, choisies d'après le fuseau horaire du lieu.
+  - **Beau jour** (`idees/BonJour.jsx`, `utils/bonJour.js`) : échange deux journées de la même ville quand la météo s'y prête, à sept jours au plus. Repas, trajets, sorties payées et jours avec réservation ne bougent pas.
+  - **Page famille** (`idees/LienFamille.jsx`, `idees/Famille.jsx`, `netlify/functions/famille.mjs`, `netlify/lib/famille.mjs`) : adresse `/?famille=séjour.clé`, sans compte. `trip.famille` garde la clé. Le serveur choisit ce qu'il donne : ajouter un champ dans `pagePour` le rend public. Demande `FIREBASE_COMPTE`.
+  - **Contrôleur** (`idees/Controleur.jsx`, `utils/controle.js`) : `verifie` travaille sans IA, `promptControle` appelle l'IA. Le résultat reste sur l'appareil, car il se sert des billets « pour moi ».
+  - **Dictée** (`idees/Dicter.jsx`, `utils/dictee.js`) : reconnaissance vocale du navigateur quand elle existe, puis l'IA range la phrase. Rien n'est ajouté sans relecture.
+  - **Vidéo** : annonce de gare, sifflet et départ du train au début, annonce à la fin (sons fabriqués, voir `mus.py`).
+- **v9.6** : les dix idées visuelles, options 45 à 52. Aucune nouvelle variable Netlify, règles Firebase inchangées. Tout est dans `idees/visuel.css`.
+  - **Visages** (`idees/Avatar.jsx`, `utils/avatar.js`) : gardés dans `users/{uid}.avatar` et recopiés dans `trip.voyageurs[].avatar`. Sans choix, un visage est tiré du prénom, avec une peau jaune neutre.
+  - **Train des copains** (`idees/TrainCopains.jsx`) : 3, 4 ou 6 fenêtres par wagon selon l'écran, éteintes tant que l'invitation attend.
+  - **Tableau des départs** (`idees/Tableau.jsx`) : la page `sejours` remplace l'ancienne fenêtre « Mes séjours ».
+  - **Billet qui grandit** (`entreBillet` dans `utils/passage.js`), **paysage qui avance** (`enChemin` dans `utils/decor.js` : ville à plus de 30 jours, campagne, puis destination à 7 jours ; un décor choisi à la main gagne toujours).
+  - **Écran de bord** (`idees/Bord.jsx`) : ne montre jamais les activités « pour moi ».
+  - **Tampons** (`idees/Tampons.jsx`, `utils/tampons.js`), **valise vue du dessus** (`idees/Dessus.jsx`), **ticket du séjour** (`idees/TicketSejour.jsx`, `utils/ticketSejour.js`), **pages vides** (`idees/Vides.jsx`).
 
 ---
+- **v9.7** : le site en anglais, option 53. Aucune nouvelle variable Netlify, règles Firebase inchangées.
+  - **Principe** (`langues.js`, à la racine) : le code reste écrit en français. À la construction, chaque fichier de `src` est lu une seconde fois et ses phrases sont remplacées par celles de `src/langues/en.json`. Le navigateur ne charge que sa langue (`src/demarre.js`).
+  - **Changer un texte** : écrire la phrase française dans le code, puis sa traduction dans `en.json` avec la phrase française comme clé. Sans traduction, la phrase reste en français dans la version anglaise. Le format est expliqué en haut de `langues.js`.
+  - **Choix de la langue** : adresse `?langue=en` ou `?langue=fr`, sinon le dernier choix sur cet appareil, sinon celle du navigateur (anglais seulement s'il ne connaît pas le français). Les moteurs de recherche voient le français.
+  - **Serveur** (`netlify/lib/langue.mjs`) : la langue est rangée dans `users/{uid}.langue` pour les rappels et les alertes. L'invitation part dans la langue de l'organisateur. Les demandes à l'IA restent en français, avec une consigne qui change la langue de la réponse.
+  - **Vidéo** : `public/wagon9-en.mp4` et `public/wagon9-telephone-en.mp4`.
 
 ## Backlog
 

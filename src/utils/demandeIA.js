@@ -1,6 +1,7 @@
 import { auth } from '../firebase'
+import { LANGUE } from '../langue'
 import { avertir } from './dire'
-import { BAGAGES_EXEMPLE, exemple, IDEES_EXEMPLE } from './exemple'
+import { BAGAGES_EXEMPLE, CONTROLE_EXEMPLE, dicteeExemple, exemple, IDEES_EXEMPLE, TICKET_EXEMPLE, TRADUCTION_EXEMPLE } from './exemple'
 
 const pause = ms => new Promise(ok => setTimeout(ok, ms))
 const appelle = async (url, options = {}) => {
@@ -13,11 +14,14 @@ export async function demandeIA(fonction, demande) {
   if (exemple.actif) {
     await pause(1200)
     if (!demande.exemple) return { error: 'EXEMPLE' }
+    if (demande.exemple === 'ticket') return { ok: true, ticket: TICKET_EXEMPLE }
+    if (demande.exemple === 'traduction') return { ok: true, traduction: TRADUCTION_EXEMPLE }
+    if (demande.exemple === 'controle') return { ok: true, data: CONTROLE_EXEMPLE }
     avertir("Exemple de réponse. Dans ton séjour, l'IA cherche d'après ta demande.")
-    return { ok: true, data: demande.exemple === 'bagages' ? BAGAGES_EXEMPLE : IDEES_EXEMPLE }
+    return { ok: true, data: demande.exemple === 'bagages' ? BAGAGES_EXEMPLE : demande.exemple === 'dictee' ? dicteeExemple() : IDEES_EXEMPLE }
   }
   let r
-  try { r = await appelle(`/.netlify/functions/${fonction}`, { method: 'POST', body: JSON.stringify(demande) }) } catch { return { error: 'RESEAU' } }
+  try { r = await appelle(`/.netlify/functions/${fonction}`, { method: 'POST', body: JSON.stringify({ ...demande, langue: LANGUE }) }) } catch { return { error: 'RESEAU' } }
   if (!r.travail) return r
   const url = `/.netlify/functions/ia-suite?id=${r.travail}`
   const debut = Date.now()

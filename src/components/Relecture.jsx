@@ -1,3 +1,4 @@
+import { enDevise } from '../utils/devises'
 import { useState } from 'react'
 import { ChampDate, ChampHeure, Choix, Coche } from './Champs'
 import Icon from './Icon'
@@ -81,13 +82,13 @@ export function Depense({ d, onChange, onSupprime }) {
         {d.neuf ? <input value={d.titre} maxLength={90} autoFocus aria-label="Nom de la dépense" placeholder="Logement" onChange={e => onChange({ titre: e.target.value })} />
           : <Coche on={d.garde} onChange={garde => onChange({ garde })}>
             <b>{d.titre}</b>
-            {d.deja ? <small>Déjà dans ton budget</small> : !d.montant && <small className="q9-remplace">Le prix n'est pas écrit : ajoute-le si tu le connais</small>}
+            {d.deja ? <small>Déjà dans ton budget</small> : !d.montant ? <small className="q9-remplace">{d.ecrit ? `${d.ecrit} sur le document : écris le prix en euros` : "Le prix n'est pas écrit : ajoute-le si tu le connais"}</small> : d.devise && <small>{enDevise(d.montantDevise, d.devise)} sur le document, convertis au taux du jour</small>}
           </Coche>}
         {d.neuf && <button type="button" className="q9-rond" aria-label={`Enlever ${nom}`} onClick={onSupprime}><Icon name="croix" /></button>}
       </div>
       {d.garde && (
         <div className="q9-depense-prix">
-          <label><input value={d.montant} inputMode="decimal" maxLength={9} aria-label={`Montant de ${nom} en euros`} placeholder="0" onChange={e => onChange({ montant: e.target.value.replace(/[^\d,.]/g, '') })} /> €</label>
+          <label><input value={d.montant} inputMode="decimal" maxLength={9} aria-label={`Montant de ${nom} en euros`} placeholder="0" onChange={e => onChange({ montant: e.target.value.replace(/[^\d,.]/g, ''), devise: undefined })} /> €</label>
           <Choix etiquette={`${nom}, pour qui`} value={d.pour} onChange={e => onChange({ pour: e.target.value })}>
             <option value="perso">Pour moi</option>
             <option value="common">Pour le groupe</option>

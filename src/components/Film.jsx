@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { EN } from '../langue'
 
 const garde = v => { try { localStorage.setItem('q9_film_son', v) } catch {} }
 const sansSon = () => { try { return localStorage.getItem('q9_film_son') === 'non' } catch { return false } }
@@ -11,7 +12,7 @@ export default function Film({ auto = false }) {
   const [lancee, setLancee] = useState(false)
   const [coupe, setCoupe] = useState(false) // le navigateur a refusé le son
   const ref = useRef(null), refuse = useRef(false)
-  const nom = haut ? 'wagon9-telephone' : 'wagon9'
+  const nom = (haut ? 'wagon9-telephone' : 'wagon9') + (EN ? '-en' : '')
 
   const lance = () => { setLancee(true); ref.current.play().catch(() => setLancee(false)) }
   useEffect(() => {

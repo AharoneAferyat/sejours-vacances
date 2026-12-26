@@ -19,6 +19,7 @@ const REGLES = `- Écris en français simple, avec des phrases courtes.
 - taches : ce que les voyageurs doivent faire avant de partir d'après ce que tu lis (solde à payer, certificat à envoyer, matériel non fourni à louer, trajet non compris à réserver). 8 au maximum, rien d'évident comme « faire sa valise ». Ajoute la date limite d'une annulation gratuite quand elle est écrite : « Dernier jour pour annuler le logement gratuitement ». pour : seulement une date écrite. joursAvant : seulement un délai écrit, par exemple 30 pour « solde un mois avant ».
 - depenses : chaque somme payée ou à payer d'après un billet, une facture, une confirmation ou le texte de la personne. Lis tous les documents, un par un, et n'oublie aucun prix. Une ligne par achat :
   - montant = le total vraiment payé, réductions et aides déduites, taxes et assurance comprises. Jamais le détail en plus du total.
+  - devise : le code de trois lettres de la monnaie écrite (EUR, GBP…). Ne convertis jamais montant toi-même.
   - Un aller-retour vendu ensemble ne fait qu'une ligne, à la date de l'aller. Ignore un billet à 0 €. Le même achat vu dans deux documents ne compte qu'une fois.
   - Un bon d'achat ou une carte cadeau n'est pas une dépense : il sert à payer un billet.
   - Ignore les options proposées et non achetées, les remboursements possibles, les prix « à partir de » et ceux d'une page qui présente une offre.
@@ -27,10 +28,10 @@ const REGLES = `- Écris en français simple, avec des phrases courtes.
 - Ne recopie jamais un numéro de carte bancaire, de pièce d'identité, un mot de passe, ni le code d'un bon d'achat.
 - valise : ce qu'il faut emporter pour le séjour. sac : ce qui sert pendant la journée d'activité. Ne liste jamais ce qui est fourni. Chaque affaire une seule fois, dans la valise ou dans le sac, jamais dans les deux, même si les documents la nomment de plusieurs façons : « couteau » et « 1 couteau », « gourde » et « bouteille d'eau », « boîte type lunch box » et « lunch box » sont la même chose. Nom court, sans explication.`
 
-const ACTIVITE = `{"titre":"court","emoji":"un emoji","type":"rando|voyage|repas|visite|sport|repos|autre","debut":"HH:MM ou null","fin":"HH:MM ou null","dureeMin":0,"distanceKm":0,"dplus":0,"difficulte":"facile|moyen|sportif|repos","prix":0,"resume":"8 mots maximum","description":"2 ou 3 phrases","conseil":"ou null","materiel":[],"pour":"moi|groupe"`
+const ACTIVITE = `{"titre":"court","emoji":"un emoji","type":"rando|voyage|repas|visite|sport|repos|autre","debut":"HH:MM ou null","fin":"HH:MM ou null","dureeMin":0,"distanceKm":0,"dplus":0,"difficulte":"facile|moyen|sportif|repos","prix":0,"resume":"8 mots maximum","lieu":"nom ou adresse du lieu si c'est écrit, sinon vide","description":"2 ou 3 phrases","conseil":"ou null","materiel":[],"pour":"moi|groupe"`
 const RESTE = `"taches":[{"texte":"commence par un verbe, 8 mots maximum","pour":"AAAA-MM-JJ ou null","joursAvant":nombre de jours avant le début ou null,"chacun":true si chaque voyageur doit le faire}],
 "reservations":[{"type":"transport|logement|activite|autre","titre":"court","ref":"référence écrite ou vide","date":"AAAA-MM-JJ ou null","heure":"HH:MM ou null","lieu":"gare ou adresse du départ","place":"voiture et siège, ou vide","ligne":"numéro de train, de vol ou de ligne, ou vide","avance":minutes ou null,"note":"bagages compris, conditions, numéro utile","pour":"moi|groupe","document":0}],
-"depenses":[{"titre":"court : Bus Paris → Chambéry","montant":12.5 ou null,"categorie":"transport|repas|activites|hebergement|courses|autre","date":"AAAA-MM-JJ ou null","ref":"référence écrite ou vide","pour":"moi|groupe"}],
+"depenses":[{"titre":"court : Bus Paris → Chambéry","montant":12.5 ou null,"devise":"EUR","categorie":"transport|repas|activites|hebergement|courses|autre","date":"AAAA-MM-JJ ou null","ref":"référence écrite ou vide","pour":"moi|groupe"}],
 "valise":[{"texte":"","categorie":"vetements|toilette|tech|rando|nourriture|autre"}],"sac":[{"texte":"","categorie":"idem"}],
 "infos":[{"icone":"un emoji","titre":"","contenu":"","pour":"moi|groupe"}]`
 const fourni = texte => (texte ? `\nTexte fourni :\n"""\n${texte}\n"""` : '')
@@ -99,7 +100,7 @@ const triActivite = a => ({
   type: parmi(a?.type, ['rando', 'voyage', 'repas', 'visite', 'sport', 'repos'], 'autre'),
   debut: heure(a?.debut), fin: heure(a?.fin), dureeMin: Math.round(nombre(a?.dureeMin, 1440)), distanceKm: nombre(a?.distanceKm, 2000), dplus: Math.round(nombre(a?.dplus, 9000)),
   difficulte: parmi(a?.difficulte, ['facile', 'moyen', 'sportif', 'repos'], 'facile'), prix: Math.min(99999, Math.max(0, Math.round((Number(a?.prix) || 0) * 100) / 100)),
-  resume: mot(a?.resume, 120), description: mot(a?.description, 900), conseil: mot(a?.conseil, 300),
+  resume: mot(a?.resume, 120), lieu: mot(a?.lieu, 160), description: mot(a?.description, 900), conseil: mot(a?.conseil, 300),
   materiel: liste(a?.materiel, 15).map(m => mot(m, 80)).filter(Boolean), pour: pourQui(a?.pour),
 })
 const triObjets = v => liste(v, 40).map(x => ({ texte: mot(x?.texte ?? x, 90), categorie: parmi(x?.categorie, ['vetements', 'toilette', 'tech', 'rando', 'nourriture'], 'autre') })).filter(x => x.texte)
@@ -114,8 +115,9 @@ const triResas = v => liste(v, 20).map(r => ({
 
 // `montant` vaut null quand le document ne donne pas le prix : la personne le complète
 const triDepenses = v => liste(v, 30).map(d => ({
-  titre: mot(d?.titre, 90), montant: Math.min(99999, Math.round((Number(d?.montant) || 0) * 100) / 100) || null,
+  titre: mot(d?.titre, 90), montant: Math.min(99999999, Math.round((Number(d?.montant) || 0) * 100) / 100) || null,
   categorie: parmi(d?.categorie, ['transport', 'repas', 'activites', 'hebergement', 'courses'], 'autre'), date: jourValable(mot(d?.date, 10)), ref: mot(d?.ref, 60), pour: pourQui(d?.pour),
+  ...(/^[A-Z]{3}$/.test(d?.devise) && d.devise !== 'EUR' && { devise: d.devise }),
 })).filter((d, i) => d.titre && !(d.montant < 0) && v[i].montant !== 0)
 
 // Ne garde que ce que Wagon 9 sait afficher. Renvoie null si on n'y trouve pas de séjour.

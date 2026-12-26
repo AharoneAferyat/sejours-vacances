@@ -1,10 +1,12 @@
 import { MODELES } from '../data/modeles'
+import Vide from '../idees/Vides'
 
 // Aucun séjour à montrer : premier passage, ou tout est archivé
 export default function EmptyState({ archives = [], onOuvrir, onCreateTrip, onImport }) {
   return (
     <section className="q9-bleu q9-vide-accueil">
       <div className="q9-in">
+      <Vide dessin="quai" titre="Le quai est désert" bouton="Préparer un séjour" onClick={() => onCreateTrip(null)}>{archives.length ? "Ton prochain séjour n'attend que toi." : "Ton premier séjour n'attend que toi."}</Vide>
       <h2>{archives.length ? 'Prépare le prochain séjour' : 'Crée ton premier séjour'}</h2>
       <p>Pars d'un modèle : la valise et le sac sont déjà remplis avec l'essentiel. Ou commence de zéro.</p>
       <div className="q9-modeles">

@@ -6,6 +6,7 @@ import { generateShareCode, getShareLinks } from '../firebase'
 import { OPTIONS } from '../options'
 import Discord from '../idees/Discord'
 import Imprimer from '../idees/Imprimer'
+import LienFamille from '../idees/LienFamille'
 
 const MONTH = 30 * 86400000
 // Un lien déjà créé ressert s'il lui reste au moins une semaine. Un lien sans fin n'est jamais repris tout seul.
@@ -21,7 +22,7 @@ function download(blob, name) {
 }
 
 // Partager le séjour : un message tout prêt à relire, l'image du billet, ou l'agenda
-export default function ShareModal({ trip: raw, uid, onDiscord, onClose }) {
+export default function ShareModal({ trip: raw, uid, onDiscord, onFamille, onClose }) {
   // Avec plusieurs étapes, le séjour va du premier au dernier jour de toutes les étapes
   const dates = tripDates(raw)
   const trip = { ...raw, startDate: dates[0] || raw.startDate, endDate: dates.at(-1) || raw.endDate }
@@ -32,7 +33,7 @@ export default function ShareModal({ trip: raw, uid, onDiscord, onClose }) {
   const [link, setLink] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const [feuille, setFeuille] = useState(false)
+  const [feuille, setFeuille] = useState(false), [famille, setFamille] = useState(false)
   const isOwner = trip.ownerUid === uid
   const { contenu } = messages.find(m => m.id === id)
   const platform = PLATFORMS.find(p => p.id === to)
@@ -101,10 +102,12 @@ export default function ShareModal({ trip: raw, uid, onDiscord, onClose }) {
         {OPTIONS.discord && to === 'discord' && <Discord trip={trip} texte={text} onChange={onDiscord} />}
         <div className="q9-envois">
           {OPTIONS.imprimer && dates.length > 0 && <button className="btn" onClick={() => setFeuille(true)}>Imprimer ou PDF</button>}
+          {OPTIONS.famille && !trip.options?.length && <button className="btn" onClick={() => setFamille(true)}>Page pour la famille</button>}
           <button className="btn" disabled={busy} onClick={sendImage}>Image du billet</button>
           {trip.startDate && trip.endDate && <button className="btn" onClick={addToCalendar}>Ajouter à mon agenda</button>}
         </div>
         <p role="status">{note}</p>
+        {famille && <LienFamille trip={raw} onChange={onFamille} onClose={() => setFamille(false)} />}
         {feuille && <Imprimer trip={trip} moi={trip.voyageurs?.find(v => v.uid && v.uid === uid)} onClose={() => setFeuille(false)} />}
         <div className="modal-actions"><button className="btn" onClick={onClose}>Fermer</button></div>
       </div>

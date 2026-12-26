@@ -1,4 +1,5 @@
 // Ce qu'il faut savoir avant de sortir : la météo prévue, croisée avec le programme. Prévisions, pas alertes officielles.
+import { typeDe } from '../data/defaults'
 import { ecart, jourSemaine, nombre } from './texte'
 
 // Au-delà, les prévisions d'orage ou de vent ne valent plus grand-chose
@@ -25,13 +26,13 @@ export function alertes(jours, programme, today, plusieurs) {
     return [...new Set(proches.map(j => j.lieu))].map(lieu => {
       const l = proches.filter(j => j.lieu === lieu && a.si(j))
       if (!l.length) return null
-      const dehors = l.flatMap(j => activites(j.date)).find(x => DEHORS.includes(x.type))
+      const dehors = l.flatMap(j => activites(j.date)).find(x => DEHORS.includes(typeDe(x.type)))
       return { id: a.id + lieu, grave: a.grave, texte: `${plusieurs && lieu ? `${lieu} : ` : ''}${a.dit(liste(l.map(j => quand(j.date, today))), l, dehors?.title)}` }
     }).filter(Boolean)
   })
   const effort = programme.filter(d => { const n = ecart(today, d.date); return n === 0 || n === 1 }).map(d => {
     const l = activites(d.date).filter(a => !a.done && a.type !== 'voyage'), somme = k => l.reduce((s, a) => s + (parseFloat(a[k]) || 0), 0), km = somme('distanceKm'), m = somme('dplus')
-    return l.some(a => a.type === 'rando') && (km >= 12 || m >= 700) ? { id: 'effort' + d.date, texte: `Grosse journée ${quand(d.date, today)} : ${[km > 0 && `${nombre(km)} km`, m > 0 && `${m} m de montée`].filter(Boolean).join(' et ')}. Prévois au moins 2 litres d'eau.` } : null
+    return l.some(a => typeDe(a.type) === 'rando') && (km >= 12 || m >= 700) ? { id: 'effort' + d.date, texte: `Grosse journée ${quand(d.date, today)} : ${[km > 0 && `${nombre(km)} km`, m > 0 && `${m} m de montée`].filter(Boolean).join(' et ')}. Prévois au moins 2 litres d'eau.` } : null
   }).filter(Boolean)
   return [...meteo, ...effort].sort((a, b) => !!b.grave - !!a.grave).slice(0, 4)
 }

@@ -29,3 +29,10 @@ export const EMOJIS = [
   '🍽','⛷','🏊','🚌','🎒','📸','🌅','🏕','🦅','🌿',
   '⛰','🏰','🛶','🚵','🧗','🌺','🦋','🐻','🦔','🌙',
 ]
+
+// L'IA écrit « randonnée » ou « culture » : on ramène aux types du site, sinon la météo et le bilan ne reconnaissent pas l'activité
+export const typeDe = t => {
+  const v = (t || '').toLowerCase()
+  if (ACTIVITY_TYPES.some(a => a.id === v)) return v
+  return /rando|trek|marche|sentier|hik|walk|trail/.test(v) ? 'rando' : /sport|activit/.test(v) ? 'sport' : /cultur|visite|mus[ée]e|visit|museum|sightsee/.test(v) ? 'visite' : /repas|resto|restaurant|meal|lunch|dinner|breakfast/.test(v) ? 'repas' : /repos|d[ée]tente|spa|rest\b|relax/.test(v) ? 'repos' : 'autre'
+}

@@ -1,10 +1,15 @@
 import { Roule } from './Paysage'
 import Icon from './Icon'
 import { Choix } from './Champs'
+import { Details, Faits } from './Fiche'
 import { useEffect, useRef, useState } from 'react'
 import { exemple } from '../utils/exemple'
 import { demandeIA } from '../utils/demandeIA'
+import { avertir } from '../utils/dire'
+import { getTodayStr } from '../utils'
 import { panneIA } from '../utils/erreursIA'
+
+const jourLong = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -27,54 +32,26 @@ async function callGemini(prompt) {
 
 function ActivityCard({ act, days, targetDayId, selectedDayId, onSelectDay, onAdd }) {
   const [open, setOpen] = useState(false)
-  const diffLabel = { facile: 'Facile', moyen: 'Intermédiaire', sportif: 'Sportif', repos: 'Repos' }[act.difficulty] || 'Intermédiaire'
+  const jour = targetDayId || selectedDayId
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: '.85rem', marginBottom: '.65rem' }}>
-      <div onClick={() => setOpen(o => !o)} style={{ display: 'flex', alignItems: 'flex-start', gap: '.6rem', cursor: 'pointer' }}>
-        <span style={{ fontSize: '1.4rem' }}>{act.emoji}</span>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 600, fontSize: '.9rem' }}>{act.title}</div>
-          <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginTop: 2 }}>{act.subtitle}</div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          <span className={`badge badge-${act.difficulty || 'moyen'}`}>{diffLabel}</span>
-          <Icon name={open ? 'moins' : 'bas'} size={18} />
-        </div>
-      </div>
-
-      <div className="stats" style={{ marginTop: '.4rem', marginBottom: open ? '.4rem' : 0 }}>
-        {act.distanceKm > 0 && <span className="stat"><Icon name="distance" size={17} /> {act.distanceKm} km</span>}
-        {act.dplus > 0 && <span className="stat"><Icon name="monte" size={17} /> {act.dplus}m D+</span>}
-        {act.durationMin > 0 && <span className="stat"><Icon name="heure" size={17} /> {Math.floor(act.durationMin / 60)}h{act.durationMin % 60 > 0 ? (act.durationMin % 60) + 'min' : ''}</span>}
-        {act.price && <span className="stat"><Icon name="prix" size={17} /> {act.price}</span>}
-      </div>
-
-      {open && (
-        <div style={{ borderTop: '1px solid var(--border)', paddingTop: '.6rem', marginTop: '.4rem' }}>
-          {act.desc && <div style={{ fontSize: '.8rem', color: 'var(--text)', marginBottom: '.4rem', lineHeight: 1.6 }}>{act.desc}</div>}
-          {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--text)', background: 'var(--green-light)', padding: '4px 8px', borderRadius: 6, marginBottom: '.5rem' }}><b>Conseil :</b> {act.tip}</div>}
-          {act.source && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontStyle: 'italic' }}>Source : {act.source}</div>}
-          {act.gear?.length > 0 && (
-            <div style={{ fontSize: '.8rem', marginBottom: '.4rem' }}>
-              <strong>Matériel :</strong> {act.gear.join(', ')}
-            </div>
-          )}
-          {!targetDayId && days?.length > 0 && (
-            <Choix etiquette="Jour" value={selectedDayId || ''} onChange={e => onSelectDay(e.target.value)}>
-              <option value="">Choisir un jour…</option>
-              {days.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
-            </Choix>
-          )}
-          <button className="btn btn-primary"
-            style={{ width: '100%', justifyContent: 'center', marginTop: '.25rem', opacity: (!targetDayId && !selectedDayId) ? .5 : 1 }}
-            disabled={!targetDayId && !selectedDayId}
-            onClick={() => { const dayId = targetDayId || selectedDayId; if (dayId) onAdd(act, dayId) }}>
-            Ajouter au planning
-          </button>
-        </div>
-      )}
-    </div>
+    <article className="q9-idee">
+      <button className="q9-idee-tete" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <span><b>{act.title}</b>{act.subtitle && <small>{act.subtitle}</small>}</span>
+        <Icon name={open ? 'moins' : 'bas'} size={22} />
+      </button>
+      <Faits act={act} />
+      {open && <>
+        <Details act={act} />
+        {!targetDayId && days?.length > 0 && (
+          <Choix etiquette="Jour" value={selectedDayId || ''} onChange={e => onSelectDay(e.target.value)}>
+            <option value="">Choisir un jour…</option>
+            {days.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+          </Choix>
+        )}
+        <div className="q9-idee-actions"><button className="btn btn-primary" disabled={!jour} onClick={() => jour && onAdd(act, jour)}>Ajouter au planning</button></div>
+      </>}
+    </article>
   )
 }
 
@@ -82,85 +59,23 @@ function ActivityCard({ act, days, targetDayId, selectedDayId, onSelectDay, onAd
 
 function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, status, alternative, altLoading }) {
   const act = alternative || dayPlan.activity
-  const isAccepted = status === 'accepted'
-  const isRefused = status === 'refused'
+  const ajoute = status === 'accepted', passe = status === 'refused'
 
   return (
-    <div style={{
-      border: `2px solid ${isAccepted ? 'var(--green)' : isRefused ? 'var(--border)' : 'var(--border)'}`,
-      borderRadius: 'var(--radius)',
-      background: isAccepted ? 'var(--green-light)' : isRefused ? 'var(--gray-light)' : 'var(--card)',
-      marginBottom: '.65rem',
-      overflow: 'hidden',
-      opacity: isRefused ? .55 : 1,
-      transition: 'all .2s'
-    }}>
-      {/* Header jour */}
-      <div style={{ padding: '.55rem .85rem', background: 'rgba(0,0,0,.03)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ fontWeight: 600, fontSize: '.82rem' }}>
-          {dayObj ? formatDate(dayObj.date) : dayPlan.dayLabel}
-        </span>
-        {isAccepted && <span style={{ fontSize: '.8rem', color: 'var(--green)', fontWeight: 600 }}>Ajouté</span>}
-        {isRefused && <span style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>Passé</span>}
+    <article className={`q9-idee${ajoute ? ' ajoute' : passe ? ' passe' : ''}`}>
+      <p className="q9-idee-jour">{dayObj ? formatDate(dayObj.date) : dayPlan.dayLabel}{ajoute ? ' · Ajouté' : passe ? ' · Passé' : ''}</p>
+      <div className="q9-idee-tete"><span><b>{act.title}</b>{act.subtitle && <small>{act.subtitle}</small>}</span></div>
+      {!passe && <><Faits act={act} /><Details act={act} /></>}
+      <div className="q9-idee-actions">
+        {ajoute ? <button className="btn" onClick={() => onRefuse()}>Annuler</button>
+          : passe ? <button className="btn" onClick={() => onAccept(act)}>Finalement, ajouter</button>
+            : <>
+              <button className="btn btn-primary" onClick={() => onAccept(act)}>Ajouter</button>
+              <button className="btn" disabled={altLoading} onClick={() => onAlternative()}>{altLoading ? 'Je cherche…' : 'Autre idée'}</button>
+              <button className="btn" onClick={() => onRefuse()}>Passer</button>
+            </>}
       </div>
-
-      {/* Activité */}
-      <div style={{ padding: '.75rem .85rem' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '.6rem', marginBottom: '.45rem' }}>
-          <span style={{ fontSize: '1.3rem' }}>{act.emoji}</span>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 600, fontSize: '.88rem' }}>{act.title}</div>
-            <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginTop: 1 }}>{act.subtitle}</div>
-          </div>
-          <span className={`badge badge-${act.difficulty || 'moyen'}`}>
-            {{ facile: 'Facile', moyen: 'Intermédiaire', sportif: 'Sportif', repos: 'Repos' }[act.difficulty] || 'Intermédiaire'}
-          </span>
-        </div>
-
-        <div className="stats" style={{ marginBottom: '.45rem' }}>
-          {act.distanceKm > 0 && <span className="stat"><Icon name="distance" size={17} /> {act.distanceKm} km</span>}
-          {act.dplus > 0 && <span className="stat"><Icon name="monte" size={17} /> {act.dplus}m D+</span>}
-          {act.durationMin > 0 && <span className="stat"><Icon name="heure" size={17} /> {Math.floor(act.durationMin / 60)}h{act.durationMin % 60 > 0 ? (act.durationMin % 60) + 'min' : ''}</span>}
-          {act.price && <span className="stat"><Icon name="prix" size={17} /> {act.price}</span>}
-        </div>
-
-        {act.desc && <div style={{ fontSize: '.8rem', color: 'var(--text)', lineHeight: 1.6, marginBottom: '.45rem' }}>{act.desc}</div>}
-        {act.tip && <div style={{ fontSize: '.8rem', color: 'var(--text)', background: 'var(--green-light)', padding: '4px 8px', borderRadius: 6, marginBottom: '.5rem' }}><b>Conseil :</b> {act.tip}</div>}
-        {act.source && <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.4rem', fontStyle: 'italic' }}>Source : {act.source}</div>}
-
-        {/* Boutons */}
-        {!isAccepted && !isRefused && (
-          <div style={{ display: 'flex', gap: '.4rem', marginTop: '.4rem' }}>
-            <button className="btn btn-primary" style={{ flex: 1, justifyContent: 'center', fontSize: '.8rem' }}
-              onClick={() => onAccept(act)}>
-              Ajouter
-            </button>
-            <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: '.8rem', color: 'var(--text-muted)' }}
-              onClick={() => onRefuse()}>
-              Passer
-            </button>
-            <button className="btn" style={{ flex: 1, justifyContent: 'center', fontSize: '.8rem' }}
-              disabled={altLoading}
-              onClick={() => onAlternative()}>
-              {altLoading ? 'Je cherche…' : 'Autre idée'}
-            </button>
-          </div>
-        )}
-
-        {isAccepted && (
-          <button className="btn" style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginTop: '.2rem' }}
-            onClick={() => onRefuse()}>
-            Annuler
-          </button>
-        )}
-        {isRefused && (
-          <button className="btn" style={{ fontSize: '.8rem', marginTop: '.2rem' }}
-            onClick={() => onAccept(act)}>
-            Finalement, ajouter
-          </button>
-        )}
-      </div>
-    </div>
+    </article>
   )
 }
 
@@ -186,6 +101,12 @@ export default function AIRandoSearch({ trip, destination, days, targetDayId, on
 
   // ── Mode recherche libre ──
 
+  // Sans les dates, l'IA proposerait une baignade en décembre, et « demain » ne voudrait rien dire
+  const quand = () => {
+    const vise = targetDayId && days?.find(d => d.id === targetDayId), l = days?.filter(d => d.date) || []
+    return [`Nous sommes le ${jourLong(getTodayStr())}.`, vise ? `L'activité est pour le ${jourLong(vise.date)}.` : l.length > 0 && `Le séjour va du ${jourLong(l[0].date)} au ${jourLong(l.at(-1).date)}.`, trip?.voyageurs?.length > 1 && `Ils sont ${trip.voyageurs.length}.`, 'Propose seulement ce qui est ouvert et faisable à cette saison.'].filter(Boolean).join(' ')
+  }
+
   const search = async () => {
     if (!query.trim()) return
     setLoading(true); setError(null); setResults(null)
@@ -193,17 +114,18 @@ export default function AIRandoSearch({ trip, destination, days, targetDayId, on
     const prompt = `Tu es un expert en activités de voyage à ${destination || 'France'}.
 Recherche: "${query}"
 Lieu: ${destination || 'France'}
+Dates: ${quand()}
 Activités DÉJÀ planifiées (NE PAS reproposer celles-ci ni des variantes trop similaires): ${existingActs}
 
 Réponds UNIQUEMENT avec un tableau JSON valide, sans texte avant ou après, sans markdown.
 Format exact (3 activités):
-[{"emoji":"🥾","title":"Nom","subtitle":"Court résumé","difficulty":"facile","distanceKm":5,"dplus":300,"durationMin":180,"price":"gratuit","desc":"Description courte","tip":"Conseil pratique","gear":["Item 1"],"type":"randonnée","source":"Nom de la source (site office tourisme, guide, topo...)","links":[]}]
+[{"emoji":"🥾","title":"Nom","subtitle":"Court résumé","lieu":"Nom du lieu ou du point de départ","difficulty":"facile","distanceKm":5,"dplus":300,"durationMin":180,"price":"gratuit","desc":"Description courte","tip":"Conseil pratique","gear":["Item 1"],"type":"randonnée","links":[]}]
 difficulty: facile | moyen | sportif | repos
 type: randonnée | visite | activité | repos | sport | culture
 RÈGLES IMPORTANTES:
 - NE PROPOSE PAS d'activités déjà planifiées ou trop similaires.
 - distanceKm et dplus uniquement pour randonnées/treks, sinon mettre 0.
-- Le champ "source" indique d'où viennent tes données (office de tourisme local, guide IGN, topo communautaire, etc). Si tu n'as pas de source fiable, écris "Estimation Gemini".
+- Pour les prix, donne une estimation en euros, sans inventer de source.
 - Sois honnête sur les chiffres: si tu n'es pas sûr de la distance ou du dénivelé, indique-le dans "tip".`
 
     try {
@@ -218,7 +140,7 @@ RÈGLES IMPORTANTES:
       const results = filtered.length > 0 ? filtered : activities
       const withLinks = results.map(act => {
         const t = (act.type || '').toLowerCase()
-        const isHike = /rando|trek|marche|sentier/.test(t) || (act.distanceKm > 0 && act.dplus > 0)
+        const isHike = /rando|trek|marche|sentier|hike|hiking|trail/.test(t) || (act.distanceKm > 0 && act.dplus > 0)
         const links = [
           { url: `https://www.google.com/search?q=${encodeURIComponent(act.title + ' ' + destination)}`, label: 'Google' },
         ]
@@ -248,7 +170,7 @@ RÈGLES IMPORTANTES:
     setPlanLoading(true); setPlanError(null); setPlanDays(null)
     setPlanStatus({}); setPlanAlternatives({})
 
-    const tripDays = days?.filter(d => d.date) || []
+    const dates = days?.filter(d => d.date) || [], aVenir = dates.filter(d => d.date >= getTodayStr()), tripDays = aVenir.length ? aVenir : dates // un jour passé n'a plus besoin d'idées
     if (tripDays.length === 0) { setPlanError('Aucun jour trouvé dans ce séjour.'); setPlanLoading(false); return }
 
     const daysList = tripDays.map((d, i) => `Jour ${i + 1} (${formatDate(d.date)}): ${d.title || 'Journée libre'} — activités existantes: ${d.activities?.map(a => a.title).join(', ') || 'aucune'}`).join('\n')
@@ -256,6 +178,7 @@ RÈGLES IMPORTANTES:
 
     const prompt = `Tu es un expert en voyages. Voici un séjour:
 ${ctx}
+${quand()}
 
 Jours du séjour:
 ${daysList}
@@ -264,7 +187,7 @@ Propose UN programme complet, une activité principale par jour, adaptée au lie
 Ne propose pas d'activités déjà planifiées.
 
 Réponds UNIQUEMENT avec un tableau JSON, une entrée par jour, sans texte avant ou après:
-[{"dayIndex":0,"activity":{"emoji":"🥾","title":"Nom","subtitle":"Court résumé","difficulty":"facile","distanceKm":5,"dplus":300,"durationMin":180,"price":"gratuit","desc":"Description courte sans apostrophes","tip":"Conseil pratique sans apostrophes","gear":[],"type":"randonnée","links":[]}}]
+[{"dayIndex":0,"activity":{"emoji":"🥾","title":"Nom","subtitle":"Court résumé","lieu":"Nom du lieu ou du point de départ","difficulty":"facile","distanceKm":5,"dplus":300,"durationMin":180,"price":"gratuit","desc":"Description courte sans apostrophes","tip":"Conseil pratique sans apostrophes","gear":[],"type":"randonnée","links":[]}}]
 dayIndex = index du jour (0 = premier jour). difficulty: facile | moyen | sportif | repos
 type: randonnée | visite | activité | repos | sport | culture
 IMPORTANT: Le champ "type" détermine les liens. distanceKm et dplus uniquement pour randonnées/treks, sinon mettre 0.`
@@ -276,7 +199,7 @@ IMPORTANT: Le champ "type" détermine les liens. distanceKm et dplus uniquement 
       const result = parsed.map(item => {
         const act = item.activity || {}
         const t = (act.type || '').toLowerCase()
-        const isHike = /rando|trek|marche|sentier/.test(t) || (act.distanceKm > 0 && act.dplus > 0)
+        const isHike = /rando|trek|marche|sentier|hike|hiking|trail/.test(t) || (act.distanceKm > 0 && act.dplus > 0)
         const links = [
           { url: `https://www.google.com/search?q=${encodeURIComponent((act.title||'') + ' ' + destination)}`, label: 'Google' },
         ]
@@ -309,9 +232,10 @@ IMPORTANT: Le champ "type" détermine les liens. distanceKm et dplus uniquement 
     const ctx = buildTripContext()
 
     const prompt = `Tu es un expert en voyages. Séjour: ${ctx}
+${quand()}
 Pour le ${dayLabel}, propose UNE AUTRE activité (pas "${currentTitle}", pas: ${acceptedTitles.join(', ') || 'aucune'}).
 Réponds UNIQUEMENT avec un objet JSON:
-{"emoji":"🥾","title":"Nom","subtitle":"Court résumé","difficulty":"facile","distanceKm":0,"dplus":0,"durationMin":120,"price":"gratuit","desc":"Description courte","tip":"Conseil","gear":[]}`
+{"emoji":"🥾","title":"Nom","subtitle":"Court résumé","lieu":"Nom du lieu ou du point de départ","difficulty":"facile","distanceKm":0,"dplus":0,"durationMin":120,"price":"gratuit","desc":"Description courte","tip":"Conseil","gear":[],"type":"randonnée | visite | sport | repos | culture"}`
 
     try {
       const altArr = await callGemini(prompt)
@@ -322,6 +246,7 @@ Réponds UNIQUEMENT avec un objet JSON:
       // Reset status si refusé pour permettre de valider la nouvelle
       setPlanStatus(prev => prev[dayId] === 'refused' ? { ...prev, [dayId]: undefined } : prev)
     } catch (e) {
+      avertir(panneIA(e.message))
       setAltLoading(prev => ({ ...prev, [dayId]: false }))
     }
   }
@@ -363,7 +288,7 @@ Réponds UNIQUEMENT avec un objet JSON:
         {mode === 'search' && (
           <>
             <p style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-              Décris ce que tu cherches, ou pars d'une idée ci-dessous.
+              Décris ce que tu cherches, ou pars d'une idée ci-dessous. Vérifie les horaires et les prix avant d'y aller : l'IA peut se tromper.
             </p>
             <div style={{ display: 'flex', gap: '.5rem', marginBottom: '1rem' }}>
               <input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && search()}
@@ -388,7 +313,7 @@ Réponds UNIQUEMENT avec un objet JSON:
             {results && (
               <div>
                 <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', marginBottom: '.65rem', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '.06em' }}>
-                  {results.length} activité{results.length > 1 ? 's' : ''} trouvée{results.length > 1 ? 's' : ''}
+                  {`${results.length} activité${results.length > 1 ? 's' : ''} trouvée${results.length > 1 ? 's' : ''}`}
                 </div>
                 {results.map((act, i) => (
                   <ActivityCard key={i} act={act} days={days} targetDayId={targetDayId}
@@ -446,7 +371,7 @@ Réponds UNIQUEMENT avec un objet JSON:
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '.75rem' }}>
                   <div style={{ fontSize: '.8rem', color: 'var(--text-muted)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '.06em' }}>
-                    {acceptedCount} / {planDays.length} activité{planDays.length > 1 ? 's' : ''} ajoutée{acceptedCount > 1 ? 's' : ''}
+                    {`${acceptedCount} / ${planDays.length} activité${planDays.length > 1 ? 's' : ''} ajoutée${acceptedCount > 1 ? 's' : ''}`}
                   </div>
                   <button className="btn" style={{ fontSize: '.8rem' }} onClick={generatePlanning}>Refaire</button>
                 </div>

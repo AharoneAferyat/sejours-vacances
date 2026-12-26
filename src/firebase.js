@@ -2,13 +2,14 @@ import { initializeApp } from 'firebase/app'
 import {
   initializeFirestore, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, onSnapshot, collection, query, where,
   persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence,
-  runTransaction, writeBatch, arrayUnion, arrayRemove, increment,
+  runTransaction, writeBatch, arrayUnion, arrayRemove, increment, deleteField,
 } from 'firebase/firestore'
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onIdTokenChanged, createUserWithEmailAndPassword,
   signInWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, deleteUser,
   reauthenticateWithPopup, reauthenticateWithCredential, EmailAuthProvider,
 } from 'firebase/auth'
+import { LANGUE } from './langue'
 import { merge3, same } from './utils/merge'
 import { retire } from './utils/voyageurs'
 
@@ -28,7 +29,7 @@ export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 })
 export const auth = getAuth(app)
-auth.languageCode = 'fr'
+auth.languageCode = LANGUE
 
 const tripRef = id => doc(db, 'trips', id)
 const userRef = uid => doc(db, 'users', uid)
@@ -115,10 +116,12 @@ export async function changePrenom(uid, nom, tripIds) {
 export const usesPassword = () => !!auth.currentUser?.providerData.some(p => p.providerId === 'password')
 
 // Supprime le compte, ses séjours, et le retire des séjours des autres
-export const deleteAccount = password => attempt(async () => {
+// `avant` : ce qu'il faut couper une fois le mot de passe vérifié (les alertes de cet appareil)
+export const deleteAccount = (password, avant) => attempt(async () => {
   const user = auth.currentUser
   if (usesPassword()) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password))
   else await reauthenticateWithPopup(user, new GoogleAuthProvider())
+  await avant?.(user.uid)
   const mine = await getDocs(query(collection(db, 'trips'), where('memberUids', 'array-contains', user.uid)))
   for (const t of mine.docs) {
     await forgetPerson(t, user.uid)
@@ -135,6 +138,7 @@ export async function loadUser(uid) {
   return snap.exists() ? snap.data() : null
 }
 export const saveUser = (uid, changes) => setDoc(userRef(uid), { ...changes, updatedAt: Date.now() }, { merge: true })
+export const oublieAppareil = (uid, id) => updateDoc(userRef(uid), { [`alertes.${id}`]: deleteField() })
 
 // ─── SÉJOURS (un document chacun, partagé entre ses membres) ───────────────
 
@@ -284,12 +288,13 @@ export const invitedDaysOf = (trip, email) => trip.invitedDays?.find(i => i.emai
 let prets = null
 export const mailsPrets = () => (prets ||= fetch('/.netlify/functions/invitation').then(r => r.json()).then(r => r.pret === true).catch(() => { prets = null; return false }))
 
-// Demande au site d'envoyer l'invitation par e-mail. Renvoie false si l'envoi n'est pas en service.
-export async function envoieInvitation(tripId, email) {
+// Demande au site d'envoyer l'invitation par e-mail. Renvoie 'envoye', 'limite' (assez d'envois pour aujourd'hui), ou true si aucun e-mail n'est parti.
+export async function envoieInvitation(tripId, email, mot = '') {
   try {
-    const r = await fetch('/.netlify/functions/invitation', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` }, body: JSON.stringify({ sejour: tripId, email: cleanEmail(email) }) })
-    return r.ok && (await r.json()).envoye === true
-  } catch { return false }
+    const r = await fetch('/.netlify/functions/invitation', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` }, body: JSON.stringify({ sejour: tripId, email: cleanEmail(email), mot, langue: LANGUE }) })
+    const { envoye, limite } = await r.json()
+    return envoye === true ? 'envoye' : limite ? 'limite' : true
+  } catch { return true }
 }
 export const uninviteEmail = (tripId, email) => runTransaction(db, async tx => {
   const e = cleanEmail(email), jours = (await tx.get(tripRef(tripId))).data().invitedDays || []

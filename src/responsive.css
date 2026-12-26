@@ -126,3 +126,8 @@
 
 /* Très petits téléphones : le logo et « Mon compte » restent sur la même ligne */
 @media (max-width: 359px) { .q9-barre .q9-logo { font-size: 27px !important; } .q9-barre .q9-moi { padding-right: 12px; gap: 6px; font-size: 15px; } }
+/* La loupe et « Mon compte » tiennent à côté du nom, même sur un petit téléphone */
+.q9-barre .q9-moi .q9-nom-compte { display: inline; width: auto; height: auto; border-radius: 0; background: none; color: inherit; } .q9-nom-compte em { font-style: normal; }
+.q9-nom-compte::first-letter { text-transform: uppercase; }
+@media (max-width: 389px) { .q9-barre-compte { gap: 7px; } .q9-barre .q9-loupe { width: 40px; height: 40px; } .q9-barre .q9-moi { padding: 0 11px 0 5px; gap: 5px; font-size: 15px; } .q9-barre .q9-moi > span:first-child { width: 28px; height: 28px; } }
+@media (max-width: 343px) { .q9-nom-compte em { display: none; } .q9-barre .q9-moi .q9-nom-compte { display: inline-block; } }

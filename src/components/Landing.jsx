@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OPTIONS } from '../options'
+import Langue from '../idees/Langue'
 import Legal from '../idees/Legal'
 import Logo from './Logo'
 import AuthForm from './AuthForm'
@@ -8,6 +9,7 @@ import Bagage from '../idees/Bagage'
 import { Paysage, Train } from './Paysage'
 import { decorDe } from '../utils/decor'
 import { CIELS, couleurs, moment } from '../utils/ciel'
+import { useIncline } from '../utils/incline'
 import { useVisitPhotos, visitPhoto } from '../utils/photos'
 
 // ─── LE BILLET : une autre destination à chaque visite ──────────────────────
@@ -69,7 +71,7 @@ const ARRETS = [
   ['Crée le séjour', "Une destination et des dates, ou le lien d'un séjour déjà organisé. Le décor, la photo et la météo suivent."],
   ["Laisse l'IA proposer", "Elle remplit les journées avec toi. Tu ajustes, elle ne repropose pas ce qui est déjà prévu."],
   ['Invite tes amis', 'Par e-mail, par lien ou en leur montrant un QR code. Pour tout le séjour ou seulement quelques jours.'],
-  ['Poinçonne ton billet', 'Un trou par journée passée. Au retour, ta photo et tes chiffres font une image prête pour ta story.'],
+  ['Poinçonne ton billet', 'Un trou par journée passée. Au retour, ta photo et tes chiffres font une image prête pour ta story, et une gare s\'ouvre sur ta carte.'],
 ]
 const SAC = ['Gourde', 'Veste de pluie', 'Crème solaire', 'Lampe frontale']
 
@@ -115,7 +117,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
   const [sac, setSac] = useState([true, true, true, false])
   const [ajouts, setAjouts] = useState([true, false, false])
   const [votes, setVotes] = useState([false, false])
-  const [photoKo, setPhotoKo] = useState(false)
+  const [photoKo, setPhotoKo] = useState(false), penche = useIncline()
 
   useVisitPhotos([billet.nom])
   const photo = visitPhoto(billet.nom)
@@ -151,9 +153,10 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
               <div className="q9-voir">
                 {onExemple && <button className="q9-lien" onClick={onExemple}>Visiter un séjour exemple</button>}
                 <button className="q9-lien" onClick={() => setDialog('film')}>Voir la vidéo, une minute</button>
+                <Langue />
               </div>
             </div>
-            <div className="q9-billet">
+            <div className="q9-billet" ref={penche}>
               <div className="q9-bande"><span>Billet de séjour</span><span>Wagon 9</span></div>
               <div className="q9-photo">
                 {!photoKo && <img src={photo?.url || billet.secours} alt={`Vue de ${billet.nom}`} onError={() => setPhotoKo(true)} />}
@@ -196,7 +199,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
             <div>
               <h2>Monte à bord, sans compte</h2>
               <p>Quatre amis, cinq jours à Annecy. Fais rouler le train d'un écran à l'autre, coche la valise, ajoute une activité : c'est le vrai site, et rien n'est enregistré.</p>
-              <p>Passe d'avant à après le départ : le séjour change avec toi.</p>
+              <p>Passe d'avant à après le départ : le séjour change avec toi. Chacun a son visage à la fenêtre du train, et le tien s'habille comme tu veux.</p>
               <button className="q9-btn q9-jaune" onClick={onExemple}>Ouvrir le séjour exemple</button>
             </div>
             <div className="q9-telephone"><iframe src="/?exemple" title="Aperçu du séjour exemple" loading="lazy" /></div>
@@ -210,6 +213,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
             <h2>L'IA prépare le programme avec toi</h2>
             <p>Dis-lui ce que vous aimez, ou laisse-la remplir toute la semaine. Elle propose des activités adaptées à ta destination, avec la durée, la distance et le matériel à prévoir.</p>
             <p>Tu as déjà réservé ? Donne-lui la page du séjour, un billet de train ou une capture d'écran : elle range tout au bon jour, et tu relis avant d'enregistrer. Le QR code du billet reste prêt à montrer, même sans réseau.</p>
+            <p>Avant le départ, le contrôleur relit tout : un soir sans dîner, un trajet trop serré, une nuit sans logement.</p>
             <button className="q9-btn q9-jaune" onClick={inscription}>Essayer pour mon séjour</button>
           </div>
           <div className="q9-chat">
@@ -233,6 +237,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
             <h2>Vous hésitez ? Votez</h2>
             <p>Colle les liens des séjours qui vous tentent. L'IA lit les pages et les met côte à côte, chacun vote.</p>
             <p>Celui que vous choisissez devient votre séjour, avec son programme et sa liste de valise.</p>
+            <p>Et pour la date, chacun coche ses jours libres : Wagon 9 trouve la période où il y a le plus de monde.</p>
           </div>
           <div className="q9-chat">
             <ul>
@@ -254,7 +259,9 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
         <div className="q9-in q9-duo">
           <div>
             <h2>Le jour J, tout est affiché</h2>
-            <p>Chaque journée a son planning. Sur place, Wagon 9 s'ouvre sur la suite : le prochain rendez-vous, le temps qu'il fait et ce qu'il faut mettre dans le sac. Les numéros de train et les réservations sont à portée de main, même sans réseau.</p>
+            <p>Chaque journée a son planning. Sur place, Wagon 9 s'ouvre sur la suite : le prochain rendez-vous, le temps qu'il fait et ce qu'il faut mettre dans le sac. Un code, une adresse, un numéro de train ? La loupe les retrouve en trois lettres, même sans réseau.</p>
+            <p>Deux heures avant un train ou un rendez-vous, ton téléphone te prévient. Et le plan du séjour dessine tes journées comme des lignes de métro, avec le logement au milieu. Pose une tablette sur la table : l'écran de bord affiche le prochain arrêt en grand.</p>
+            <p>Un menu en italien ? Prends-le en photo : il est traduit, et les plats à éviter sont signalés. Tes parents, eux, ont une page à eux pour savoir où vous êtes.</p>
           </div>
           <div className="q9-panneau">
             <div className="q9-panneau-tete" aria-hidden="true"><span>Heure</span><span>Destination</span><span>13:50</span></div>
@@ -271,8 +278,9 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
           </div>
           <div>
             <h2>Qui doit combien, sans calculette</h2>
-            <p>Chacun note ce qu'il paie. Wagon 9 partage les dépenses et indique les remboursements à faire à la fin. Si Jo ne vient que deux jours, son partage en tient compte.</p>
+            <p>Chacun note ce qu'il paie, ou prend le ticket en photo et l'IA le remplit. En livres ou en yens, c'est converti en euros. Wagon 9 partage les dépenses et indique les remboursements à faire à la fin. Si Jo ne vient que deux jours, son partage en tient compte. À la fin, tout tient sur un ticket de caisse à envoyer au groupe.</p>
             <p>Vous n'avez pas payé le même prix ? Chacun voit son propre total. Tes billets et tes dépenses à toi restent cachés du groupe.</p>
+            <p>Sur place, on sait aussi qui cuisine, qui fait la vaisselle et qui a une place dans sa voiture.</p>
           </div>
         </div>
       </section>
@@ -281,7 +289,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
         <div className="q9-in q9-duo">
           <div>
             <h2>Rien n'est resté sur le lit</h2>
-            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, une valise par voyageur, et un sac à dos qui change selon la sortie du jour. L'IA dit ce qu'il te manque, et à dix jours du départ, la météo prévue complète la liste. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
+            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, une valise par voyageur, et un sac à dos qui change selon la sortie du jour. L'IA dit ce qu'il te manque, et à dix jours du départ, la météo prévue complète la liste. Touche une affaire : elle tombe dans la valise. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
             <div className="q9-liste">
               <b>Le sac de Manon pour mardi</b>
               {SAC.map((t, i) => <label key={t}><input type="checkbox" checked={sac[i]} onChange={() => bascule(setSac, i)} /><span>{t}</span></label>)}
@@ -302,7 +310,7 @@ export default function Landing({ inscrire, onExemple, onCode, invited, inviteNa
         <div className="q9-in">
           <h2>On part quand ?</h2>
           <button className="q9-btn q9-jaune" onClick={inscription}>Créer mon compte</button>
-          <footer><Logo size={28} /><span>Organise tes séjours entre amis</span>{OPTIONS.legal && <button className="q9-lien" onClick={() => setDialog('legal')}>Confidentialité et mentions légales</button>}</footer>
+          <footer><Logo size={28} /><span>Organise tes séjours entre amis</span>{OPTIONS.legal && <button className="q9-lien" onClick={() => setDialog('legal')}>Confidentialité et mentions légales</button>}<Langue /></footer>
         </div>
       </section>
 

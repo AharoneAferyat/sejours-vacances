@@ -1,0 +1,69 @@
+{
+  "name": "Wagon 9",
+  "short_name": "Wagon 9",
+  "description": "Plan trips with your friends",
+  "lang": "en",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1d1838",
+  "theme_color": "#1d1838",
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "titre",
+      "text": "texte",
+      "url": "page"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Add an expense",
+      "short_name": "Expense",
+      "url": "/?vers=depense",
+      "icons": [
+        {
+          "src": "/raccourci-depense.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "My ticket",
+      "url": "/?vers=billet",
+      "icons": [
+        {
+          "src": "/raccourci-billet.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Search the trip",
+      "short_name": "Search",
+      "url": "/?vers=chercher",
+      "icons": [
+        {
+          "src": "/raccourci-chercher.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "icons": [
+    {
+      "src": "/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

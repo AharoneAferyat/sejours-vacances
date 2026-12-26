@@ -16,7 +16,7 @@ const sansAccent = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 // Qui est cette personne ? Son compte d'abord, sinon ce que disent ses anciens séjours
 export function identite(u) {
   const ancien = u.oldTrips.map(t => t.voyageurs?.[0]).find(v => v?.name || v?.email), email = u.email || ancien?.email
-  const surnom = ancien?.name !== 'Moi' && ancien?.name, nom = u.name || surnom || email || 'Compte sans nom'
+  const surnom = !/^(Moi|Me)$/.test(ancien?.name || 'Moi') && ancien.name, nom = u.name || surnom || email || 'Compte sans nom'
   // Avant la connexion Google, chaque appareil recevait un identifiant user_… : personne ne peut plus s'y connecter
   return { nom, email: email !== nom ? email : null, essai: u.uid.startsWith('user_'), jamaisRevenu: !u.provider }
 }

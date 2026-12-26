@@ -3,7 +3,7 @@ import { getTodayStr } from '../utils'
 import { calcBalances } from '../utils/budget'
 import { datesOf, tripDates } from '../utils/presence'
 import { avantHeure, resasDu } from '../utils/resas'
-import { rdvDu, texteRdv } from '../utils/rendezvous'
+import { rdvDu } from '../utils/rendezvous'
 import { resteAFaire } from '../utils/taches'
 import { ecart, enLettres } from '../utils/texte'
 import { Coche } from '../components/Champs'
@@ -80,7 +80,7 @@ function Dernier({ trip, vid, onChange }) {
   )
 }
 
-function Retour({ trip, vid, fini, photos, setTab, onPhotos, onBilan }) {
+function Retour({ trip, vid, fini, photos, setTab, onPhotos, onBilan, onTicket }) {
   const { debts } = calcBalances(trip.expenses || [], trip.voyageurs || [], trip), dois = debts.filter(d => d.from.id === vid), attends = debts.filter(d => d.to.id === vid)
   const comptes = [...dois.map(d => `Tu dois ${argent(d.amount)} à ${d.to.name}`), ...attends.map(d => `${d.from.name} te doit ${argent(d.amount)}`)]
   return (
@@ -91,6 +91,7 @@ function Retour({ trip, vid, fini, photos, setTab, onPhotos, onBilan }) {
           <li><span><b>{comptes.length ? 'Il reste des comptes à régler' : trip.expenses?.length ? 'Les comptes sont réglés pour toi' : 'Aucune dépense du groupe notée'}</b>{comptes.length > 0 && <small>{comptes.slice(0, 4).join('. ')}.</small>}</span>{!trip.closed || comptes.length > 0 ? <button className="q9-btn" onClick={() => setTab('budget')}>{comptes.length ? 'Régler' : 'Voir les comptes'}</button> : null}</li>
           {fini && <li><span><b>{photos.length ? `${photos.length} photo${s(photos.length)} dans l'album` : 'L\'album est encore vide'}</b><small>Cinq photos au plus par journée, visibles par le groupe.</small></span><button className="q9-btn" onClick={onPhotos}>Ajouter mes photos</button></li>}
           {fini && onBilan && <li><span><b>Ton souvenir en image</b><small>Tes chiffres et ta photo, prêts pour une story.</small></span><button className="q9-btn" onClick={onBilan}>Le créer</button></li>}
+          {fini && onTicket && <li><span><b>Le ticket de caisse du séjour</b><small>Ce que le groupe a dépensé, et qui doit combien.</small></span><button className="q9-btn" onClick={onTicket}>L'imprimer</button></li>}
         </ul>
       </div>
     </section>
