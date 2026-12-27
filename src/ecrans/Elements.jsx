@@ -32,6 +32,7 @@ const P = {
   heure: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3.500 2',
   corbeille: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   crayon: 'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19ZM13.500 7l3.500 3.500',
+  echange: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
   separer: 'M12 21v-8M12 13 6 6M12 13l6-7M6 10V6h4M18 10V6h-4', copier: 'M9 9h11v11H9ZM15 9V4H4v11h5',
   distance: 'M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7',
   monte: 'M3 19 10 7l4 6 2-3 5 9Z', prix: 'M18 6.500A7 7 0 1 0 18 17.500M4 10.500h9M4 13.500h9',
@@ -238,7 +239,7 @@ export function Choix({ id, value, onChange, etiquette, children }) {
 }
 
 export function Coche({ on, onChange, children, className = '' }) {
-  return <label className={`q9-coche ${className}`}><input type="checkbox" checked={!!on} onChange={e => onChange(e.target.checked)} /><span>{children}</span></label>
+  return <label className={`q9-coche ${className}`}><input name="q9-checkbox" type="checkbox" checked={!!on} onChange={e => onChange(e.target.checked)} /><span>{children}</span></label>
 }
 
 // Un petit menu derrière un bouton « … »

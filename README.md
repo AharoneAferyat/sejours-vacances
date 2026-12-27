@@ -15,14 +15,14 @@ Application web de planification de séjours & randonnées entre amis — React 
 - **QR Code** — générateur SVG pur JavaScript (aucune dépendance externe)
 
 ## URLs
-- Site : https://quai9.netlify.app (l'ancienne adresse reste en place jusqu'au nom de domaine Wagon 9)
+- Site : https://wagon9.netlify.app
 - Code : https://github.dev/AharoneAferyat/sejours-vacances
 
 ## Firebase
 - Project ID : `sejours-vacances`
 - Auth : Google et « Adresse e-mail/Mot de passe » activés
 - L'identifiant du projet garde l'ancien nom : ne pas le changer, les données y sont rattachées
-- Domaines autorisés (Authentication → Paramètres → Domaines autorisés) : `sejours-vacances.netlify.app` et `quai9.netlify.app`
+- Domaines autorisés (Authentication → Paramètres → Domaines autorisés) : `wagon9.netlify.app` (les anciennes adresses `sejours-vacances.netlify.app` et `quai9.netlify.app` peuvent être retirées)
 
 ## Variables d'environnement Netlify
 - `GEMINI_API_KEY` — clé Gemini (une seule)
@@ -71,7 +71,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 ## Où est le code
 - `src/App.jsx` : relie le séjour ouvert aux écrans. `src/utils/actions.js` : tout ce qui change un séjour
 - `src/ecrans/` : un fichier par écran (`Sejour`, `Planning`, `Budget`, `Bagages`, `Infos`, `Accueil`, `Aide`…). Dans chacun, un bandeau `// ─── Nom ───` marque le début de chaque partie
-- Partagés par les écrans : `Elements.jsx` (champs, icônes, fenêtres), `Dessins.jsx` (paysage, visages), `Bagage.jsx` (valise et objets dessinés), `EnTete.jsx` (barre, billet, train)
+- Partagés par les écrans : `Elements.jsx` (champs, icônes, fenêtres), `Dessins.jsx` (paysage, visages), `Bagage.jsx` (valise et objets dessinés), `MesBagages.jsx` (le quai, transvaser), `Monnaies.jsx` (choix et taux), `EnTete.jsx` (barre, billet, train)
 - `src/utils/` : les calculs, sans affichage. `base.js` (dates, textes, prix, mémoire du navigateur), `sejour.js` (présence, comptes, partie privée), `ia.js`, `importSejour.js`, `images.js`, `appareil.js` (alertes, hors connexion, passages entre écrans)
 - `src/hooks/useSejours.js` : lecture, enregistrement et fusion des séjours. `src/firebase.js` : tout ce qui parle à Firebase
 - `src/styles/` : `base`, `appli`, `idees`, `ecrans`, chargés dans cet ordre, plus `bagage` et `cartes` avec leur écran
@@ -432,3 +432,8 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
   - Abandonne après 4 secondes si Google ne répond pas, pour ne jamais figer le site.
   - Une nouvelle adresse du site doit être ajoutée à la clé « Wagon 9 » (Google Cloud, Fraud Defense, Clés) avant de servir.
   - N'activer « Appliquer » pour Firestore dans Firebase, App Check, qu'une fois les demandes « validées » largement majoritaires.
+- **v9.7.5** : adresse `wagon9.netlify.app` et e-mail de contact `wagon9.sejours@gmail.com` partout. `GMAIL_ADRESSE` et `GMAIL_MOT_DE_PASSE` (Netlify) doivent être ceux de cette adresse. Règles Firebase inchangées.
+- **v9.8.0** : bagages au choix et monnaies par étape. Aucune nouvelle variable Netlify, règles Firebase inchangées.
+  - **Bagages** : `voyageurData[vid].bagages = [{ id, type: 'valise' | 'sac', nom }]` ; sans ce champ, une valise et un sac à dos, comme avant. Les affaires restent dans les listes `valise` et `sac`, avec `bag` (leur bagage, ou `sol` quand il a été enlevé). Calculs et phrases : `utils/bagages.js`. Le quai, les affaires par terre et « Transvaser » : `ecrans/MesBagages.jsx`. Sans valise, les conseils, les rappels et la page Séjour regardent le sac à dos.
+  - **Monnaies** : `devise` sur l'étape (ou sur le séjour s'il n'a pas d'étape) ; vide = trouvée d'après le fuseau du lieu, sinon d'après son nom (`utils/monnaies.js`). Une activité payée ailleurs garde `price` en euros, plus `prixDevise`, `devise` et `taux`. Champs et taux communs : `ecrans/Monnaies.jsx`. Les comptes restent en euros.
+  - Un nom sur chaque champ de saisie (demandé par Chrome).

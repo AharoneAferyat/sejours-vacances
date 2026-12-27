@@ -4,6 +4,7 @@ import { getTodayStr, genId, jourLong, sansAccents, cap, jourNumero, enListe, jo
 import { demandeIA, panneIA } from '../utils/ia'
 import { avertir } from '../utils/dire'
 import { connue, tauxDuJour, enDevise, enEuros } from '../utils/comptes'
+import { deviseDuJour } from '../utils/monnaies'
 import { ACTIVITY_TYPES, typeDe } from '../data/defaults'
 import { tripDates, daysOf, isThere } from '../utils/sejour'
 
@@ -22,8 +23,8 @@ Voyageurs : ${(trip.voyageurs || []).map(v => `${v.name}${v.id === moi ? ' (la p
 
 RÈGLES
 - Une phrase peut contenir plusieurs choses, 8 au maximum. Pour chacune, un genre :
-  "activite" : quelque chose à faire ou un repas dehors. titre (5 mots maximum), date, heure, fin, type (${ACTIVITY_TYPES.map(a => a.id).join(', ')}), lieu, prix (par personne ; un prix pour tout le monde est à diviser).
-  "depense" : de l'argent déjà payé. titre, montant (au total), devise (code de trois lettres), paye (prénom de qui a payé), pour (prénoms concernés, vide si tout le monde), date, categorie (transport, repas, activites, hebergement, courses, autre).
+  "activite" : quelque chose à faire ou un repas dehors. titre (5 mots maximum), date, heure, fin, type (${ACTIVITY_TYPES.map(a => a.id).join(', ')}), lieu, prix (par personne ; un prix pour tout le monde est à diviser), devise du prix (pareil que pour une dépense).
+  "depense" : de l'argent déjà payé. titre, montant (au total), devise (code de trois lettres, vide si elle n'est pas dite), paye (prénom de qui a payé), pour (prénoms concernés, vide si tout le monde), date, categorie (transport, repas, activites, hebergement, courses, autre).
   "tache" : à préparer ou à ne pas oublier. titre, qui (prénom, sinon vide), date limite.
   "course" : à acheter au magasin. titre.
 - « samedi » est le samedi du séjour. « demain » se compte depuis aujourd'hui. Les dates s'écrivent AAAA-MM-JJ, les heures HH:MM. Ce qui n'est pas dit reste vide : n'invente ni date, ni heure, ni prix.
@@ -42,11 +43,13 @@ const qui = (trip, nom) => { const n = nu(nom), l = (trip.voyageurs || []).filte
 // Renvoie null si la réponse n'a pas la bonne forme, [] si rien n'est à ranger
 export function trieDictee(data, trip, moi) {
   const r = Array.isArray(data) ? data[0] : data, l = Array.isArray(r?.choses) ? r.choses : null, dates = tripDates(trip)
+  // Sans monnaie dite, c'est celle de l'étape ce jour-là
+  const monnaie = (c, date) => (connue(c.devise) ? c.devise : deviseDuJour(trip, { date: date || getTodayStr() }) || 'EUR')
   return l && l.slice(0, 8).map((c, i) => {
     const base = { id: `c${i}`, titre: court(c?.titre, 100) }, date = /^20\d{2}-\d{2}-\d{2}$/.test(c?.date) && !isNaN(new Date(c.date + 'T12:00:00')) ? c.date : ''
     if (!base.titre) return null
-    if (c.genre === 'activite') return { ...base, genre: 'activite', date: dates.includes(date) ? date : '', hors: !!date && !dates.includes(date), heure: heure(c.heure), fin: heure(c.fin), type: typeDe(c.type), lieu: court(c.lieu, 150), prix: somme(c.prix) }
-    if (c.genre === 'depense' && somme(c.montant)) return { ...base, genre: 'depense', montant: somme(c.montant), devise: connue(c.devise) ? c.devise : 'EUR', paye: qui(trip, c.paye) || moi, pour: [...new Set((Array.isArray(c.pour) ? c.pour : []).map(x => qui(trip, x)).filter(Boolean))], date: dates.includes(date) ? date : '', categorie: ['transport', 'repas', 'activites', 'hebergement', 'courses'].includes(c.categorie) ? c.categorie : 'autre' }
+    if (c.genre === 'activite') return { ...base, genre: 'activite', date: dates.includes(date) ? date : '', hors: !!date && !dates.includes(date), heure: heure(c.heure), fin: heure(c.fin), type: typeDe(c.type), lieu: court(c.lieu, 150), prix: somme(c.prix), devise: monnaie(c, date) }
+    if (c.genre === 'depense' && somme(c.montant)) return { ...base, genre: 'depense', montant: somme(c.montant), devise: monnaie(c, date), paye: qui(trip, c.paye) || moi, pour: [...new Set((Array.isArray(c.pour) ? c.pour : []).map(x => qui(trip, x)).filter(Boolean))], date: dates.includes(date) ? date : '', categorie: ['transport', 'repas', 'activites', 'hebergement', 'courses'].includes(c.categorie) ? c.categorie : 'autre' }
     if (c.genre === 'tache') return { ...base, genre: 'tache', qui: qui(trip, c.qui), date }
     return c.genre === 'course' ? { ...base, genre: 'course' } : null
   }).filter(Boolean)
@@ -98,12 +101,12 @@ export function Dicter({ trip, moi, lecteur, onActivite, onChange }) {
     setCours(true)
     // Une dépense en livres ou en yens : le taux du jour, comme dans le budget
     const taux = {}
-    for (const c of garde.filter(x => x.genre === 'depense' && x.devise !== 'EUR')) taux[c.id] = (await tauxDuJour(c.devise, c.date || getTodayStr()))?.taux
+    for (const c of garde.filter(x => (x.genre === 'depense' || x.prix > 0) && x.devise && x.devise !== 'EUR')) taux[c.id] = (await tauxDuJour(c.devise, c.date || getTodayStr()))?.taux
     setCours(false)
     const rate = garde.find(c => c.id in taux && !(taux[c.id] > 0))
-    if (rate) return avertir(`Je ne trouve pas le taux pour ${enDevise(rate.montant, rate.devise)}. Note cette dépense depuis le budget.`)
+    if (rate) return avertir(`Je ne trouve pas le taux pour ${enDevise(rate.montant || rate.prix, rate.devise)}. Réessaie avec du réseau, ou dis la somme en euros.`)
     garde.filter(c => c.genre === 'activite').forEach(c => onActivite(jourDe(trip, c.date).id, {
-      id: genId('act'), title: cap(c.titre), subtitle: '', type: c.type, emoji: ACTIVITY_TYPES.find(a => a.id === c.type)?.emoji || '📌', difficulty: 'facile', startTime: c.heure, endTime: c.fin, lieu: c.lieu, price: c.prix ? String(c.prix) : '',
+      id: genId('act'), title: cap(c.titre), subtitle: '', type: c.type, emoji: ACTIVITY_TYPES.find(a => a.id === c.type)?.emoji || '📌', difficulty: 'facile', startTime: c.heure, endTime: c.fin, lieu: c.lieu, price: !c.prix ? '' : String(taux[c.id] ? enEuros(c.prix, taux[c.id]) : c.prix), ...(taux[c.id] && { devise: c.devise, prixDevise: c.prix, taux: taux[c.id] }),
       desc: '', tip: '', gear: [], links: [], features: [], notes: [], done: false, _addToBudget: !!c.budget, _budgetType: 'common',
     }))
     const autres = garde.filter(c => c.genre !== 'activite')
@@ -121,7 +124,7 @@ export function Dicter({ trip, moi, lecteur, onActivite, onChange }) {
     setChoses(null); setTexte('')
   }
 
-  const dit = c => (c.genre === 'activite' ? [c.date && jourNumero(c.date), c.heure && (c.fin ? `de ${c.heure} à ${c.fin}` : `à ${c.heure}`), c.lieu, c.prix > 0 && `${enDevise(c.prix, 'EUR')} par personne`]
+  const dit = c => (c.genre === 'activite' ? [c.date && jourNumero(c.date), c.heure && (c.fin ? `de ${c.heure} à ${c.fin}` : `à ${c.heure}`), c.lieu, c.prix > 0 && `${enDevise(c.prix, c.devise || 'EUR')} par personne`]
     : c.genre === 'depense' ? [enDevise(c.montant, c.devise), `payé par ${nom(c.paye)}`, c.pour.length ? `pour ${enListe(c.pour.map(nom))}` : 'pour le groupe', c.date && jourNumero(c.date)]
       : c.genre === 'tache' ? [c.qui ? `pour ${nom(c.qui)}` : 'personne pour l\'instant', c.date && `avant le ${jourMois(c.date)}`] : []).filter(Boolean).join(', ')
 
@@ -134,7 +137,7 @@ export function Dicter({ trip, moi, lecteur, onActivite, onChange }) {
       </div>
       <div className="q9-carte">
         <form className="q9-envie" onSubmit={range}>
-          <input aria-label="Ce qu'il faut ranger" value={texte} maxLength={500} onChange={e => setTexte(e.target.value)} placeholder="Resto samedi 20 h, 30 € chacun" />
+          <input name="q9-faut-ranger" aria-label="Ce qu'il faut ranger" value={texte} maxLength={500} onChange={e => setTexte(e.target.value)} placeholder="Resto samedi 20 h, 30 € chacun" />
           <button className="q9-btn q9-jaune" disabled={cours || !texte.trim()}>Ranger</button>
         </form>
         <p className="q9-erreur" role="alert">{erreur}</p>

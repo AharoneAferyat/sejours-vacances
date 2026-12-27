@@ -6,6 +6,9 @@ import { Visage } from './Dessins'
 import { Vide, Icon, Coche, Menu, Choix } from './Elements'
 import { usePrevisions, lieuxDe, dansCombien, JOURS_AVANT, conseille, premierConseil, refusMeteo } from './Plan'
 import { annulable } from '../utils/dire'
+import { calme } from '../utils/appareil'
+import { Quai } from './MesBagages'
+import { bagagesDe, nomDuBagage, contenu, surAffaire, range, sansValise } from '../utils/bagages'
 import { demandeIA, panneIA } from '../utils/ia'
 import { datesOf, tripDates, meConcerne } from '../utils/sejour'
 import { sansSecrets } from '../utils/question'
@@ -74,14 +77,14 @@ export function useMeteo(trip, vid) {
 // En haut de la valise : le temps prévu, et ce qui manque pour y faire face
 export function MeteoValise({ trip, vid, onChange }) {
   const { avant, lieux, conseil } = useMeteo(trip, vid)
-  if (avant > JOURS_AVANT) return <p className="q9-meteo-bientot">À partir du {jourMois(premierConseil(lieux))}, la météo prévue dira ici ce qu'il manque dans ta valise.</p>
+  if (avant > JOURS_AVANT) return <p className="q9-meteo-bientot">À partir du {jourMois(premierConseil(lieux))}, la météo prévue dira ici ce qu'il manque dans tes bagages.</p>
   if (!conseil) return null
   const { phrase, manque, reserve } = conseil
   const ajoute = l => onChange(v => ({ ...v, valise: [...(v.valise || []), ...l.map(a => ({ id: genId('vi'), text: a.text, done: false, qty: 1, category: a.categorie || 'vetements' }))] }))
   return (
     <div className="q9-meteo-valise">
       <h3>{phrase}</h3>
-      <p>{manque.length ? 'Il te manque peut-être :' : 'Ta valise est prête pour ce temps-là.'}{reserve && <small>{reserve}</small>}</p>
+      <p>{manque.length ? 'Il te manque peut-être :' : 'Tes bagages sont prêts pour ce temps-là.'}{reserve && <small>{reserve}</small>}</p>
       {manque.length > 0 && <>
         <div className="q9-idees">{manque.map(a => <button key={a.id} onClick={() => ajoute([a])}>+ {a.text}</button>)}</div>
         <div className="q9-actions">
@@ -117,11 +120,13 @@ export const dejaLa = (trip, vid) => {
 const neufs = (l, deja) => sansDoublon(l, [], a => a.text).filter(a => !deja.some(d => proche(d, a.text)))
 
 // Les conseils encore utiles : ce qui a été ajouté depuis, à la main ou par un document, disparaît tout seul
+// Sans valise, tout ce qui est conseillé va dans le sac, et l'inverse
+const selonBagages = (mien, c) => { const l = bagagesDe(mien), tout = [...c.valise, ...c.sac]; return sansValise(mien) ? { valise: [], sac: tout } : l.some(b => b.type === 'sac') ? c : { valise: tout, sac: [] } }
 export function conseilsDe(trip, vid) {
   const c = trip.voyageurData?.[vid]?.conseils
   if (!c) return null
   const deja = dejaLa(trip, vid)
-  return { valise: neufs(c.valise || [], deja), sac: neufs(c.sac || [], deja) }
+  return selonBagages(trip.voyageurData[vid], { valise: neufs(c.valise || [], deja), sac: neufs(c.sac || [], deja) })
 }
 
 // `propose` : ce que le site propose déjà à l'écran. `ami` : le bagage d'un autre, donc sans mes notes privées.
@@ -133,7 +138,8 @@ export function promptBagages(trip, vid, { meteo = '', propose = [], ami = false
   const trajets = (trip.resas || []).filter(r => r.type === 'transport' && (ami ? !r.prive && !r.vid : !r.vid || r.vid === vid)).map(r => `- ${court(r.titre, 80)}`)
   const infos = (trip.infoBlocks || []).filter(b => !ami || !b.prive).map(b => `- ${court(b.title, 60)} : ${court((b.content || '').replace(/\*\*/g, ''), 400)}`)
   const liste = l => noms(l).join(', ').slice(0, 2500) || 'rien'
-  return `Tu aides un voyageur à ne rien oublier. Propose ce qu'il lui manque dans sa valise et dans son sac à dos.
+  return `Tu aides un voyageur à ne rien oublier. Propose ce qu'il lui manque dans ses bagages.
+Ses bagages : ${bagagesDe(mien).map(b => (b.type === 'valise' ? 'une valise' : 'un sac à dos')).join(', ')}.${sansValise(mien) ? ' Il part sans valise : mets tout dans "sac", laisse "valise" vide, et propose moins de choses, légères et peu encombrantes.' : ''}
 
 RÈGLES
 - Pars de ce séjour précis : lieu, saison, durée, activités, trajets. Rien d'inutile, rien d'encombrant « au cas où ».
@@ -172,7 +178,7 @@ export function trieConseils(data, trip, vid, propose = []) {
     qty: ['vetements', 'nourriture'].includes(a?.categorie) ? Math.min(15, Math.max(1, Math.round(+a.nombre) || 1)) : 1,
   })).filter(a => a.text).slice(0, max)
   const valise = neufs(lis(r.valise, 12), deja), sac = neufs(lis(r.sac, 8), [...deja, ...valise.map(a => a.text)])
-  return { valise, sac }
+  return selonBagages(trip.voyageurData?.[vid], { valise, sac })
 }
 
 // ─── ConseilsBagages ───────────────────────────────────────────────────
@@ -231,7 +237,7 @@ export function ConseilsBagages({ trip, vid, autre, onChange }) {
       <div aria-live="polite">
         {cours ? <p className="q9-cherche-ia">Je regarde le programme, le lieu et la saison</p>
           : rien ? <p>Rien à ajouter : les bagages couvrent déjà ce séjour.</p>
-            : !reste && <p>{conseils ? 'Toutes les idées sont rangées. Le programme a changé ? Redemande.' : `L'IA regarde le programme, le lieu et la saison, puis dit quoi mettre dans la valise et le sac${autre ? ` de ${autre}` : ''}.`}</p>}
+            : !reste && <p>{conseils ? 'Toutes les idées sont rangées. Le programme a changé ? Redemande.' : `L'IA regarde le programme, le lieu et la saison, puis dit quoi mettre dans les bagages${autre ? ` de ${autre}` : ''}.`}</p>}
       </div>
       {!cours && reste > 0 && <Idees conseils={conseils} listes={['valise', 'sac']} onChange={onChange} encore={demande} />}
       {!cours && !reste && <div className="q9-actions"><button className="q9-btn q9-jaune" onClick={demande}>{conseils ? 'Redemander' : 'Demander des idées'}</button></div>}
@@ -294,7 +300,7 @@ export function Avancee({ fait, total, texte }) {
 export function AjoutAffaire({ value, onChange, onAdd, placeholder }) {
   return (
     <form className="q9-envie" onSubmit={e => { e.preventDefault(); onAdd() }}>
-      <input aria-label={placeholder} value={value} maxLength={90} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
+      <input name="q9-champ" aria-label={placeholder} value={value} maxLength={90} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
       <button className="q9-btn q9-jaune">Ajouter</button>
     </form>
   )
@@ -312,7 +318,7 @@ const CATEGORIES = [
 ]
 const FILTRES = { all: () => true, todo: i => !i.done, essential: i => i.essential, consumable: i => i.consumable }
 
-export function Valise({ items, voyageurs, suggestions, onToggle, onAdd, onRemove, onUpdateQty, onMoveToSac, onConsume }) {
+export function Valise({ items, voyageurs, suggestions, onToggle, onAdd, onRemove, onUpdateQty, ailleurs, onConsume }) {
   const [texte, setTexte] = useState('')
   const [cat, setCat] = useState('autre')
   const [essentiel, setEssentiel] = useState(false)
@@ -348,7 +354,7 @@ export function Valise({ items, voyageurs, suggestions, onToggle, onAdd, onRemov
                   actions={[
                     ['En mettre un de plus', () => onUpdateQty(i.id, (i.qty || 1) + 1), 'ajout'],
                     i.qty > 1 && ['En enlever un', () => onUpdateQty(i.id, i.qty - 1), 'moins'],
-                    onMoveToSac && ['Passer dans le sac à dos', () => { onMoveToSac(i); onRemove(i.id) }, 'sac'],
+                    ...ailleurs(i),
                     i.consumable && onConsume && [i.consumed ? 'Pas encore consommé' : 'Marquer comme consommé', () => onConsume(i.id), 'valide'],
                     ['Supprimer', () => annulable(`« ${i.text} » supprimé`, () => onRemove(i.id)), 'corbeille'],
                   ]} />
@@ -375,7 +381,7 @@ export function Valise({ items, voyageurs, suggestions, onToggle, onAdd, onRemov
 
 // ─── SacADos ───────────────────────────────────────────────────────────
 
-export function SacADos({ baseItems, days, voyageurs, activeVoyageurId, onToggle, onAdd, onRemove, onUpdate, onMoveToValise }) {
+export function SacADos({ baseItems, days, voyageurs, activeVoyageurId, onToggle, onAdd, onRemove, onUpdate, ailleurs }) {
   const [onglet, setOnglet] = useState('base')
   const [texte, setTexte] = useState('')
 
@@ -409,7 +415,7 @@ export function SacADos({ baseItems, days, voyageurs, activeVoyageurId, onToggle
           <ul>
             {base.map(i => (
               <Affaire key={i.id} item={i} onToggle={() => onToggle(i.id)} tags={[i.consumable && 'Consommable']} actions={[
-                onMoveToValise && ['Passer dans la valise', () => { onMoveToValise(i); onRemove(i.id) }, 'valise'],
+                ...ailleurs(i),
                 ['Supprimer', () => annulable(`« ${i.text} » supprimé`, () => onRemove(i.id)), 'corbeille'],
               ]} />
             ))}
@@ -455,7 +461,7 @@ export function PourLeGroupe({ objets, voyageurs, moi, onChange }) {
         </div>
         <div className="q9-carte">
           <form className="q9-envie" onSubmit={e => { e.preventDefault(); ajoute(texte) }}>
-            <input aria-label="Objet pour le groupe" value={texte} maxLength={80} onChange={e => setTexte(e.target.value)} placeholder="Un appareil à raclette" />
+            <input name="q9-objet-pour-groupe" aria-label="Objet pour le groupe" value={texte} maxLength={80} onChange={e => setTexte(e.target.value)} placeholder="Un appareil à raclette" />
             <button className="q9-btn q9-jaune">Ajouter</button>
           </form>
           <ul className="q9-groupe">
@@ -478,67 +484,88 @@ export function PourLeGroupe({ objets, voyageurs, moi, onChange }) {
 
 // ─── Bagages ───────────────────────────────────────────────────────────
 
+const Lequel = ({ l, tous, choisi, onChoix }) => l.length > 1 && (
+  <div className="q9-onglets" role="group" aria-label="Quel bagage">{l.map(b => <button key={b.id} aria-pressed={b === choisi} onClick={() => onChoix(b.id)}>{nomDuBagage(tous, b)}</button>)}</div>
+)
+
 // L'écran « Bagages » : la valise et le sac d'un voyageur, et ce que le groupe partage
 export function Bagages({ trip, days, voyageurs, vid, monId, autre, prives, onVoyageur, modifie, surJour, setTab }) {
   const [vueValise, setVueValise] = useState(() => lisTexte('q9_valise') || 'dessus')
-  const affaires = trip.voyageurData?.[vid] || {}
-  const surAffaires = (liste, fn) => modifie(t => ({ voyageurData: { ...t.voyageurData, [vid]: { ...t.voyageurData?.[vid], [liste]: fn(t.voyageurData?.[vid]?.[liste] || []) } } }))
+  const mien = trip.voyageurData?.[vid] || {}, bagages = bagagesDe(mien), [ouverts, setOuverts] = useState({})
+  const valises = bagages.filter(b => b.type === 'valise'), sacs = bagages.filter(b => b.type === 'sac')
+  const valise = valises.find(b => b.id === ouverts.valise) || valises[0], sac = sacs.find(b => b.id === ouverts.sac) || sacs[0]
+  const affaires = { ...mien, valise: valise ? contenu(mien, valise.id) : [], sac: sac ? contenu(mien, sac.id) : [] }
   const surTout = fn => modifie(t => ({ voyageurData: { ...t.voyageurData, [vid]: fn(t.voyageurData?.[vid] || {}) } }))
-  const affaire = (liste, id, fn) => surAffaires(liste, l => l.map(i => (i.id === id ? { ...i, ...fn(i) } : i)))
-  return (
-    <>
-      <section className="q9-soleil"><div className="q9-in q9-duo q9-haut">
-        <div className="q9-suit">
-          <h2>La valise</h2>
-          <p>Une valise par voyageur. Coche ce qui est dedans.</p>
-          {voyageurs.length > 1 && (
-            <div className="q9-onglets" role="group" aria-label="La valise de">
-              {voyageurs.map(v => <button key={v.id} aria-pressed={v.id === vid} onClick={() => onVoyageur(v.id)}>{OPTIONS.avatars && <Visage v={v} taille={30} />}{v.name}</button>)}
-            </div>
-          )}
-          {OPTIONS.dessus && affaires.valise?.length > 0 && <div className="q9-onglets petit" role="group" aria-label="Voir la valise">{[['dessus', 'Vue du dessus'], ['face', 'Vue de face']].map(([id, nom]) => <button key={id} aria-pressed={vueValise === id} onClick={() => { setVueValise(id); retiens('q9_valise', id) }}>{nom}</button>)}</div>}
-          {OPTIONS.dessus && !affaires.valise?.length ? <Vide dessin="valise" titre="Il y a de la place" bouton={trip.closed ? '' : 'Remplir ma valise'} onClick={() => surAffaires('valise', l => [...l, ...[['Chargeur de téléphone', 'tech'], ['Brosse à dents', 'toilette'], ["Carte d'identité", 'autre']].map(([text, category]) => ({ id: genId('vi'), text, category, qty: 1, done: false }))])}>Commence par trois choses qu'on oublie toujours : le chargeur, la brosse à dents et la carte d'identité.</Vide>
-            : OPTIONS.dessus && vueValise === 'dessus' ? <Dessus cle={trip.id + vid} items={affaires.valise || []} onToggle={id => affaire('valise', id, i => ({ done: !i.done }))} />
-              : <Bagage type="valise" cle={trip.id + vid} items={affaires.valise} autre={affaires.sac} />}
-        </div>
-        <div className="q9-carte">
-        {OPTIONS.meteoValise && <MeteoValise key={'m' + trip.id + vid} trip={trip} vid={vid} onChange={surTout} />}
-        {OPTIONS.conseils && <ConseilsBagages key={'i' + trip.id + vid} trip={trip} vid={vid} autre={autre} onChange={surTout} />}
-        <Doublons ou="valise" affaires={affaires} onChange={surTout} />
-        <Valise
-          items={affaires.valise || []}
-          voyageurs={voyageurs}
-          suggestions={sansDoublon(days.flatMap(d => (d.activities || []).flatMap(a => a.gear || [])), (affaires.sac || []).map(i => i.text))}
-          onToggle={id => affaire('valise', id, i => ({ done: !i.done }))}
-          onAdd={(text, cat, flags) => surAffaires('valise', l => [...l, { id: genId('vi'), text, done: false, qty: 1, category: cat || 'autre', essential: !!flags?.essential, consumable: !!flags?.consumable }])}
-          onRemove={id => surAffaires('valise', l => l.filter(i => i.id !== id))}
-          onUpdateQty={(id, qty) => affaire('valise', id, () => ({ qty }))}
-          onMoveToSac={item => surAffaires('sac', l => [...l, { ...item, id: genId('si'), done: false }])}
-          onConsume={id => affaire('valise', id, i => ({ consumed: !i.consumed }))}
-        />
-        </div>
-      </div></section>
-      <PourLeGroupe key={trip.id} objets={trip.partage || []} voyageurs={voyageurs} moi={monId}
-        onChange={fn => modifie(t => ({ partage: fn(t.partage || []) }))} />
-      {OPTIONS.courses && <Courses key={'c' + trip.id} prives={prives} courses={trip.courses || []} onChange={fn => modifie(t => ({ courses: fn(t.courses || []) }))} onBudget={() => setTab('budget')} />}
-      <section><div className="q9-in q9-duo q9-haut">
-        <div className="q9-suit"><h2>Le sac à dos</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p><Bagage type="sac" cle={trip.id + vid} items={affaires.sac} autre={affaires.valise} /></div>
+  const ajoute = (b, i) => surTout(m => ({ ...m, [b.type]: [...(m[b.type] || []), { ...i, bag: b.id }] }))
+  const affaire = (_, id, fn) => surTout(m => surAffaire(m, id, i => ({ ...i, ...fn(i) })))
+  const enleve = id => surTout(m => surAffaire(m, id, () => null))
+  const ailleurs = (i, b) => bagages.filter(x => x !== b).map(x => [`Mettre dans : ${nomDuBagage(bagages, x)}`, () => surTout(m => range(m, [i.id], x.id)), x.type])
+  const ouvre = b => { setOuverts(o => ({ ...o, [b.type]: b.id })); document.getElementById(`bagage-${b.type}`)?.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'start' }) }
+  const leSac = sac && (<section id="bagage-sac"><div className="q9-in q9-duo q9-haut">
+        <div className="q9-suit"><h2>{sacs.length > 1 ? 'Les sacs à dos' : 'Le sac à dos'}</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p><Lequel l={sacs} tous={bagages} choisi={sac} onChoix={id => setOuverts(o => ({ ...o, sac: id }))} /><Bagage type="sac" cle={trip.id + vid + sac.id} items={affaires.sac} autre={affaires.valise} /></div>
         <div className="q9-carte cadre">
-        {OPTIONS.conseils && <ConseilsSac trip={trip} vid={vid} onChange={surTout} />}
-        <Doublons ou="sac" affaires={affaires} onChange={surTout} />
+        {OPTIONS.meteoValise && !valise && <MeteoValise key={'m' + trip.id + vid} trip={trip} vid={vid} onChange={surTout} />}
+        {OPTIONS.conseils && (valise ? <ConseilsSac trip={trip} vid={vid} onChange={surTout} /> : <ConseilsBagages key={'i' + trip.id + vid} trip={trip} vid={vid} autre={autre} onChange={surTout} />)}
+        <Doublons ou="sac" affaires={mien} onChange={surTout} />
         <SacADos
           baseItems={affaires.sac || []}
           days={days.map(d => ({ ...d, sacExtras: { ...d.sacExtras, ...trip.sacs?.[d.id] } }))}
           voyageurs={voyageurs}
           activeVoyageurId={vid}
           onToggle={id => affaire('sac', id, i => ({ done: !i.done }))}
-          onAdd={text => surAffaires('sac', l => [...l, { id: genId('si'), text, done: false }])}
-          onRemove={id => surAffaires('sac', l => l.filter(i => i.id !== id))}
-          onMoveToValise={item => surAffaires('valise', l => [...l, { qty: 1, category: 'autre', ...item, id: genId('vi'), done: false }])}
+          onAdd={text => ajoute(sac, { id: genId('si'), text, done: false })}
+          onRemove={enleve}
+          ailleurs={i => ailleurs(i, sac)}
           onUpdate={(dayId, { sacExtras }) => modifie(t => ({ sacs: { ...t.sacs, [dayId]: { ...t.sacs?.[dayId], [vid]: sacExtras[vid] } } }))}
         />
         </div>
+      </div></section>)
+  return (
+    <>
+      <section className={`q9-soleil${valise ? ' q9-avec' : ' q9-avec seul'}`}><div className="q9-in q9-duo q9-haut">
+        <div>
+          <h2>Tu pars avec quoi ?</h2>
+          <p>Chacun choisit ses bagages.</p>
+          {voyageurs.length > 1 && (
+            <div className="q9-onglets" role="group" aria-label="Les bagages de">
+              {voyageurs.map(v => <button key={v.id} aria-pressed={v.id === vid} onClick={() => onVoyageur(v.id)}>{OPTIONS.avatars && <Visage v={v} taille={30} />}{v.name}</button>)}
+            </div>
+          )}
+        </div>
+        <Quai key={trip.id + vid} mien={mien} lecture={trip.closed} onChange={surTout} onOuvre={ouvre} />
       </div></section>
+      {valise && <section id="bagage-valise" className="q9-soleil"><div className="q9-in q9-duo q9-haut">
+        <div className="q9-suit">
+          <h2>{valises.length > 1 ? 'Les valises' : 'La valise'}</h2>
+          <p>Coche ce qui est dedans.</p>
+          <Lequel l={valises} tous={bagages} choisi={valise} onChoix={id => setOuverts(o => ({ ...o, valise: id }))} />
+          {OPTIONS.dessus && affaires.valise?.length > 0 && <div className="q9-onglets petit" role="group" aria-label="Voir la valise">{[['dessus', 'Vue du dessus'], ['face', 'Vue de face']].map(([id, nom]) => <button key={id} aria-pressed={vueValise === id} onClick={() => { setVueValise(id); retiens('q9_valise', id) }}>{nom}</button>)}</div>}
+          {OPTIONS.dessus && !affaires.valise?.length ? <Vide dessin="valise" titre="Il y a de la place" bouton={trip.closed ? '' : 'Remplir ma valise'} onClick={() => surTout(m => ({ ...m, valise: [...(m.valise || []), ...[['Chargeur de téléphone', 'tech'], ['Brosse à dents', 'toilette'], ["Carte d'identité", 'autre']].map(([text, category]) => ({ id: genId('vi'), text, category, qty: 1, done: false, bag: valise.id }))] }))}>Commence par trois choses qu'on oublie toujours : le chargeur, la brosse à dents et la carte d'identité.</Vide>
+            : OPTIONS.dessus && vueValise === 'dessus' ? <Dessus cle={trip.id + vid + valise.id} items={affaires.valise || []} onToggle={id => affaire('valise', id, i => ({ done: !i.done }))} />
+              : <Bagage type="valise" cle={trip.id + vid + valise.id} items={affaires.valise} autre={affaires.sac} />}
+        </div>
+        <div className="q9-carte">
+        {OPTIONS.meteoValise && <MeteoValise key={'m' + trip.id + vid} trip={trip} vid={vid} onChange={surTout} />}
+        {OPTIONS.conseils && <ConseilsBagages key={'i' + trip.id + vid} trip={trip} vid={vid} autre={autre} onChange={surTout} />}
+        <Doublons ou="valise" affaires={mien} onChange={surTout} />
+        <Valise
+          items={affaires.valise || []}
+          voyageurs={voyageurs}
+          suggestions={sansDoublon(days.flatMap(d => (d.activities || []).flatMap(a => a.gear || [])), (affaires.sac || []).map(i => i.text))}
+          onToggle={id => affaire('valise', id, i => ({ done: !i.done }))}
+          onAdd={(text, cat, flags) => ajoute(valise, { id: genId('vi'), text, done: false, qty: 1, category: cat || 'autre', essential: !!flags?.essential, consumable: !!flags?.consumable })}
+          onRemove={enleve}
+          onUpdateQty={(id, qty) => affaire('valise', id, () => ({ qty }))}
+          ailleurs={i => ailleurs(i, valise)}
+          onConsume={id => affaire('valise', id, i => ({ consumed: !i.consumed }))}
+        />
+        </div>
+      </div></section>}
+      {!valise && leSac}
+      <PourLeGroupe key={trip.id} objets={trip.partage || []} voyageurs={voyageurs} moi={monId}
+        onChange={fn => modifie(t => ({ partage: fn(t.partage || []) }))} />
+      {OPTIONS.courses && <Courses key={'c' + trip.id} prives={prives} courses={trip.courses || []} onChange={fn => modifie(t => ({ courses: fn(t.courses || []) }))} onBudget={() => setTab('budget')} />}
+      {valise && leSac}
     </>
   )
 }

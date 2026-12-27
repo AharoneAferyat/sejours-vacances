@@ -323,7 +323,7 @@ export function useStore() {
       voyageurs: [{ id: vid, name: user?.name?.split(' ')[0] || DEFAULT_VOYAGEUR_NAME, email: user?.email || null, uid }],
       activeVoyageurId: vid,
       resas: (trip.resas || []).map(r => (r.vid === MOI ? { ...r, vid } : r)),
-      voyageurData: { [vid]: modele ? { valise: modele.valise, sac: modele.sac, depenses: modele.depenses || [] } : makeVoyageurData() },
+      voyageurData: { [vid]: modele ? { valise: modele.valise, sac: modele.sac, ...(modele.bagages && { bagages: modele.bagages }), depenses: modele.depenses || [] } : makeVoyageurData() },
     }
     update(s => ({ ...s, trips: [...s.trips, fullTrip], activeTripId: fullTrip.id }))
   }, [update, uid, user])

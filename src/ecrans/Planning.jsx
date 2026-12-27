@@ -9,6 +9,9 @@ import { Fond, Icon, ChampHeure, Choix, Coche, ChampDate } from './Elements'
 import { DIFFICULTY, ACTIVITY_TYPES, EMOJIS, typeDe } from '../data/defaults'
 import { surLaCarte, lieuxDe, dansCombien, usePrevisions } from './Plan'
 import { Visage } from './Dessins'
+import { useTaux, LigneTaux, ChoixMonnaie, enDeux } from './Monnaies'
+import { deviseDuJour } from '../utils/monnaies'
+import { enDevise, enEuros, signe } from '../utils/comptes'
 import { Dicter } from './Dicter'
 
 // Une activité, présentée partout pareil : chiffres, description, conseil, liens
@@ -32,7 +35,7 @@ export function Faits({ act }) {
     act.durationMin > 0 && ['heure', duree(+act.durationMin)],
     act.distanceKm > 0 && ['distance', `${String(act.distanceKm).replace('.', ',')} km`],
     act.dplus > 0 && ['monte', `${act.dplus} m de montée`],
-    act.price && act.price !== '0' && ['prix', prixDit(act.price)],
+    act.price && act.price !== '0' && ['prix', act.devise ? `${enDeux(act.prixDevise, act.devise, act.price)} par personne` : prixDit(act.price)],
   ].filter(Boolean)
   // « Facile » n'apprend rien sur un musée ou un dîner
   const niveau = DIFFICULTY.find(d => d.id === act.difficulty && (d.id !== 'facile' || act.distanceKm > 0 || act.dplus > 0))
@@ -86,7 +89,7 @@ const EMPTY = {
   notes: [], done: false, pour: '',
 }
 
-export function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, auBudget, onSave, onClose, title = 'Nouvelle activité' }) {
+export function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, auBudget, date = '', devise: duJour = 'EUR', onSave, onClose, title = 'Nouvelle activité' }) {
   const [form, setForm] = useState(() => {
     if (!initial) return EMPTY
     // gear peut être un tableau ou une string selon la source (IA vs manuel)
@@ -103,9 +106,12 @@ export function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, auBudget,
       features: Array.isArray(initial.features) ? initial.features : [],
       durationH: initial.durationMin ? String(Math.floor(initial.durationMin / 60)) : '',
       durationM: initial.durationMin ? String(initial.durationMin % 60) : '',
-      price: initial.price || '',
+      price: initial.prixDevise || initial.price || '',
     }
   })
+  // Le prix est noté dans la monnaie de l'étape, et gardé aussi en euros pour les totaux
+  const [devise, setDevise] = useState(() => (OPTIONS.monnaies ? initial?.devise || (initial?.price ? 'EUR' : duJour) || 'EUR' : initial?.devise || 'EUR'))
+  const t = useTaux(devise, date, initial?.taux), { vaut, autre } = t
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }))
   const toggleFeature = (f) => set('features', form.features.includes(f)
@@ -114,11 +120,14 @@ export function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, auBudget,
   )
 
   // Le prix est par personne : pour le groupe, le total suit ceux qui sont là ce jour-là
-  const somme = parseFloat(form.price) || 0, n = form.pour || form.budgetType === 'perso' ? 1 : nbLa, e = x => prix(x, 2)
+  const somme = parseFloat(form.price) || 0, n = form.pour || form.budgetType === 'perso' ? 1 : nbLa, e = x => (autre ? enDevise(x, devise) : prix(x, 2))
   const combien = n > 1 ? `${e(somme * n)}, soit ${e(somme)} pour chacun des ${n}` : e(somme)
 
   const handleSave = () => {
     if (!form.title.trim()) return avertir('Donne un titre à cette activité')
+    if (autre && somme > 0 && t.etat === 'cherche') return avertir('Je cherche encore le taux, une seconde.')
+    if (autre && somme > 0 && !(vaut > 0)) { t.setOuvert(true); return avertir(`Il manque le taux : combien vaut 1 € en ${signe(devise)} ?`) }
+    const la = autre && somme > 0
     const gear = form.gear.split(',').map(x => x.trim()).filter(Boolean)
     const links = form.links.split(/,(?=\s*https?:)/).filter(x => x.includes('|')).map(x => {
       const [url, ...rest] = x.split('|')
@@ -132,7 +141,8 @@ export function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, auBudget,
       distanceKm: parseFloat(form.distanceKm) || 0,
       dplus: parseFloat(form.dplus) || 0,
       durationMin: (parseFloat(form.durationH) || 0) * 60 + (parseFloat(form.durationM) || 0),
-      price: form.price || '',
+      price: la ? String(enEuros(somme, vaut)) : form.price || '',
+      ...(la ? { devise, prixDevise: somme, taux: vaut } : initial?.devise && { devise: '', prixDevise: 0, taux: 0 }),
       lieu: (form.lieu || '').trim(),
       _addToBudget: form.addToBudget || false,
       _budgetType: form.budgetType || 'common',
@@ -146,12 +156,12 @@ export function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, auBudget,
 
         <div className="form-group">
           <label>Titre *</label>
-          <input value={form.title} onChange={e => set('title', e.target.value)} placeholder="ex: Cascade du Fornet" />
+          <input name="q9-title" value={form.title} onChange={e => set('title', e.target.value)} placeholder="ex: Cascade du Fornet" />
         </div>
 
         <div className="form-group">
           <label>Sous-titre</label>
-          <input value={form.subtitle} onChange={e => set('subtitle', e.target.value)} placeholder="ex: Forêt et cascade" />
+          <input name="q9-subtitle" value={form.subtitle} onChange={e => set('subtitle', e.target.value)} placeholder="ex: Forêt et cascade" />
         </div>
 
         {/* HORAIRES */}
@@ -210,12 +220,12 @@ export function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, auBudget,
         <div className="form-row">
           <div className="form-group">
             <label>Distance (km)</label>
-            <input type="number" step="0.1" value={form.distanceKm}
+            <input name="q9-distanceKm" type="number" step="0.1" value={form.distanceKm}
               onChange={e => set('distanceKm', e.target.value)} placeholder="ex: 7.5" />
           </div>
           <div className="form-group">
             <label>D+ (mètres)</label>
-            <input type="number" value={form.dplus}
+            <input name="q9-dplus" type="number" value={form.dplus}
               onChange={e => set('dplus', e.target.value)} placeholder="ex: 350" />
           </div>
         </div>
@@ -223,22 +233,23 @@ export function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, auBudget,
         <div className="form-group">
           <label>Durée estimée</label>
           <div style={{ display: 'flex', gap: '.4rem', alignItems: 'center' }}>
-            <input type="number" min="0" value={form.durationH || ''} onChange={e => set('durationH', e.target.value)} placeholder="0" style={{ width: 72 }} />
+            <input name="q9-durationH" type="number" min="0" value={form.durationH || ''} onChange={e => set('durationH', e.target.value)} placeholder="0" style={{ width: 72 }} />
             <span style={{ fontSize: '.82rem', color: 'var(--text-muted)' }}>h</span>
-            <input type="number" min="0" max="59" value={form.durationM || ''} onChange={e => set('durationM', e.target.value)} placeholder="00" style={{ width: 72 }} />
+            <input name="q9-durationM" type="number" min="0" max="59" value={form.durationM || ''} onChange={e => set('durationM', e.target.value)} placeholder="00" style={{ width: 72 }} />
             <span style={{ fontSize: '.82rem', color: 'var(--text-muted)' }}>min</span>
           </div>
         </div>
 
         <div className="form-group">
-          <label>Prix</label>
+          <label htmlFor="act-prix">Prix par personne</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
             <div style={{ position: 'relative', flex: '0 0 auto' }}>
-              <input type="number" min="0" step="0.01" value={form.price || ''} onChange={e => set('price', e.target.value)} placeholder="0" style={{ width: 90, paddingRight: 28 }} />
-              <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', fontSize: '.82rem', color: 'var(--text-muted)', pointerEvents: 'none' }}>€</span>
+              <input id="act-prix" type="number" inputMode="decimal" min="0" step="0.01" value={form.price || ''} onChange={e => set('price', e.target.value)} placeholder="0" style={{ width: OPTIONS.monnaies ? 96 : 90, paddingRight: OPTIONS.monnaies ? 10 : 28 }} />
+              {!OPTIONS.monnaies && <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', fontSize: '.82rem', color: 'var(--text-muted)', pointerEvents: 'none' }}>€</span>}
             </div>
-            <span style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>par personne</span>
+            {OPTIONS.monnaies && <div style={{ flex: '1 1 150px', minWidth: 0 }}><ChoixMonnaie value={devise} onChange={d => { setDevise(d); t.setOuvert(false) }} /></div>}
           </div>
+          {somme > 0 && <LigneTaux t={t} total={somme} />}
           {form.price && parseFloat(form.price) > 0 && (
             <Coche on={form.addToBudget} onChange={v => set('addToBudget', v)}>{auBudget ? 'Mettre à jour le budget' : 'Ajouter au budget'} : {combien}</Coche>
           )}
@@ -258,13 +269,13 @@ export function ActivityForm({ initial, voyageurs = [], moi, nbLa = 1, auBudget,
 
         <div className="form-group">
           <label>Matériel recommandé (séparé par virgules)</label>
-          <input value={form.gear} onChange={e => set('gear', e.target.value)}
+          <input name="q9-gear" value={form.gear} onChange={e => set('gear', e.target.value)}
             placeholder="ex: Bâtons de marche, Eau 1,5L, Coupe-vent" />
         </div>
 
         <div className="form-group">
           <label>Liens (URL|Titre, séparés par virgules)</label>
-          <input value={form.links} onChange={e => set('links', e.target.value)}
+          <input name="q9-links" value={form.links} onChange={e => set('links', e.target.value)}
             placeholder="https://...|Nom du site" />
         </div>
 
@@ -315,7 +326,7 @@ export function Commentaires({ act, l, voyageurs, moi, onChange }) {
           {n.vid === moi && <button className="q9-lien" aria-label={`Supprimer mon message : ${n.texte}`} onClick={() => annulable('Message supprimé', () => onChange(m => m.filter(x => x.id !== n.id)))}>Supprimer</button>}
         </li>
       ))}</ul>}
-      <form className="q9-envie" onSubmit={envoie}><input aria-label={`Un mot sur ${act.title}`} maxLength={240} value={texte} onChange={e => setTexte(e.target.value)} placeholder="Ton mot" /><button className="q9-btn q9-jaune">Envoyer</button></form>
+      <form className="q9-envie" onSubmit={envoie}><input name="q9-ton-mot" aria-label={`Un mot sur ${act.title}`} maxLength={240} value={texte} onChange={e => setTexte(e.target.value)} placeholder="Ton mot" /><button className="q9-btn q9-jaune">Envoyer</button></form>
     </div>
   )
 }
@@ -351,7 +362,7 @@ function MoveModal({ depart, onMove, onClose }) {
   )
 }
 
-function ActivityDetail({ lecture, messagesDe, onMessage, act, date, nbLa, auBudget, voyageurs, moi, onSeparer, onUpdate, onDelete, onMove, onRang, onValidate }) {
+function ActivityDetail({ devise, lecture, messagesDe, onMessage, act, date, nbLa, auBudget, voyageurs, moi, onSeparer, onUpdate, onDelete, onMove, onRang, onValidate }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [moving, setMoving] = useState(false)
@@ -404,7 +415,7 @@ function ActivityDetail({ lecture, messagesDe, onMessage, act, date, nbLa, auBud
 
       {editing && (
         <ActivityForm
-          initial={act} voyageurs={voyageurs} moi={moi} nbLa={nbLa} auBudget={auBudget}
+          initial={act} voyageurs={voyageurs} moi={moi} nbLa={nbLa} auBudget={auBudget} date={date} devise={devise}
           title="Modifier l'activité"
           onSave={(updated) => { onUpdate(updated); setEditing(false) }}
           onClose={() => setEditing(false)}
@@ -422,7 +433,7 @@ function ActivityDetail({ lecture, messagesDe, onMessage, act, date, nbLa, auBud
 }
 
 // Une journée du planning = une grande section, avec les activités comme arrêts
-export function DayCard({ lecture, messagesDe, onMessage, day, voyageurs = [], moi, tous, couleur, isToday, absent, bord, aBudget = [], rdv, aussi = [], onValidateDay, onDeleteDay,
+export function DayCard({ devise, lecture, messagesDe, onMessage, day, voyageurs = [], moi, tous, couleur, isToday, absent, bord, aBudget = [], rdv, aussi = [], onValidateDay, onDeleteDay,
   onAddActivity, onUpdateActivity, onDeleteActivity, onMoveActivity, onValidateActivity, onSplitActivity, onAISearch, onReorderActivities }) {
   const [showForm, setShowForm] = useState(false)
   const [dragIdx, setDragIdx] = useState(null)
@@ -474,7 +485,7 @@ export function DayCard({ lecture, messagesDe, onMessage, day, voyageurs = [], m
                 onDragStart={() => setDragIdx(i)} onDragOver={e => { e.preventDefault(); setDragOverIdx(i) }} onDragEnd={drop} style={{ opacity: dragIdx === i ? .5 : 1 }}>
                 <time>{act.startTime}</time>
                 <div>
-                  <ActivityDetail lecture={lecture} messagesDe={messagesDe} onMessage={fn => onMessage(act, fn)} act={act} date={day.date} nbLa={nbLa} auBudget={aBudget.includes(act.id)} voyageurs={voyageurs} moi={moi} onRang={rang(i)} onSeparer={() => onSplitActivity(day.id, act)}
+                  <ActivityDetail devise={devise} lecture={lecture} messagesDe={messagesDe} onMessage={fn => onMessage(act, fn)} act={act} date={day.date} nbLa={nbLa} auBudget={aBudget.includes(act.id)} voyageurs={voyageurs} moi={moi} onRang={rang(i)} onSeparer={() => onSplitActivity(day.id, act)}
                     onUpdate={updated => onUpdateActivity(day.id, act.id, updated)}
                     onDelete={() => onDeleteActivity(day.id, act.id)}
                     onMove={date => onMoveActivity(day.id, act.id, date)}
@@ -487,7 +498,7 @@ export function DayCard({ lecture, messagesDe, onMessage, day, voyageurs = [], m
       </div>
 
       {showForm && (
-        <ActivityForm title="Nouvelle activité" nbLa={nbLa} voyageurs={voyageurs} moi={moi} onSave={act => { onAddActivity(day.id, act); setShowForm(false) }} onClose={() => setShowForm(false)} />
+        <ActivityForm title="Nouvelle activité" date={day.date} devise={devise} nbLa={nbLa} voyageurs={voyageurs} moi={moi} onSave={act => { onAddActivity(day.id, act); setShowForm(false) }} onClose={() => setShowForm(false)} />
       )}
     </section>
   )
@@ -517,7 +528,7 @@ export function Planning({ trip, days, voyageurs, monId, uid, tous, setTous, ver
       {desPersos && voyageurs.length > 1 && <div className="q9-vue"><div className="q9-in"><div className="q9-onglets" role="group" aria-label="Quel programme"><button aria-pressed={!tous} onClick={() => setTous(false)}>Mon programme</button><button aria-pressed={tous} onClick={() => setTous(true)}>Tout le monde</button></div></div></div>}
       {days.map((day, i) => (
         <DayCard
-          key={day.id} day={day} voyageurs={trip.voyageurs || []} moi={monId} tous={tous} rdv={rdvDu(trip, day.date)} aussi={aussiDu(trip, day.date, monId)} couleur={day === premierVide ? 'q9-rouge' : ['', 'q9-bleu', 'q9-soleil'][i % 3]} absent={(trip.voyageurs || []).filter(v => !isThere(v, day.date, trip)).map(v => v.name)} isToday={day.date === today}
+          key={day.id} day={day} devise={deviseDuJour(trip, day)} voyageurs={trip.voyageurs || []} moi={monId} tous={tous} rdv={rdvDu(trip, day.date)} aussi={aussiDu(trip, day.date, monId)} couleur={day === premierVide ? 'q9-rouge' : ['', 'q9-bleu', 'q9-soleil'][i % 3]} absent={(trip.voyageurs || []).filter(v => !isThere(v, day.date, trip)).map(v => v.name)} isToday={day.date === today}
           bord={estAuBord(trip, day.id)} aBudget={(trip.expenses || []).concat(trip.voyageurData?.[monId]?.depenses || []).filter(e => e.activityId).map(e => e.activityId)}
           onValidateDay={() => surJour(day.id, d => ({ ...d, validated: !d.validated }))}
           onDeleteDay={() => lecteur ? garde() : annulable(estAuBord(trip, day.id) ? 'Jour supprimé' : 'Journée vidée', () => programme(t => enleveJour(t, day.id)))}

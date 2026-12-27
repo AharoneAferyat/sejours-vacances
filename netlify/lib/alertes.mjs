@@ -1,8 +1,9 @@
 import { generateVAPIDKeys, sendNotification } from 'web-push'
+import { aEmporter, sansValise } from '../../src/utils/bagages.js'
 import { jour, langueDe } from './base.mjs'
 import { datesOf, rdvDu, avantHeure } from '../../src/utils/sejour.js'
 
-const SITE = 'https://quai9.netlify.app'
+const SITE = 'https://wagon9.netlify.app'
 // Les seuls serveurs qui portent les notifications (Google, Apple, Mozilla, Microsoft) : une fausse adresse ne fait rien partir ailleurs
 const FACTEURS = /^https:\/\/(fcm\.googleapis\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*notify\.windows\.com)\//
 const MAX_APPAREILS = 5
@@ -72,15 +73,15 @@ const messageDepart = (s, d, l) => (l === 'en' ? {
   sejour: s.id, cle: `depart-${s.id}-${d.heure}`,
 })
 const messageVeille = (s, moi, date, reste, l) => {
-  const lieu = s.destination || s.name, rdv = rdvDu(s, date), manque = (s.voyageurData?.[moi.id]?.valise || []).filter(i => !i.done).length
+  const lieu = s.destination || s.name, rdv = rdvDu(s, date), mien = s.voyageurData?.[moi.id], manque = aEmporter(mien).filter(i => !i.done).length
   if (l === 'en') return {
     titre: reste === 1 ? `${lieu}, it's tomorrow` : `${lieu}, in one week`,
-    texte: [reste === 1 && rdv?.heure ? `Meeting at ${rdv.heure}${rdv.lieu ? `, ${rdv.lieu}` : ''}` : `You leave on ${jour(date, l)}`, manque > 0 && `${manque > 1 ? `${manque} things are` : 'One thing is'} missing from your suitcase`].filter(Boolean).join('. ') + '.',
+    texte: [reste === 1 && rdv?.heure ? `Meeting at ${rdv.heure}${rdv.lieu ? `, ${rdv.lieu}` : ''}` : `You leave on ${jour(date, l)}`, manque > 0 && `${manque > 1 ? `${manque} things are` : 'One thing is'} missing from your ${sansValise(mien) ? 'backpack' : 'suitcase'}`].filter(Boolean).join('. ') + '.',
     sejour: s.id, cle: `veille-${s.id}`, langue: l,
   }
   return {
     titre: reste === 1 ? `${lieu}, c'est demain` : `${lieu}, dans une semaine`,
-    texte: [reste === 1 && rdv?.heure ? `Rendez-vous à ${dite(rdv.heure)}${rdv.lieu ? `, ${rdv.lieu}` : ''}` : `Départ ${jour(date)}`, manque > 0 && `Il manque ${manque > 1 ? manque : 'une'} chose${manque > 1 ? 's' : ''} dans ta valise`].filter(Boolean).join('. ') + '.',
+    texte: [reste === 1 && rdv?.heure ? `Rendez-vous à ${dite(rdv.heure)}${rdv.lieu ? `, ${rdv.lieu}` : ''}` : `Départ ${jour(date)}`, manque > 0 && `Il manque ${manque > 1 ? manque : 'une'} chose${manque > 1 ? 's' : ''} dans ${sansValise(mien) ? 'ton sac à dos' : 'ta valise'}`].filter(Boolean).join('. ') + '.',
     sejour: s.id, cle: `veille-${s.id}`,
   }
 }

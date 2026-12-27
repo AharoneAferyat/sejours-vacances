@@ -287,7 +287,7 @@ Réponds UNIQUEMENT avec un objet JSON:
               Décris ce que tu cherches, ou pars d'une idée ci-dessous. Vérifie les horaires et les prix avant d'y aller : l'IA peut se tromper.
             </p>
             <div style={{ display: 'flex', gap: '.5rem', marginBottom: '1rem' }}>
-              <input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && search()}
+              <input name="q9-rando-spa-resto" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && search()}
                 placeholder="Rando, spa, resto" className="q9-champ" style={{ flex: 1, minWidth: 0, maxWidth: "none" }}
               />
               <button className="btn btn-primary" onClick={search} disabled={loading} style={{ whiteSpace: 'nowrap' }}>

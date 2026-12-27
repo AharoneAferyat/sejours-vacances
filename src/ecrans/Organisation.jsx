@@ -239,7 +239,7 @@ export function Corvees({ trip, moi, lecture, onChange }) {
         </>}
       </div>
       <div className="q9-carte">
-        {!lecture && aVenir.length > 0 && <form className="q9-envie" onSubmit={e => { e.preventDefault(); ajoute(texte) }}><input aria-label="Une autre corvée" maxLength={40} value={texte} onChange={e => setTexte(e.target.value)} placeholder="Rentrer du bois" /><button className="q9-btn q9-jaune">Ajouter</button></form>}
+        {!lecture && aVenir.length > 0 && <form className="q9-envie" onSubmit={e => { e.preventDefault(); ajoute(texte) }}><input name="q9-une-autre-corvee" aria-label="Une autre corvée" maxLength={40} value={texte} onChange={e => setTexte(e.target.value)} placeholder="Rentrer du bois" /><button className="q9-btn q9-jaune">Ajouter</button></form>}
         {liste.length > 0 && !lecture && aVenir.length > 0 && <ul className="q9-groupe q9-corvees-liste">{liste.map(x => <li key={x.id}><span><b>{x.nom}</b></span><button className="q9-lien" aria-label={`Supprimer ${x.nom}`} onClick={() => annulable(`« ${x.nom} » supprimé`, () => change(y => ({ liste: y.liste.filter(z => z.id !== x.id), tours: y.tours.filter(t => t.corvee !== x.id) })))}>Supprimer</button></li>)}</ul>}
         {jours.map(d => (
           <div key={d} className="q9-corvees-jour"><h3>{jourNumero(d)}</h3>
@@ -418,7 +418,7 @@ export function Courses({ courses, prives, onChange, onBudget }) {
         {prives && <div className="q9-themes q9-pour" role="group" aria-label="Pour qui est cet achat">
           {[[false, 'Pour le groupe'], [true, 'Pour moi']].map(([v, t]) => <button key={t} type="button" className="q9-pilule" aria-pressed={moi === v} onClick={() => setMoi(v)}>{t}</button>)}
         </div>}
-        <form className="q9-envie" onSubmit={e => { e.preventDefault(); ajoute(texte) }}><input aria-label={moi ? 'À acheter pour moi' : 'À acheter'} maxLength={200} value={texte} onChange={e => setTexte(e.target.value)} placeholder={moi ? 'Dentifrice, biscuits' : 'Pâtes, pain, 6 œufs'} /><button className="q9-btn q9-jaune">Ajouter</button></form>
+        <form className="q9-envie" onSubmit={e => { e.preventDefault(); ajoute(texte) }}><input name="q9-champ" aria-label={moi ? 'À acheter pour moi' : 'À acheter'} maxLength={200} value={texte} onChange={e => setTexte(e.target.value)} placeholder={moi ? 'Dentifrice, biscuits' : 'Pâtes, pain, 6 œufs'} /><button className="q9-btn q9-jaune">Ajouter</button></form>
         {moi && <p className="q9-note">Toi seul vois ces achats.</p>}
         <ul className="q9-groupe q9-taches q9-courses">{[...courses].sort((a, b) => a.pris - b.pris).map(c => (
           <li key={c.id} data-ligne={c.id} className={c.pris ? 'faite' : undefined}><Coche on={c.pris} onChange={pris => onChange(l => l.map(x => (x.id === c.id ? { ...x, pris } : x)))}><b>{c.texte}</b>{c.prive ? <small>Pour toi seul</small> : c.plat && <small>Pour : {c.plat}</small>}</Coche>

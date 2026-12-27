@@ -1,3 +1,4 @@
+import { aEmporter, ditBagages, dansMesBagages } from '../utils/bagages'
 import { useMemo, useState, useEffect } from 'react'
 import { Fenetre, Coche } from './Elements'
 import { typeDe } from '../data/defaults'
@@ -230,7 +231,7 @@ function Billets({ resas, jaune }) {
 
 function Veille({ trip, vid, setTab }) {
   const v = trip.voyageurs?.find(x => x.id === vid), jour = (v ? datesOf(v, trip) : tripDates(trip))[0], rdv = rdvDu(trip, jour), resas = resasDu(trip, jour, vid)
-  const valise = trip.voyageurData?.[vid]?.valise || [], manque = valise.filter(i => !i.done), taches = resteAFaire(trip, vid)
+  const mien = trip.voyageurData?.[vid], valise = aEmporter(mien), manque = valise.filter(i => !i.done), taches = resteAFaire(trip, vid)
   return (
     <section className="q9-nuit q9-instant">
       <div className="q9-in">
@@ -239,7 +240,7 @@ function Veille({ trip, vid, setTab }) {
           {rdv && <li><span><b>Rendez-vous {rdv.heure && `à ${rdv.heure}`}</b>{rdv.lieu && <small>{rdv.lieu}</small>}</span></li>}
           <Billets resas={resas} jaune />
           {!rdv && !resas.length && <li><span><b>Personne n'a noté l'heure du départ</b><small>Ajoute ton billet ou un rendez-vous pour l'avoir sous la main demain.</small></span><button className="q9-btn q9-jaune" onClick={() => setTab('infos')}>Ouvrir les infos</button></li>}
-          <li><span><b>{!valise.length ? 'Ta valise est vide' : manque.length ? `${manque.length} affaire${pluriel(manque.length)} à mettre dans ta valise` : 'Ta valise est prête'}</b>{manque.length > 0 && <small>{manque.slice(0, 4).map(i => i.text).join(', ')}{manque.length > 4 ? '…' : ''}</small>}</span>{(manque.length > 0 || !valise.length) && <button className="q9-btn q9-jaune" onClick={() => setTab('bagages')}>Finir ma valise</button>}</li>
+          <li><span><b>{!valise.length ? ditBagages(mien, 'vide') : manque.length ? `${manque.length} affaire${pluriel(manque.length)} à mettre ${dansMesBagages(mien)}` : ditBagages(mien, 'prete')}</b>{manque.length > 0 && <small>{manque.slice(0, 4).map(i => i.text).join(', ')}{manque.length > 4 ? '…' : ''}</small>}</span>{(manque.length > 0 || !valise.length) && <button className="q9-btn q9-jaune" onClick={() => setTab('bagages')}>Finir mes bagages</button>}</li>
           {taches.length > 0 && <li><span><b>{taches.length} chose{pluriel(taches.length)} à faire avant de partir</b><small>{taches.slice(0, 3).map(t => t.texte).join(', ')}{taches.length > 3 ? '…' : ''}</small></span></li>}
         </ul>
       </div>

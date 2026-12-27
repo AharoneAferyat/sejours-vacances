@@ -52,3 +52,79 @@
 @media (max-width: 820px) { .q9-bagage-dessin .q9-sac { max-width: 210px !important; margin-inline: auto; } .q9-bagage-dessin { margin-top: 18px; } }
 @media (max-width: 640px) { .q9-bagage-coin { right: 12px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: 128px; } }
 @media (prefers-reduced-motion: reduce) { .b-couvercle, .b-dessus, .b-contenu { transition: none !important; } }
+
+/* « Tu pars avec quoi ? » : combien de valises et de sacs */
+.q9-avec:not(.seul) { padding-bottom: 0 !important; }
+.q9-combien { display: grid; gap: 0; padding-block: 8px; align-self: center; }
+.q9-combien > div { display: flex; align-items: center; gap: 14px; min-height: 72px; font-size: 18px; }
+.q9-combien > div + div { border-top: 2px solid #E8E6DF; }
+.q9-combien span { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.q9-combien output { min-width: 34px; text-align: center; font: 800 28px/1 'Big Shoulders Display', sans-serif; }
+.q9-combien button { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--encre); border-radius: 50%; background: #fff; color: var(--encre); cursor: pointer; }
+.q9-combien button:disabled { opacity: .3; cursor: default; }
+@media (hover: hover) { .q9-combien button:not(:disabled):hover { background: var(--encre); color: #fff; } }
+
+/* Le quai : les bagages debout, et ce qui est tombé par terre */
+#bagage-valise, #bagage-sac { scroll-margin-top: 90px; }
+.q9-quai { grid-column: 1 / -1; position: relative; margin-top: 12px; }
+.q9-quai-bagages { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 34px; }
+.q9-quai-bagage { display: grid; grid-template-columns: 1fr 44px; align-items: center; width: 190px; }
+.q9-quai-bagage [data-bagage] { grid-column: 1 / -1; height: 186px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 96%; }
+.q9-quai-bagage [data-bagage] svg, .q9-part svg { display: block; height: 186px; width: 100%; overflow: visible; transform-origin: 50% 96%; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.q9-quai-bagage > span { min-width: 0; padding-top: 22px; line-height: 1.25; }
+.q9-quai-bagage > span b { display: block; overflow-wrap: anywhere; font-size: 18px; }
+.q9-quai-bagage > .q9-rond { margin-top: 22px; }
+.q9-quai::before { content: ''; position: absolute; z-index: 0; left: 0; right: 0; top: 174px; bottom: 0; border-radius: 22px; background: #fff; }
+.q9-quai::after { content: ''; position: absolute; left: 22px; right: 22px; top: 190px; height: 5px; background: repeating-linear-gradient(90deg, var(--rouge) 0 22px, transparent 22px 34px); }
+.q9-quai { padding-bottom: 22px; }
+.q9-quai > * { position: static; }
+.q9-quai-bagages, .q9-sol, .q9-ramasse { isolation: auto; }
+.q9-quai-bagage > *, .q9-sol button, .q9-ramasse > * { position: relative; z-index: 1; }
+@media (hover: hover) { .q9-quai-bagage [data-bagage]:hover svg { transform: translateY(-5px) rotate(-2deg); } }
+.q9-quai.vise [data-bagage] svg { animation: b-vise .7s infinite alternate ease-in-out; }
+@keyframes b-vise { to { transform: translateY(-7px) rotate(2deg); } }
+
+.q9-sol { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; margin: 26px 18px 0; padding: 0; list-style: none; }
+.q9-sol li { width: 104px; }
+.q9-sol button { display: grid; justify-items: center; align-content: end; width: 100%; min-height: 104px; padding: 6px 4px; border: 0; border-radius: 16px; background: none; color: var(--encre); font: inherit; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.q9-sol button span { display: block; transition: rotate .25s; }
+.q9-sol button svg { display: block; width: 62px; height: 65px; overflow: visible; }
+.q9-sol button small { margin-top: 6px; font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+.q9-sol button[aria-pressed=true] { background: var(--jaune); }
+.q9-sol button.tire { z-index: 9; cursor: grabbing; }
+.q9-sol .q9-sol-plus { align-content: center; font: 800 28px/1 'Big Shoulders Display', sans-serif; cursor: pointer; }
+.q9-ramasse { padding: 14px 22px 4px; text-align: center; }
+.q9-ramasse .q9-actions { justify-content: center; margin-top: 12px; }
+@media (pointer: coarse) { .q9-ramasse .souris { display: none; } } @media not (pointer: coarse) { .q9-ramasse .doigt { display: none; } }
+.q9-fantome { position: absolute !important; z-index: 8; opacity: 0; pointer-events: none; }
+.q9-fantome svg { display: block; width: 62px; height: 65px; margin: 6px auto 0; overflow: visible; }
+
+/* Le bagage enlevé se renverse, se vide, puis s'en va */
+.q9-part { position: absolute !important; z-index: 2; pointer-events: none; transform-origin: 50% 96%; animation: b-part 1s both cubic-bezier(.5, 0, .9, .6); }
+.q9-part.plein { animation: b-verse 2s both; }
+@keyframes b-part { 15% { transform: translateX(16px) rotate(7deg); } 100% { transform: translateX(-100vw) rotate(-9deg); } }
+@keyframes b-verse { 0% { transform: none; } 8% { transform: rotate(8deg); } 20% { transform: translateY(-46px) rotate(-128deg); } 26% { transform: translateY(-54px) rotate(-112deg); } 32% { transform: translateY(-46px) rotate(-130deg); } 38% { transform: translateY(-54px) rotate(-114deg); } 44% { transform: translateY(-46px) rotate(-130deg); } 60% { transform: translateY(-40px) rotate(-120deg); } 72% { transform: none; animation-timing-function: ease-in; } 100% { transform: translateX(-100vw) rotate(-9deg); } }
+
+/* Transvaser : deux bagages ouverts côte à côte */
+.q9-transvase .modal { max-width: 720px !important; }
+.q9-bacs { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+.q9-bacs section { min-width: 0; padding: 0 !important; background: none !important; }
+.q9-bacs h3 { display: flex; align-items: center; gap: 8px; min-height: 48px; margin: 0; font-size: 20px; }
+.q9-bac { min-height: 220px; margin: 14px 0 10px; padding: 12px 8px; border: 9px solid #2f7fc4; border-radius: 20px; background: #eaf5fc; transform-origin: 50% 100%; }
+.q9-bac.sac { border-color: #d13f1f; border-radius: 62px 62px 24px 24px; padding-top: 26px; background: #fbe3d9; }
+.q9-bac ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.q9-bac button { position: relative; display: grid; justify-items: center; align-content: end; width: 100%; min-height: 88px; padding: 4px 2px; border: 0; border-radius: 12px; background: none; color: var(--encre); font: inherit; cursor: pointer; }
+.q9-bac button svg { width: 50px; height: 52px; overflow: visible; }
+.q9-bac button small { margin-top: 5px; font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; }
+.q9-bac button.absent svg { opacity: .45; }
+.q9-bac > p { margin: 60px 0; text-align: center; }
+@media (hover: hover) { .q9-bac button:hover { background: #fff; } }
+@media (max-width: 640px) {
+  .q9-quai-bagages { gap: 14px 4px; } .q9-quai-bagage { grid-template-columns: 1fr; justify-items: center; align-content: start; width: calc(33.3% - 4px); max-width: 130px; text-align: center; }
+  .q9-quai-bagage [data-bagage] { width: 100%; } .q9-quai-bagage [data-bagage], .q9-quai-bagage [data-bagage] svg, .q9-part svg { height: 120px; }
+  .q9-quai-bagage > span { padding: 20px 4px 0; } .q9-quai-bagage > span b { font-size: 16px; line-height: 1.2; } .q9-quai-bagage > .q9-rond { margin-top: 2px; }
+  .q9-quai::before { top: 108px; } .q9-quai::after { top: 124px; }
+  .q9-bacs { gap: 10px; } .q9-bac { border-width: 6px; padding-inline: 3px; min-height: 180px; } .q9-bac ul { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+  .q9-sol { margin-inline: 6px; } .q9-sol li { width: 88px; }
+}
+@media (prefers-reduced-motion: reduce) { .q9-part { display: none; } .q9-quai.vise [data-bagage] svg { animation: none; } }

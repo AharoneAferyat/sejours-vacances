@@ -1,3 +1,4 @@
+import { SOL, bagagesDe, contenu, nomDuBagage } from './bagages'
 import { jourLong, enListe, jourSemaine, jourMois, cap, ecart, getTodayStr } from './base'
 import { calcBalances, tripDates, datesOf, daysOf, monCout, meConcerne, rangeResas, avantHeure, rdvDu, texteRdv, estFaite } from './sejour'
 import { rangeRepas, nomMoment, cuisiniers, tablee, rangeVoitures, nomSens, placesLibres } from '../ecrans/Organisation'
@@ -43,7 +44,7 @@ export function resume(trip, moi) {
       ...(trip.expenses || []).filter(e => !e.settled).map(e => `- ${un([court(e.label, 80), eur(parseFloat(e.amount)), `payé par ${qui(e.payerId)}`, jourLong(e.date)])}`), ...(mien.depenses || []).map(e => `- ${un([court(e.label, 80), eur(parseFloat(e.amount)), 'à moi seul', jourLong(e.date)])}`),
     ], 3000),
     bloc('À faire avant de partir', (trip.taches || []).map(t => `- ${un([court(t.texte, 100), t.vid === 'chacun' ? 'chacun doit le faire' : t.vid ? `pour ${qui(t.vid)}` : 'personne ne s\'en charge', t.pour && `avant le ${jourLong(t.pour)}`, estFaite(t, moi) ? 'fait' : 'pas encore fait'])}`), 1500),
-    bloc('Mes bagages', [['Valise', mien.valise], ['Sac à dos', mien.sac]].filter(([, l]) => l?.length).map(([n, l]) => `${n}, déjà dedans : ${l.filter(i => i.done).map(i => i.text).join(', ') || 'rien'}. Reste à mettre : ${l.filter(i => !i.done).map(i => i.text).join(', ') || 'rien'}.`), 1800),
+    bloc('Mes bagages', [...bagagesDe(mien).map((b, _, l) => [nomDuBagage(l, b), contenu(mien, b.id)]), ['Pas encore rangé dans un bagage', contenu(mien, SOL)]].filter(([, l]) => l.length).map(([n, l]) => `${n}, déjà dedans : ${l.filter(i => i.done).map(i => i.text).join(', ') || 'rien'}. Reste à mettre : ${l.filter(i => !i.done).map(i => i.text).join(', ') || 'rien'}.`), 1800),
     bloc('Qui apporte quoi pour le groupe', (trip.partage || []).map(o => `- ${o.text} : ${o.vid ? qui(o.vid) : 'personne encore'}`), 800),
     bloc('Courses', (trip.courses || []).map(o => `- ${court(o.texte, 60)} : ${o.pris ? 'acheté' : 'à acheter'}`), 800),
     // Les allergies et régimes n'y sont pas : ils ne partent jamais vers l'IA

@@ -88,13 +88,14 @@ const SECTIONS = [
     { q: "Comment fonctionne le budget ?", a: "Chacun a le sien. La page montre ce que le séjour te coûte à toi : tes dépenses, plus ta part de celles du groupe. Fixe ton budget, et elle te dit ce qu'il te reste." },
     OPTIONS.prevu && { q: "Comment savoir combien ça va coûter avant de réserver ?", a: "Dans 'Budget', remplis 'Combien ça va coûter ?' : le trajet, le logement, les repas, les activités. Choisis par personne, par jour ou pour tout le groupe. Le total de chacun suit ses jours et ses nuits. Tout le groupe voit et peut changer l'estimation, qui ne compte pas comme une dépense." },
     OPTIONS.ticket && { q: "Je peux juste photographier le ticket ?", a: "Oui. Dans 'Budget', clique sur 'Ajouter une dépense', puis 'Prendre le ticket en photo'. L'IA remplit la somme, la monnaie, le jour et la catégorie. Vérifie, puis ajoute. La photo n'est pas gardée." },
-    OPTIONS.monnaies && { q: "On a payé dans une autre monnaie ?", a: "Dans une dépense, choisis la monnaie et écris la somme payée sur place. Wagon 9 la convertit en euros au taux de ce jour-là. Ta banque a pris un autre taux ? Clique sur 'Changer le taux'. La monnaie est retenue pour la dépense suivante." },
+    OPTIONS.monnaies && { q: "On a payé dans une autre monnaie ?", a: "Dans une dépense, écris la somme payée sur place : la monnaie du pays est déjà choisie, et tu peux la changer. Wagon 9 la convertit en euros au taux de ce jour-là. Ta banque a pris un autre taux ? Clique sur 'Changer le taux'." },
+    OPTIONS.monnaies && { q: "Et si le séjour traverse plusieurs pays ?", a: "Chaque étape a sa monnaie. Le site la trouve d'après le pays, et tu peux la changer dans 'Budget', 'La monnaie de chaque étape', ou en modifiant le séjour. Les dépenses et les prix des activités prennent celle du jour. Les totaux et les remboursements restent en euros." },
     { q: "On ne paie pas tous le même prix ?", a: "Dans une dépense 'Pour le groupe', choisis 'Un montant par personne' et écris ce que chacun doit. Sinon, la somme est partagée entre les personnes choisies, selon les jours où elles sont là." },
     { q: "Comment fonctionnent les remboursements ?", a: "Wagon 9 calcule qui doit combien à qui, au centime près, avec le moins de virements possible. Quand c'est payé, clique sur 'C'est réglé'. Au dernier remboursement, on fête ça." },
     OPTIONS.rembourser && { q: "Comment rembourser quelqu'un, ou me faire rembourser ?", a: "Dans 'Budget', clique sur 'Comment me rembourser' et note ton lien de paiement (PayPal, Lydia, Revolut) ou ton IBAN. Tu choisis pour chaque séjour s'ils peuvent être montrés. Un ami qui te doit de l'argent touche 'Rembourser' : il voit ton lien ou ton IBAN et la somme exacte. Personne d'autre dans le groupe ne peut le voir. Wagon 9 ne touche jamais à l'argent." },
     OPTIONS.relance && { q: "Un ami oublie de me rembourser ?", a: "Dans 'Budget', à côté de ce qu'il te doit, clique sur 'Lui rappeler'. Un message poli est prêt, tu choisis où l'envoyer." },
     { q: "L'IA note aussi les prix ?", a: "Oui, ceux qui sont écrits sur tes billets, factures et confirmations. Avant d'enregistrer, vérifie chaque montant et choisis 'Pour moi' ou 'Pour le groupe'. Tu peux redonner un document : une dépense déjà notée est décochée. Les bons d'achat ne sont pas comptés, et si un prix n'est pas écrit, tu peux l'ajouter à la main." },
-    { q: "Je peux ajouter un prix aux activités ?", a: "Oui. Écris le prix par personne dans 'Prix (€)'. Si tu coches 'Ajouter au budget', Wagon 9 le multiplie par le nombre de personnes présentes ce jour-là. Si tu changes le prix, la dépense suit." },
+    { q: "Je peux ajouter un prix aux activités ?", a: "Oui. Dans 'Plus de détails', écris le prix par personne. Si tu coches 'Ajouter au budget', Wagon 9 le multiplie par le nombre de personnes présentes ce jour-là. Si tu changes le prix, la dépense suit." },
     { q: "Je peux lier une dépense à une activité ?", a: "Oui. Quand tu ajoutes ou modifies une dépense, choisis la journée puis l'activité." },
     { q: "Comment modifier ou supprimer une dépense ?", a: "Dans 'Budget', chaque dépense a ses boutons 'Modifier' et 'Supprimer'." },
   ]},
@@ -102,9 +103,11 @@ const SECTIONS = [
     { q: "Comment ne rien oublier avant de partir ?", a: "Sur la page Séjour, la liste 'À faire avant de partir' dit qui fait quoi, et pour quand. Choisis 'Chacun doit le faire' pour un papier que tout le monde doit envoyer. L'IA remplit le début de la liste quand tu lui donnes une page ou un e-mail." },
     OPTIONS.controleur && { q: "À quoi sert le contrôle avant départ ?", a: "Le site vérifie seul s'il manque un logement, un trajet, un dîner, ou si deux choses se chevauchent. 'Appeler le contrôleur' demande à l'IA de relire tout le séjour pour trouver le reste. Pour chaque point : 'Noter à faire' ou 'Ignorer'. Toi seul vois cette liste, et un appel compte pour une demande à l'IA." },
     OPTIONS.dessus && { q: "Comment ranger ma valise dessinée ?", a: "Touche une case : l'affaire tombe dedans et elle est cochée. Touche-la encore pour la ressortir. 'Vue de face' montre l'autre dessin." },
-    OPTIONS.meteoValise && { q: "La valise tient compte de la météo ?", a: "Oui. À partir de dix jours avant ton départ, la page Bagages compare la météo prévue à ta valise et te dit ce qu'il manque : bonnet, veste de pluie, crème solaire… Ajoute tout en un clic, ou réponds 'Pas besoin'." },
-    OPTIONS.conseils && { q: "L'IA peut m'aider à faire mes bagages ?", a: "Oui. Dans 'Bagages', clique sur 'Demander des idées'. L'IA regarde le programme, le lieu, la saison et ce que tu as déjà noté, puis propose quoi mettre dans la valise et le sac à dos. Ajoute ce qui te plaît : c'est rangé dans 'À mettre', et tu coches quand c'est dedans." },
+    OPTIONS.meteoValise && { q: "La valise tient compte de la météo ?", a: "Oui. À partir de dix jours avant ton départ, la page Bagages compare la météo prévue à tes bagages et te dit ce qu'il manque : bonnet, veste de pluie, crème solaire… Ajoute tout en un clic, ou réponds 'Pas besoin'." },
+    OPTIONS.conseils && { q: "L'IA peut m'aider à faire mes bagages ?", a: "Oui. Dans 'Bagages', clique sur 'Demander des idées'. L'IA regarde le programme, le lieu, la saison et ce que tu as déjà noté, puis propose quoi mettre dans tes bagages. Sans valise, elle propose moins de choses, et plus légères. Ajoute ce qui te plaît : c'est rangé dans 'À mettre', et tu coches quand c'est dedans." },
     { q: "Une affaire est notée deux fois, que faire ?", a: "Le site n'ajoute qu'une fois la même affaire, même écrite autrement ('Couteau' et '1 couteau'). S'il en reste, un encadré jaune apparaît au-dessus de la liste : 'N'en garder qu'un', 'Tout réunir', ou 'Garder les deux' si ce sont deux choses différentes." },
+    { q: "Je pars avec un seul sac, ou plusieurs valises ?", a: "En haut de 'Bagages', choisis combien de valises et de sacs à dos tu emportes. Chaque bagage a sa liste, et tu peux lui donner un nom, comme 'Soute' ou 'Cabine'. Chaque voyageur choisit les siens." },
+    { q: "Si j'enlève une valise, je perds ma liste ?", a: "Non. Ses affaires tombent par terre, sur le quai. Touche-les puis touche un bagage pour les ranger, ou range tout d'un coup. Pour passer des affaires d'un bagage à l'autre, ouvre le menu d'un bagage et choisis 'Transvaser'." },
     { q: "Quelle différence entre valise et sac ?", a: "La valise = ce que tu emportes pour tout le séjour. Le sac à dos = ce que tu prends chaque jour en rando/sortie. Coche une affaire : elle saute dans le bagage dessiné. Décoche-la : elle en ressort. Quand tout y est, la valise se ferme." },
     { q: "Chaque voyageur a sa propre liste ?", a: "Oui ! En haut de la page Bagages, tu verras les prénoms des voyageurs. Clique sur un prénom pour voir et modifier sa liste." },
     { q: "Qui apporte la crème solaire ?", a: "Dans 'Bagages', la liste 'Qui apporte quoi' sert aux affaires communes. Une personne clique sur 'Je prends', et tout le monde le voit." },
@@ -129,7 +132,7 @@ const ESSENTIEL = [
   ['Invite tes amis', 'Par e-mail, lien ou QR code, pour tout le séjour ou quelques jours.'],
   ['Remplissez le planning', "À la main, avec les idées de l'IA, ou en lui donnant vos billets."],
   ['Notez les dépenses', 'Ou prenez le ticket en photo. Wagon 9 calcule qui doit combien.'],
-  ['Préparez les bagages', "Une valise chacun, et une liste pour ce qui sert à tous."],
+  ['Préparez les bagages', "Valise, sac à dos ou les deux : chacun choisit. Une liste à part pour ce qui sert à tous."],
   ['Laisse-toi guider', "Sur place, la page Séjour affiche la suite de la journée, et ton téléphone te prévient avant un départ."],
 ]
 
@@ -176,7 +179,7 @@ export function FAQ() {
       <section id="questions" className="q9-bleu q9-aide"><div className="q9-in">
         <div className="q9-aide-tete">
           <h2>Une question ?</h2>
-          <input className="q9-cherche" type="search" aria-label="Chercher dans l'aide" value={cherche} onChange={e => setCherche(e.target.value)} placeholder="Billet, budget, inviter…" />
+          <input name="q9-chercher-dans-aide" className="q9-cherche" type="search" aria-label="Chercher dans l'aide" value={cherche} onChange={e => setCherche(e.target.value)} placeholder="Billet, budget, inviter…" />
         </div>
         <div className="q9-themes" role="group" aria-label="Thèmes">
           <button className="q9-pilule" aria-pressed={!mots.length && theme < 0} onClick={() => { setTheme(-1); setCherche('') }}>Tout</button>

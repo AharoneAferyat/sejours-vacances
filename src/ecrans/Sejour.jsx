@@ -1,3 +1,4 @@
+import { aEmporter, sansValise, ditBagages, dansMesBagages } from '../utils/bagages'
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import { Fenetre, Fond, Icon, Choix, ChampDate, Coche, Menu, Logo, Nouveautes } from './Elements'
 import { Dates, ChercheDates, Pistes } from './Pistes'
@@ -79,7 +80,7 @@ export function Taches({ trip, moi, onChange }) {
         </div>
         <div className="q9-carte">
           <form className="q9-envie" onSubmit={e => { e.preventDefault(); ajoute(texte) }}>
-            <input aria-label="Chose à faire" value={texte} maxLength={120} onChange={e => setTexte(e.target.value)} placeholder="Payer l'acompte" />
+            <input name="q9-chose-faire" aria-label="Chose à faire" value={texte} maxLength={120} onChange={e => setTexte(e.target.value)} placeholder="Payer l'acompte" />
             <button className="q9-btn q9-jaune">Ajouter</button>
           </form>
           <ul className="q9-groupe q9-taches">
@@ -233,7 +234,7 @@ export function Question({ trip, moi, setTab }) {
           </div>
           {!cours && idees.length > 0 && <div className="q9-idees">{idees.slice(0, fil.length ? 2 : 4).map(e => <button key={e} onClick={() => demande(e)}>{e}</button>)}</div>}
           <form className="q9-envie" onSubmit={e => { e.preventDefault(); demande(texte) }}>
-            <input aria-label="Ta question" value={texte} maxLength={300} onChange={e => setTexte(e.target.value)} placeholder="On part quand ?" />
+            <input name="q9-question" aria-label="Ta question" value={texte} maxLength={300} onChange={e => setTexte(e.target.value)} placeholder="On part quand ?" />
             <button className="q9-btn q9-jaune" disabled={!!cours}>Demander</button>
           </form>
           <p className="q9-erreur" role="alert">{erreur}</p>
@@ -297,7 +298,8 @@ const places = () => LARGES.find(([m]) => m.matches)?.[1] || 3
 const ecoute = f => { LARGES.forEach(([m]) => m.addEventListener('change', f)); return () => LARGES.forEach(([m]) => m.removeEventListener('change', f)) }
 
 const valiseDe = (trip, v) => {
-  const l = (trip.voyageurData?.[v.id]?.valise || []).filter(i => !i.consumed)
+  const mien = trip.voyageurData?.[v.id], l = aEmporter(mien).filter(i => !i.consumed)
+  if (sansValise(mien)) return !l.length ? 'Sac vide' : l.every(i => i.done) ? 'Sac prêt' : 'Sac en cours'
   return !l.length ? 'Valise vide' : l.every(i => i.done) ? 'Valise prête' : 'Valise en cours'
 }
 const Valisette = ({ prete }) => <svg aria-hidden="true" viewBox="-2 -2 44 44"><path d="M12 6V0H28V6" fill="none" stroke={prete ? '#ff7450' : '#fff'} strokeWidth="3" /><rect width="40" height="34" y="6" rx="6" fill={prete ? '#ff7450' : 'none'} stroke={prete ? '#ff7450' : '#fff'} strokeWidth="3" strokeDasharray={prete ? undefined : '5 4'} />{prete && <path d="M12 23L18 29L29 17" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}</svg>
@@ -319,7 +321,7 @@ export function TrainCopains({ trip, fini, onOuvrir }) {
           {l.map(p => (
             <li key={p.id}><button onClick={onOuvrir} className={p.la ? 'la' : undefined}>
               <span className="q9-fenetre">{p.la ? <Visage v={p.v} buste /> : <b aria-hidden="true">?</b>}</span>
-              <span className="q9-copain"><b>{p.nom}</b><small>{p.la ? !fini && <><Valisette prete={valiseDe(trip, p.v) === 'Valise prête'} />{valiseDe(trip, p.v)}</> : 'Pas encore à bord'}</small></span>
+              <span className="q9-copain"><b>{p.nom}</b><small>{p.la ? !fini && <><Valisette prete={['Valise prête', 'Sac prêt'].includes(valiseDe(trip, p.v))} />{valiseDe(trip, p.v)}</> : 'Pas encore à bord'}</small></span>
             </button></li>
           ))}
           {i === voies.length - 1 && <li className="q9-nez" aria-hidden="true"><svg viewBox="0 0 130 150" preserveAspectRatio="none"><path d="M0 0H8C70 0 104 84 126 128L130 150H0Z" fill="#fff" /><path d="M8 28H24C52 32 72 62 84 88H8Z" fill="#1f4668" /></svg></li>}
@@ -418,7 +420,7 @@ function SouvenirPhotos({ trip, uid, all }) {
               <h3>{day.label}</h3>
               <label className={`btn${plein || envoi ? ' plein' : ''}`} aria-busy={ici}>
                 {ici ? (envoi.sur > 1 ? `Photo ${envoi.n} sur ${envoi.sur}…` : 'Un instant…') : plein ? `${PAR_JOUR} photos, c'est complet` : 'Ajouter des photos'}
-                <input type="file" accept="image/*" multiple className="q9-cache" onChange={e => ajoutePhotos(day.id, e)} disabled={plein || !!envoi} aria-label={`Ajouter des photos, ${day.label}`} />
+                <input name="q9-file" type="file" accept="image/*" multiple className="q9-cache" onChange={e => ajoutePhotos(day.id, e)} disabled={plein || !!envoi} aria-label={`Ajouter des photos, ${day.label}`} />
               </label>
             </div>
             {photos.length > 0 && (
@@ -495,7 +497,7 @@ export function Dashboard({ lecteur, trip, complet, retrouve, uid, admin, chef, 
   // Les dates se cherchent à plusieurs, tant que personne n'est parti
   const cherche = OPTIONS.dispos && trip.dispos && !trip.closed && !fini && !(avant <= 0 && trip.startDate) && !trip.options?.length
   const peutDater = OPTIONS.dispos && chef && !trip.dispos && !trip.closed && !fini && !trip.options?.length && (avant === null || avant > 0) && (trip.voyageurs || []).length > 1
-  const manque = valise.filter(i => !i.done)
+  const manque = valise.filter(i => !i.done), mien = complet.voyageurData?.[monId]
 
   // Photos souvenirs, seulement une fois le séjour terminé
   useEffect(() => {
@@ -606,12 +608,12 @@ export function Dashboard({ lecteur, trip, complet, retrouve, uid, admin, chef, 
         <section className="q9-soleil">
           <div className="q9-in q9-duo">
             <div>
-              <h2>{!valise.length ? 'Ta valise est vide' : !manque.length ? 'Ta valise est prête' : manque.length === 1 ? 'Il manque une chose dans ta valise' : `Il manque ${enLettres(manque.length)} choses dans ta valise`}</h2>
-              {manque.length > 0 && <div className="q9-liste">{manque.slice(0, 5).map(i => <label key={i.id}><input type="checkbox" checked={false} onChange={() => onToggleValise(i.id)} /><span>{i.text}</span></label>)}</div>}
+              <h2>{!valise.length ? ditBagages(mien, 'vide') : !manque.length ? ditBagages(mien, 'prete') : manque.length === 1 ? `Il manque une chose ${dansMesBagages(mien)}` : `Il manque ${enLettres(manque.length)} choses ${dansMesBagages(mien)}`}</h2>
+              {manque.length > 0 && <div className="q9-liste">{manque.slice(0, 5).map(i => <label key={i.id}><input name="q9-checkbox" type="checkbox" checked={false} onChange={() => onToggleValise(i.id)} /><span>{i.text}</span></label>)}</div>}
               {OPTIONS.meteoValise && <MeteoEnBref trip={complet} vid={monId} />}
               <button className="q9-btn" onClick={() => setTab('bagages')}>Ouvrir les bagages</button>
             </div>
-            <Bagage type="valise" cle={trip.id + monId} items={valise} />
+            <Bagage type={sansValise(mien) ? 'sac' : 'valise'} cle={trip.id + monId + sansValise(mien)} items={valise} />
           </div>
         </section>
       )}

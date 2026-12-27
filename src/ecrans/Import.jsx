@@ -82,7 +82,7 @@ export function Depense({ d, onChange, onSupprime }) {
   return (
     <li className="q9-depense">
       <div className="q9-depense-nom">
-        {d.neuf ? <input value={d.titre} maxLength={90} autoFocus aria-label="Nom de la dépense" placeholder="Logement" onChange={e => onChange({ titre: e.target.value })} />
+        {d.neuf ? <input name="q9-nom-depense" value={d.titre} maxLength={90} autoFocus aria-label="Nom de la dépense" placeholder="Logement" onChange={e => onChange({ titre: e.target.value })} />
           : <Coche on={d.garde} onChange={garde => onChange({ garde })}>
             <b>{d.titre}</b>
             {d.deja ? <small>Déjà dans ton budget</small> : !d.montant ? <small className="q9-remplace">{d.ecrit ? `${d.ecrit} sur le document : écris le prix en euros` : "Le prix n'est pas écrit : ajoute-le si tu le connais"}</small> : d.devise && <small>{enDevise(d.montantDevise, d.devise)} sur le document, convertis au taux du jour</small>}
@@ -91,7 +91,7 @@ export function Depense({ d, onChange, onSupprime }) {
       </div>
       {d.garde && (
         <div className="q9-depense-prix">
-          <label><input value={d.montant} inputMode="decimal" maxLength={9} aria-label={`Montant de ${nom} en euros`} placeholder="0" onChange={e => onChange({ montant: e.target.value.replace(/[^\d,.]/g, ''), devise: undefined })} /> €</label>
+          <label><input name="q9-champ" value={d.montant} inputMode="decimal" maxLength={9} aria-label={`Montant de ${nom} en euros`} placeholder="0" onChange={e => onChange({ montant: e.target.value.replace(/[^\d,.]/g, ''), devise: undefined })} /> €</label>
           <Choix etiquette={`${nom}, pour qui`} value={d.pour} onChange={e => onChange({ pour: e.target.value })}>
             <option value="perso">Pour moi</option>
             <option value="common">Pour le groupe</option>
@@ -243,7 +243,7 @@ export function ImportSejour({ trip, vid, depart = '', onSave, onClose }) {
             <div className="form-group">
               <span className="q9-etiquette">Billets, PDF, captures d'écran</span>
               <label className="q9-fichiers">
-                <input type="file" multiple accept="application/pdf,image/*" onChange={e => { ajouteFichiers(e.target.files); e.target.value = '' }} />
+                <input name="q9-file" type="file" multiple accept="application/pdf,image/*" onChange={e => { ajouteFichiers(e.target.files); e.target.value = '' }} />
                 Choisir des fichiers
               </label>
               {fichiers.length > 0 && (

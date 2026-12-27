@@ -98,7 +98,7 @@ function Modifier({ resa, voyageurs, moi, trip, onSave, onClose }) {
         <div className="form-group">
           <span className="q9-etiquette">QR code</span>
           {r.codes?.length ? <p className="q9-code-pret">{r.codes.length > 1 ? `${r.codes.length} codes enregistrés` : 'Code enregistré'} <button type="button" className="q9-lien" onClick={() => setR(x => ({ ...x, codes: [] }))}>Enlever</button></p>
-            : <label className="q9-fichiers"><input type="file" accept="application/pdf,image/*" disabled={lecture} onChange={ajouteCode} />{lecture ? 'Je lis le billet…' : 'Choisir le billet (PDF ou photo)'}</label>}
+            : <label className="q9-fichiers"><input name="q9-file" type="file" accept="application/pdf,image/*" disabled={lecture} onChange={ajouteCode} />{lecture ? 'Je lis le billet…' : 'Choisir le billet (PDF ou photo)'}</label>}
         </div>
         <div className="form-group"><label htmlFor="resa-lien">Lien (facultatif)</label><input id="resa-lien" inputMode="url" maxLength={500} placeholder="https://…" {...champ('lien')} /></div>
         <div className="form-group"><label htmlFor="resa-note">Note (facultatif)</label><input id="resa-note" maxLength={300} placeholder="Prendre une pièce d'identité" {...champ('note')} /></div>
@@ -209,7 +209,7 @@ export function Traduire({ trip, moi, uid }) {
       <div>
         <h2>Un menu, un panneau ?</h2>
         <p>Prends-le en photo, l'IA le traduit.{OPTIONS.regimes && ' Sur un menu, les plats à éviter sont signalés d\'après les allergies et régimes notés.'}</p>
-        <input ref={photo} type="file" accept="image/*,application/pdf" className="q9-cache" tabIndex={-1} aria-label="Photo à traduire" onChange={prend} />
+        <input name="q9-photo-traduire" ref={photo} type="file" accept="image/*,application/pdf" className="q9-cache" tabIndex={-1} aria-label="Photo à traduire" onChange={prend} />
         <button className="q9-btn q9-jaune" disabled={etat?.cours} onClick={() => photo.current?.click()}>{etat?.cours ? 'Je lis la photo…' : lu ? 'Traduire une autre photo' : 'Traduire une photo'}</button>
         <p className="q9-erreur" role="alert">{etat?.erreur}</p>
       </div>
@@ -285,11 +285,11 @@ function BlockForm({ initial, onSave, onClose }) {
       </div>
       <div className="form-group">
         <label>Titre</label>
-        <input value={form.title} onChange={e => set('title', e.target.value)} placeholder="ex: Parking, urgences" />
+        <input name="q9-title" value={form.title} onChange={e => set('title', e.target.value)} placeholder="ex: Parking, urgences" />
       </div>
       <div className="form-group">
         <label>Contenu</label>
-        <textarea value={form.content} onChange={e => set('content', e.target.value)}
+        <textarea name="q9-content" value={form.content} onChange={e => set('content', e.target.value)}
           rows={6} placeholder={'• Info 1\n• Info 2\n\n**Texte en gras**\nhttps://lien.com'} />
       </div>
       <div className="form-group"><label htmlFor="info-qui">Pour qui ?</label><Choix id="info-qui" etiquette="Pour qui" value={form.prive ? 'moi' : ''} onChange={e => set('prive', e.target.value === 'moi')}><option value="">Pour le groupe</option><option value="moi">Pour moi</option></Choix></div>

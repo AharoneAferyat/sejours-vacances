@@ -61,12 +61,12 @@ export function AuthForm({ mode: first = 'signup', invite }) {
         <p className="q9-ou">ou avec ton e-mail</p>
       </>}
       <form onSubmit={submit}>
-        {mode === 'signup' && <label>Prénom<input required value={form.name} onChange={set('name')} autoComplete="given-name" maxLength={40} /></label>}
-        <label>E-mail<input required type="email" value={form.email} onChange={set('email')} autoComplete="email" /></label>
+        {mode === 'signup' && <label>Prénom<input name="name" required value={form.name} onChange={set('name')} autoComplete="given-name" maxLength={40} /></label>}
+        <label>E-mail<input name="email" required type="email" value={form.email} onChange={set('email')} autoComplete="email" /></label>
         {mode !== 'reset' && (
           <label>Mot de passe
             <span className="q9-mdp">
-              <input required type={visible ? 'text' : 'password'} value={form.password} onChange={set('password')} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />
+              <input name="password" required type={visible ? 'text' : 'password'} value={form.password} onChange={set('password')} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />
               <button type="button" onClick={() => setVisible(v => !v)}>{visible ? 'Cacher' : 'Voir'}</button>
             </span>
             {mode === 'signup' && <small>8 caractères minimum</small>}
@@ -368,10 +368,10 @@ export function Landing({ inscrire, onExemple, onCode, invited, inviteName, onCa
         <div className="q9-in q9-duo">
           <div>
             <h2>Rien n'est resté sur le lit</h2>
-            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, une valise par voyageur, et un sac à dos qui change selon la sortie du jour. L'IA dit ce qu'il te manque, et à dix jours du départ, la météo prévue complète la liste. Touche une affaire : elle tombe dans la valise. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
+            <p>Avant de partir, une liste dit qui réserve le train et qui paie l'acompte, et pour quand. Ensuite, chacun choisit ses valises et ses sacs à dos, et le sac du jour change selon la sortie. L'IA dit ce qu'il te manque, et à dix jours du départ, la météo prévue complète la liste. Touche une affaire : elle tombe dans la valise. Pour ce qui sert à tous, une seule personne s'en charge : Jo prend l'enceinte, Karim les cartes.</p>
             <div className="q9-liste">
               <b>Le sac de Manon pour mardi</b>
-              {SAC.map((t, i) => <label key={t}><input type="checkbox" checked={sac[i]} onChange={() => bascule(setSac, i)} /><span>{t}</span></label>)}
+              {SAC.map((t, i) => <label key={t}><input name="checkbox" type="checkbox" checked={sac[i]} onChange={() => bascule(setSac, i)} /><span>{t}</span></label>)}
             </div>
           </div>
           <Bagage type="sac" items={contenu} />

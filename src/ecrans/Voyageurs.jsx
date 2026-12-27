@@ -80,7 +80,7 @@ function AddEmailInline({ onAdd }) {
   const [email, setEmail] = useState('')
   return (
     <form className="add-row" onSubmit={e => { e.preventDefault(); onAdd(email); setEmail('') }}>
-      <input value={email} onChange={e => setEmail(e.target.value)} placeholder="prenom@exemple.com" type="email" required aria-label="Son e-mail" />
+      <input name="q9-son-mail" value={email} onChange={e => setEmail(e.target.value)} placeholder="prenom@exemple.com" type="email" required aria-label="Son e-mail" />
       <button className="btn btn-primary">Inviter</button>
     </form>
   )
@@ -214,12 +214,12 @@ export function VoyageursModal({ moi, uid, admin, lecteur, onDroits, onConfier, 
             <div className="form-group">
               <p style={{ fontSize: '.95rem', marginBottom: 10 }}>Pas besoin de compte : un enfant, ou un ami pas encore inscrit, compte quand même dans les partages. S'il s'inscrit plus tard, il retrouvera sa place.</p>
               <label>Prénom *</label>
-              <input value={name} onChange={e => setName(e.target.value)} placeholder="ex: Sarah, Papa…"
+              <input name="q9-sarah-papa" value={name} onChange={e => setName(e.target.value)} placeholder="ex: Sarah, Papa…"
                 onKeyDown={e => e.key === 'Enter' && handleAdd()} autoFocus />
             </div>
             {canInvite && <div className="form-group">
               <label>E-mail (facultatif) : l'invitation arrive dans son compte</label>
-              <input value={email} onChange={e => setEmail(e.target.value)} placeholder="prenom@exemple.com" type="email" />
+              <input name="q9-prenom-exemple-com" value={email} onChange={e => setEmail(e.target.value)} placeholder="prenom@exemple.com" type="email" />
             </div>}
             <DayPicker trip={trip} value={newDays} onChange={setNewDays} label="Pour quels jours ?" />
             <div style={{ display: 'flex', gap: '.4rem' }}>

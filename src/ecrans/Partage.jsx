@@ -1,3 +1,4 @@
+import { aEmporter, sansValise } from '../utils/bagages'
 import { useState, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { Fenetre, Fond, Logo, Coche } from './Elements'
@@ -148,7 +149,7 @@ export function Discord({ trip, texte, onChange }) {
       {url ? <><button className="btn btn-primary" disabled={!texte.trim() || texte.length > 2000 || etat === 'Envoi…'} onClick={envoie}>Envoyer dans le salon</button><button className="q9-lien" onClick={() => { onChange({ discord: '' }); setEtat('') }}>Changer de salon</button></> : (
         <details><summary>Envoyer directement dans un salon</summary>
           <p>Dans Discord : Modifier le salon, Intégrations, Webhooks, Nouveau webhook, puis « Copier l'URL ». Les voyageurs du séjour pourront s'en servir.</p>
-          <form className="add-row" onSubmit={relie}><input aria-label="Adresse du salon Discord" inputMode="url" value={adresse} onChange={e => setAdresse(e.target.value)} placeholder="https://discord.com/api/webhooks/…" /><button className="btn btn-primary">Relier</button></form></details>)}
+          <form className="add-row" onSubmit={relie}><input name="q9-adresse-salon-discord" aria-label="Adresse du salon Discord" inputMode="url" value={adresse} onChange={e => setAdresse(e.target.value)} placeholder="https://discord.com/api/webhooks/…" /><button className="btn btn-primary">Relier</button></form></details>)}
       <p role="status">{etat}</p>
     </div>
   )
@@ -170,7 +171,7 @@ export function Imprimer({ trip, moi, onClose }) {
   }, [])
   const la = d => !perso || isThere(moi, d, trip), dates = tripDates(trip).filter(la), jours = daysOf(trip).filter(d => d.date && la(d.date)).sort((a, b) => a.date.localeCompare(b.date)), lieux = trip.destinations?.length ? trip.destinations : [{ name: trip.destination, accommodation: trip.accommodation, accommodationPhone: trip.accommodationPhone }]
   const resas = rangeResas((trip.resas || []).filter(r => (perso ? r.prive || !r.vid || r.vid === vid : !r.prive))), infos = (trip.infoBlocks || []).filter(b => perso || !b.prive)
-  const taches = perso ? rangeTaches((trip.taches || []).filter(t => pourMoi(t, vid) && !estFaite(t, vid)), vid) : [], valise = (perso && trip.voyageurData?.[vid]?.valise) || [], achats = perso ? (trip.courses || []).filter(c => c.prive && !c.pris) : []
+  const taches = perso ? rangeTaches((trip.taches || []).filter(t => pourMoi(t, vid) && !estFaite(t, vid)), vid) : [], valise = perso ? aEmporter(trip.voyageurData?.[vid]) : [], achats = perso ? (trip.courses || []).filter(c => c.prive && !c.pris) : []
   const cases = l => <ul className="q9-feuille-cases">{l.map(x => <li key={x.id}><i className={x.fait ? 'fait' : undefined} /><span>{x.nom}</span></li>)}</ul>
   return createPortal(
     <div className="q9 q9-feuille" role="dialog" aria-modal="true" aria-label="Programme à imprimer">
@@ -194,7 +195,7 @@ export function Imprimer({ trip, moi, onClose }) {
             {perso && r.codes?.map((c, i) => <Code key={i} code={c} />)}</div>))}</section>}
         {taches.length > 0 && <section><h2>À faire avant de partir</h2>{cases(taches.map(t => ({ id: t.id, nom: t.texte + (t.pour ? `, avant le ${jourNumero(t.pour).toLowerCase()}` : '') })))}</section>}
         {infos.length > 0 && <section><h2>Bon à savoir</h2>{infos.map(b => <div key={b.id} className="q9-feuille-info"><h3>{b.title}</h3><p>{simple(b.content)}</p></div>)}</section>}
-        {valise.length > 0 && <section><h2>Ma valise</h2>{cases(valise.map(o => ({ id: o.id, fait: o.done, nom: o.text })))}</section>}
+        {valise.length > 0 && <section><h2>{sansValise(trip.voyageurData?.[vid]) ? 'Mon sac à dos' : 'Ma valise'}</h2>{cases(valise.map(o => ({ id: o.id, fait: o.done, nom: o.text })))}</section>}
         {achats.length > 0 && <section><h2>Mes achats</h2>{cases(achats.map(c => ({ id: c.id, nom: c.texte })))}</section>}
         <footer>Urgences : 112. Programme fait avec Wagon 9.</footer>
       </article>

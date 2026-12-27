@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { getTodayStr, genId, lisTexte, liensDans } from './utils/base'
+import { getTodayStr, genId, lisTexte, retiens, liensDans } from './utils/base'
 import { validateShareCode, removeMember, uninviteEmail, confieSejour } from './firebase'
 import { OPTIONS } from './options'
 import { BLOQUE } from './utils/robots'
@@ -10,6 +10,8 @@ import { TripHeader, gareDe, useTrain } from './ecrans/EnTete'
 import { passe, montreLigne, useEnLigne, entretient } from './utils/appareil'
 import { JoinTripModal, Landing } from './ecrans/Accueil'
 import { useWeather, geocodeAddress } from './hooks/useWeather'
+import { cleFuseau } from './utils/monnaies'
+import { aEmporter, surAffaire } from './utils/bagages'
 import { Logo, Vide } from './ecrans/Elements'
 import { typeDe } from './data/defaults'
 import { actionsDe } from './utils/actions'
@@ -142,7 +144,7 @@ function Appli({ store, inscrire, onExemple }) {
 
   // Multi-destination resolution
   const isMultiDest = trip?.destinations?.length > 0
-  const destinations = isMultiDest ? trip.destinations : (trip ? [{ id: 'default', name: trip.destination, startDate: trip.startDate, endDate: trip.endDate, color: trip.color, lat: trip.lat, lon: trip.lon, headerPhoto: trip.headerPhoto, accommodation: trip.accommodation, accommodationPhone: trip.accommodationPhone, days: trip.days || [] }] : [])
+  const destinations = isMultiDest ? trip.destinations : (trip ? [{ id: 'default', name: trip.destination, startDate: trip.startDate, endDate: trip.endDate, color: trip.color, lat: trip.lat, lon: trip.lon, devise: trip.devise || '', headerPhoto: trip.headerPhoto, accommodation: trip.accommodation, accommodationPhone: trip.accommodationPhone, days: trip.days || [] }] : [])
   const activeDest = destinations[activeDestIdx] || destinations[0] || null
   // Scoped data from active destination
   const destDays = isMultiDest ? (activeDest?.days || []) : (trip?.days || [])
@@ -195,6 +197,8 @@ function Appli({ store, inscrire, onExemple }) {
 
   // ALL hooks must be called before any conditional returns (React rules of hooks)
   const { weather: meteo } = useWeather(destLat, destLon)
+  // Le fuseau du lieu dit aussi quelle monnaie on y utilise
+  useEffect(() => { const cle = cleFuseau(destLat, destLon); if (cle && meteo?.zone) retiens(cle, meteo.zone) }, [destLat, destLon, meteo?.zone])
 
   // Arrivée par un lien d'invitation, sans être connecté : on affiche le nom du séjour
   useEffect(() => {
@@ -272,7 +276,7 @@ function Appli({ store, inscrire, onExemple }) {
   // Mon voyageur : l'écran Bagages peut montrer la valise d'un autre, pas l'accueil ni mes dépenses perso
   const monId = tripVoyageurs.find(v => v.uid && v.uid === uid)?.id || vid
   const affaires = trip?.voyageurData?.[vid] || {}
-  const maValise = trip?.voyageurData?.[monId]?.valise || []
+  const mesAffaires = trip?.voyageurData?.[monId] || {}, maValise = aEmporter(mesAffaires)
   const autre = monId !== vid ? tripVoyageurs.find(v => v.id === vid)?.name : ''
   const depense = trip ? monCout(trip, monId).total : 0
   const selectTrip = id => { if (isAdminManaging) { admin.choisit(id); if (gareDe(tab) < 0) setTab('dashboard') } else if (id !== trip?.id || gareDe(cible.current) < 0) passe(() => { store.setActiveTrip(id); window.scrollTo(0, 0); if (gareDe(cible.current) < 0) poseTab('dashboard') }) }
@@ -350,7 +354,7 @@ function Appli({ store, inscrire, onExemple }) {
         arrivee={trip && (moiLa ? datesOf(moiLa, trip) : tripDates(trip))[0]} onChange={programme}
         mesDates={moiLa && isPartial(moiLa, trip) ? datesOf(moiLa, trip) : null}
         lecteur={lecteur} onDiscord={modifie} onFamille={modifieComptes} tab={tab} setTab={setTab} train={train} trip={normalizedTrip} trips={trips} days={tousPlanning ? destDays : seulementMoi(destDays, monId)} depense={depense}
-        valise={tab !== 'bagages' ? maValise : affaires.valise || []} valiseDe={autre}
+        valise={tab !== 'bagages' ? maValise : aEmporter(affaires)} mien={tab !== 'bagages' ? mesAffaires : affaires} valiseDe={autre}
         uid={uid} gestion={isAdminManaging} exemple={store.exemple && store} userName={me.name} visage={{ name: me.name, avatar: monVisage }} initiale={me.name.charAt(0).toUpperCase()}
         invitations={store.invitations.length} isAdmin={store.isAdmin} syncing={store.syncing}
         etapes={isMultiDest ? destinations : []} etape={activeDestIdx} setEtape={setActiveDestIdx} onAddEtape={() => (lecteur ? garde() : setShowAddDest(true))}
@@ -394,7 +398,7 @@ function Appli({ store, inscrire, onExemple }) {
               key={trip.id} lecteur={lecteur} complet={trip} retrouve={OPTIONS.prenoms && !isAdminManaging && store.verrou === true} trip={{ ...normalizedTrip, days: seulementMoi(normalizedTrip.days, monId) }} uid={uid} admin={isAdminManaging} monId={monId} sac={trip.voyageurData?.[monId]?.sac || []}
               onChange={modifie} chef={peutInviter}
               valise={maValise} depense={depense} lieu={destName || trip.name}
-              onToggleValise={id => modifie(t => ({ voyageurData: { ...t.voyageurData, [monId]: { ...t.voyageurData?.[monId], valise: (t.voyageurData?.[monId]?.valise || []).map(i => (i.id === id ? { ...i, done: !i.done } : i)) } } }))}
+              onToggleValise={id => modifie(t => ({ voyageurData: { ...t.voyageurData, [monId]: surAffaire(t.voyageurData?.[monId] || {}, id, i => ({ ...i, done: !i.done })) } }))}
               onUpdateActivity={(dayId, actId, fn) => surActivite(dayId, actId, a => [{ ...a, ...fn(a) }])}
               onUpdateTrip={enregistre}
               onScrollToDay={dayId => { setActiveDestIdx(Math.max(0, destinations.findIndex(d => d.days?.some(x => x.id === dayId)))); setScrollToDayId(dayId); setTab('planning') }}
@@ -414,7 +418,7 @@ function Appli({ store, inscrire, onExemple }) {
 
         {/* BUDGET */}
         {tab === 'budget' && trip && (
-            <Budget uid={isAdminManaging || store.exemple ? null : store.uid} trip={normalizedTrip} voyageurs={trip.voyageurs || []} activeVoyageurId={monId} onUpdate={modifieComptes} ouvre={depenseOuverte} onOuvert={() => setDepenseOuverte(false)} />
+            <Budget uid={isAdminManaging || store.exemple ? null : store.uid} trip={normalizedTrip} voyageurs={trip.voyageurs || []} activeVoyageurId={monId} onUpdate={modifieComptes} onProgramme={programme} ouvre={depenseOuverte} onOuvert={() => setDepenseOuverte(false)} />
         )}
 
         {/* BAGAGES */}

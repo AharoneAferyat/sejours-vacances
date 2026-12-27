@@ -95,7 +95,7 @@ export function Pistes({ trip, uid, monId, onChange }) {
           })}
         </ul>
         <form className="q9-envie" onSubmit={ajoute}>
-          <input aria-label="Lien d'un autre séjour" inputMode="url" value={lien} onChange={e => { setLien(e.target.value); setEtat('') }} placeholder="Colle le lien d'un autre séjour" disabled={etat === 'lecture'} />
+          <input name="q9-lien-autre-sejour" aria-label="Lien d'un autre séjour" inputMode="url" value={lien} onChange={e => { setLien(e.target.value); setEtat('') }} placeholder="Colle le lien d'un autre séjour" disabled={etat === 'lecture'} />
           <button className="q9-btn" disabled={etat === 'lecture'}>{etat === 'lecture' ? 'Je lis la page…' : 'Ajouter'}</button>
         </form>
         {etat && etat !== 'lecture' && <p role="alert">{etat}</p>}

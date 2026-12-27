@@ -89,7 +89,7 @@ export function AdminPanel({ uid, onOuvrir }) {
           <button aria-pressed={vue === 'comptes'} onClick={() => setVue('comptes')}>{users.length} compte{pluriel(users.length)}</button>
           <button aria-pressed={vue === 'sejours'} onClick={() => setVue('sejours')}>{trips.length} séjour{pluriel(trips.length)}</button>
         </div>
-        <input className="q9-champ" type="search" aria-label="Rechercher" placeholder="Prénom, e-mail, séjour" value={cherche} onChange={e => setCherche(e.target.value)} />
+        <input name="q9-rechercher" className="q9-champ" type="search" aria-label="Rechercher" placeholder="Prénom, e-mail, séjour" value={cherche} onChange={e => setCherche(e.target.value)} />
       </div>
 
       {vue === 'comptes' ? (

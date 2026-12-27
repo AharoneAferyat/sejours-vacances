@@ -197,7 +197,7 @@ function Affaire({ m, x, y, e }) {
 }
 const Posee = ({ i, p, type, m }) => { const [x, y, e] = lieu(type, p); return <Affaire m={m || { texte: i.text }} x={x} y={y} e={e} /> }
 
-const Valise = ({ derriere, devant }) => (
+export const Valise = ({ derriere, devant }) => (
   <>
     <ellipse cx="200" cy="420" rx="176" ry="13" fill="#1d1838" opacity=".16" />
     <g className="b-couvercle">
@@ -214,7 +214,7 @@ const Valise = ({ derriere, devant }) => (
   </>
 )
 
-const Sac = ({ derriere, dehors, haut, devant, rabat }) => (
+export const Sac = ({ derriere, dehors, haut, devant, rabat }) => (
   <>
     <ellipse cx="200" cy="420" rx="150" ry="13" fill="#1d1838" opacity=".16" />
     <path d="M150 92C150 32 250 32 250 92" fill="none" stroke="#1d1838" strokeWidth="14" />
@@ -231,6 +231,8 @@ const Sac = ({ derriere, dehors, haut, devant, rabat }) => (
     {devant}
   </>
 )
+// Le quai montre déjà les affaires qui sautent : pas besoin d'une deuxième scène
+const quaiEnVue = () => { const r = document.querySelector('.q9-quai')?.getBoundingClientRect(); return !!r && r.bottom > 160 && r.top < window.innerHeight - 160 }
 // L'autre bagage, en petit, qui vient chercher ce qu'on lui passe
 const Voisin = ({ type }) => (
   <g className="b-voisin"><g transform="translate(286 296) scale(.36)">{type === 'valise' ? <Sac dehors={{}} /> : <Valise />}</g></g>
@@ -305,7 +307,7 @@ export function Bagage({ type, items = [], autre = [], cle = '' }) {
       {rendu(false)}
       {/* La liste est longue : si le dessin est hors de vue, une petite copie vient jouer la scène dans un coin */}
       {/* Posée sur la page entière : dans la section, l'effet de défilement la décalerait hors de l'écran */}
-      {!visible && bouge.length > 0 && createPortal(<div className="q9-bagage-coin" aria-hidden="true">{rendu(true)}</div>, document.body)}
+      {!visible && !quaiEnVue() && bouge.length > 0 && createPortal(<div className="q9-bagage-coin" aria-hidden="true">{rendu(true)}</div>, document.body)}
     </div>
   )
 }

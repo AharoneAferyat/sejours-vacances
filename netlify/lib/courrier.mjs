@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer'
 import { datesOf, tripDates, presenceText, rdvDu, texteRdv, resasDu, rangeTaches, resteAFaire } from '../../src/utils/sejour.js'
+import { aEmporter, sansValise } from '../../src/utils/bagages.js'
 import { jour, langueDe } from './base.mjs'
 
 // ─── courrier ──────────────────────────────────────────────────────────
@@ -12,7 +13,7 @@ export const facteur = () => {
   return { envoie: m => t.sendMail({ from: { name: 'Wagon 9', address: de }, ...m }), ferme: () => t.close() }
 }
 
-export const SITE = () => process.env.URL || 'https://quai9.netlify.app'
+export const SITE = () => process.env.URL || 'https://wagon9.netlify.app'
 const sur = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const ligne = t => String(t ?? '').replace(/[\r\n]+/g, ' ').trim()
 
@@ -87,7 +88,7 @@ export function rappel(sejour, moi, reste, langue = 'fr') {
   const lieu = sejour.destination || sejour.name
   const programme = (sejour.destinations?.length ? sejour.destinations.flatMap(d => d.days || []) : sejour.days || []).find(d => d.date === date)?.activities?.filter(a => !a.skipped) || []
   const taches = rangeTaches(resteAFaire(sejour, moi.id), moi.id)
-  const valise = (sejour.voyageurData?.[moi.id]?.valise || []).filter(i => !i.done)
+  const mien = sejour.voyageurData?.[moi.id], valise = aEmporter(mien).filter(i => !i.done), sac = sansValise(mien)
   if (langue === 'en') return met({
     langue, objet: reste === 1 ? `It's tomorrow: ${sejour.name}` : `One week to go: ${sejour.name}`,
     titre: reste === 1 ? `${lieu}, it's tomorrow` : `${lieu}, in one week`,
@@ -97,7 +98,7 @@ export function rappel(sejour, moi, reste, langue = 'fr') {
       { titre: 'Tickets and bookings', points: resasDu(sejour, date, moi.id).map(r => [[r.heure, r.titre].filter(Boolean).join(' '), r.ref && `reference ${r.ref}`, r.lieu, r.note].filter(Boolean).join(', ')) },
       { titre: 'Still to do', points: taches.slice(0, 8).map(t => `${t.texte}${t.pour ? ` (by ${jour(t.pour, langue)})` : ''}`) },
       ...(reste === 1 ? [{ titre: "Tomorrow's plan", points: programme.slice(0, 8).map(a => [a.startTime, a.title].filter(Boolean).join(' ')) }] : []),
-      { titre: 'In your suitcase', points: valise.length ? [`${valise.length > 1 ? `${valise.length} things are missing` : 'One thing is missing'}: ${valise.slice(0, 6).map(i => i.text).join(', ')}${valise.length > 6 ? '…' : '.'}`] : [] },
+      { titre: sac ? 'In your backpack' : 'In your suitcase', points: valise.length ? [`${valise.length > 1 ? `${valise.length} things are missing` : 'One thing is missing'}: ${valise.slice(0, 6).map(i => i.text).join(', ')}${valise.length > 6 ? '…' : '.'}`] : [] },
     ],
     bouton: 'Open my trip', pied: "You're getting this email because you're part of this trip on Wagon 9. To stop them: My account, My details, Email reminders.",
   })
@@ -110,7 +111,7 @@ export function rappel(sejour, moi, reste, langue = 'fr') {
       { titre: 'Billets et réservations', points: resasDu(sejour, date, moi.id).map(r => [[r.heure, r.titre].filter(Boolean).join(' '), r.ref && `référence ${r.ref}`, r.lieu, r.note].filter(Boolean).join(', ')) },
       { titre: 'Encore à faire', points: taches.slice(0, 8).map(t => `${t.texte}${t.pour ? ` (avant le ${jour(t.pour)})` : ''}`) },
       ...(reste === 1 ? [{ titre: 'Au programme demain', points: programme.slice(0, 8).map(a => [a.startTime, a.title].filter(Boolean).join(' ')) }] : []),
-      { titre: 'Dans ta valise', points: valise.length ? [`${valise.length > 1 ? `Il manque ${valise.length} choses` : 'Il manque une chose'} : ${valise.slice(0, 6).map(i => i.text).join(', ')}${valise.length > 6 ? '…' : '.'}`] : [] },
+      { titre: sac ? 'Dans ton sac à dos' : 'Dans ta valise', points: valise.length ? [`${valise.length > 1 ? `Il manque ${valise.length} choses` : 'Il manque une chose'} : ${valise.slice(0, 6).map(i => i.text).join(', ')}${valise.length > 6 ? '…' : '.'}`] : [] },
     ],
     bouton: 'Ouvrir mon séjour', pied: PIED,
   })

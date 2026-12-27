@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { ecart, jourSemaine, enListe, nombre, sansAccents, cap, heureDite, jourMois, enMinutes, ajouteJours, getTodayStr, lis, retiens, lisTexte } from '../utils/base'
 import { geocodeAddress, useWeather } from '../hooks/useWeather'
+import { cleFuseau } from '../utils/monnaies'
 import { exemple } from '../utils/exemple'
 import { datesOf, daysOf, seulementMoi } from '../utils/sejour'
 import { typeDe } from '../data/defaults'
@@ -368,7 +369,7 @@ function useHeure() {
 
 // Le fuseau du lieu vient avec la météo. On le garde pour que l'heure reste juste sans réseau.
 export function useFuseau(lat, lon, zone) {
-  const cle = lat && lon ? `q9_fuseau:${(+lat).toFixed(1)},${(+lon).toFixed(1)}` : ''
+  const cle = cleFuseau(lat, lon)
   useEffect(() => { if (cle && zone) retiens(cle, zone) }, [cle, zone])
   if (zone || !cle) return zone || ''
   return lisTexte(cle)

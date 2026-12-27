@@ -168,11 +168,11 @@ export function copieSejour(trip, { nom, debut, monVid }) {
     id: genId('day'), date: decale(d.date), label: formatDate(decale(d.date)), type: d.type || 'rando', validated: false,
     activities: (d.activities || []).filter(a => !a.skipped).map(a => ({ ...a, id: genId('act'), done: false, skipped: false, notes: [] })),
   }))
-  const vide = l => (l || []).map(i => ({ ...i, id: genId('obj'), done: false }))
+  const vide = l => (l || []).map(i => ({ ...i, id: genId('obj'), done: false, ...(i.bag === 'sol' && { bag: '' }) }))
   const mien = trip.voyageurData?.[monVid] || {}
   return {
     sejour: {
-      id: genId('trip'), name: nom.trim() || trip.name, subtitle: trip.subtitle || '', destination: trip.destination || '', accommodation: trip.accommodation || '', accommodationPhone: trip.accommodationPhone || '',
+      id: genId('trip'), name: nom.trim() || trip.name, subtitle: trip.subtitle || '', destination: trip.destination || '', accommodation: trip.accommodation || '', accommodationPhone: trip.accommodationPhone || '', devise: trip.devise || '',
       startDate: debut, endDate: trip.destinations?.length ? decale(rangeEtapes(trip.destinations).endDate) : decale(trip.endDate), color: trip.color, lat: trip.lat ?? null, lon: trip.lon ?? null, headerPhoto: trip.headerPhoto || null,
       ...(trip.decor && { decor: trip.decor }), ...(trip.budget && { budget: trip.budget }),
       days: jours(trip.days), infoBlocks: (trip.infoBlocks || []).filter(b => !b.prive).map(b => ({ ...b, id: genId('info') })),
@@ -181,7 +181,7 @@ export function copieSejour(trip, { nom, debut, monVid }) {
       ...(trip.prevu && { prevu: trip.prevu }), ...(trip.corvees?.liste?.length && { corvees: { liste: trip.corvees.liste, tours: [] } }),
       partage: (trip.partage || []).map(o => ({ id: genId('grp'), text: o.text, vid: '' })),
     },
-    bagages: { valise: vide(mien.valise), sac: vide(mien.sac) },
+    bagages: { valise: vide(mien.valise), sac: vide(mien.sac), ...(mien.bagages && { bagages: mien.bagages }) },
   }
 }
 

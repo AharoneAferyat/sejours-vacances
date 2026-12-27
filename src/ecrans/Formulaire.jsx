@@ -6,6 +6,7 @@ import { ecart, jourCourt, getDaysBetween, getTodayStr, genId, formatDate } from
 import { avertir, demander } from '../utils/dire'
 import { DECORS, decorDe, couleurs, Paysage } from './Dessins'
 import { rangeEtapes } from '../utils/actions'
+import { MonnaieEtape } from './Monnaies'
 import { geocodeAddress } from '../hooks/useWeather'
 import { invitedDaysOf, inviteEmail } from '../firebase'
 import { tripDates } from '../utils/sejour'
@@ -16,7 +17,7 @@ const COLORS = ['#0F6E56','#185FA5','#A32D2D','#BA7517','#7C3AED','#0891B2','#BE
 
 export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
   // Séjour à étapes : le haut du formulaire est la première étape
-  const [initial] = useState(() => { const d = brut?.destinations?.[0]; return d ? { ...brut, destination: d.name, startDate: d.startDate, endDate: d.endDate, color: d.color, lat: d.lat, lon: d.lon, headerPhoto: d.headerPhoto, accommodation: d.accommodation, accommodationPhone: d.accommodationPhone, days: d.days || [] } : brut })
+  const [initial] = useState(() => { const d = brut?.destinations?.[0]; return d ? { ...brut, destination: d.name, startDate: d.startDate, endDate: d.endDate, color: d.color, lat: d.lat, lon: d.lon, devise: d.devise, headerPhoto: d.headerPhoto, accommodation: d.accommodation, accommodationPhone: d.accommodationPhone, days: d.days || [] } : brut })
   const [form, setForm] = useState(() => initial ? {
     name: initial.name, subtitle: initial.subtitle || '',
     destination: initial.destination || '',
@@ -24,11 +25,11 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
     accommodationPhone: initial.accommodationPhone || '',
     startDate: initial.startDate || '', endDate: initial.endDate || '',
     color: initial.color || '#0F6E56', decor: initial.decor || '',
-    lat: initial.lat || null, lon: initial.lon || null,
+    lat: initial.lat || null, lon: initial.lon || null, devise: initial.devise || '',
   } : {
     name: '', subtitle: '', destination: '', accommodation: '',
     accommodationPhone: '', startDate: '', endDate: '',
-    color: '#185FA5', decor: '', lat: null, lon: null,
+    color: '#185FA5', decor: '', lat: null, lon: null, devise: '',
   })
 
   // Multi-destination: extra destinations (the first one uses main form fields)
@@ -37,7 +38,7 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
     existingDests.length > 1 ? existingDests.slice(1).map(d => ({
       id: d.id, name: d.name || '', startDate: d.startDate || '', endDate: d.endDate || '',
       accommodation: d.accommodation || '', accommodationPhone: d.accommodationPhone || '', color: d.color || '#A32D2D',
-      lat: d.lat || null, lon: d.lon || null,
+      lat: d.lat || null, lon: d.lon || null, devise: d.devise || '',
     })) : []
   )
 
@@ -45,7 +46,7 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
   const [geocoding, setGeocoding] = useState(false)
   const [geoResult, setGeoResult] = useState(null)
   // Nouvelle ville : l'ancienne position ne vaut plus rien, elle sera recherchée automatiquement
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v, ...(k === 'destination' && v !== f.destination ? { lat: null, lon: null } : {}) }))
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v, ...(k === 'destination' && v !== f.destination ? { lat: null, lon: null, devise: '' } : {}) }))
 
   const nbDays = form.startDate && form.endDate && form.endDate >= form.startDate
     ? getDaysBetween(form.startDate, form.endDate).length : null
@@ -111,7 +112,7 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
 
     onSave({ id: initial?.id || genId('trip'), ...form, days, ...(extraDests.length > 0 ? {
       ...(extraDests.some(d => d.name === brut?.destination) ? { destination: brut.destination } : {}), ...rangeEtapes([
-        { id: existingDests[0]?.id || 'dest_main', name: form.destination, startDate: form.startDate, endDate: form.endDate, color: form.color, lat: form.lat, lon: form.lon, headerPhoto: initial?.headerPhoto || null, accommodation: form.accommodation, accommodationPhone: form.accommodationPhone, days },
+        { id: existingDests[0]?.id || 'dest_main', name: form.destination, startDate: form.startDate, endDate: form.endDate, color: form.color, lat: form.lat, lon: form.lon, devise: form.devise, headerPhoto: initial?.headerPhoto || null, accommodation: form.accommodation, accommodationPhone: form.accommodationPhone, days },
         ...extraDests.map(ed => {
           const edDates = ed.startDate && ed.endDate ? getDaysBetween(ed.startDate, ed.endDate) : []
           const existDest = existingDests.find(d => d.id === ed.id)
@@ -124,7 +125,7 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
           } else {
             edDays = edDates.sort().map(date => ({ id: genId('day'), date, label: formatDate(date), validated: false, activities: [] }))
           }
-          return { id: ed.id || genId('dest'), name: ed.name, startDate: ed.startDate, endDate: ed.endDate, color: ed.color, lat: ed.lat, lon: ed.lon, headerPhoto: existDest?.headerPhoto || null, accommodation: ed.accommodation, accommodationPhone: ed.accommodationPhone || '', days: edDays }
+          return { id: ed.id || genId('dest'), name: ed.name, startDate: ed.startDate, endDate: ed.endDate, color: ed.color, lat: ed.lat, lon: ed.lon, devise: ed.devise || '', headerPhoto: existDest?.headerPhoto || null, accommodation: ed.accommodation, accommodationPhone: ed.accommodationPhone || '', days: edDays }
         })
       ]),
     } : existingDests.length ? { destinations: [] } : {}) })
@@ -139,12 +140,12 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
 
         <div className="form-group">
           <label>Nom du séjour *</label>
-          <input value={form.name} onChange={e => set('name', e.target.value)} placeholder="ex: Val d'Isère, Barcelone…" />
+          <input name="q9-name" value={form.name} onChange={e => set('name', e.target.value)} placeholder="ex: Val d'Isère, Barcelone…" />
         </div>
 
         <div className="form-group">
           <label>Sous-titre</label>
-          <input value={form.subtitle} onChange={e => set('subtitle', e.target.value)} placeholder="ex: Lacs & Cascades" />
+          <input name="q9-subtitle" value={form.subtitle} onChange={e => set('subtitle', e.target.value)} placeholder="ex: Lacs & Cascades" />
         </div>
 
         <div className="form-row">
@@ -167,13 +168,13 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
 
         <div className="form-group">
           <label>Adresse hébergement</label>
-          <input value={form.accommodation} onChange={e => set('accommodation', e.target.value)}
+          <input name="accommodation" value={form.accommodation} onChange={e => set('accommodation', e.target.value)}
             placeholder="ex: 116 Avenue Olympique" />
         </div>
 
         <div className="form-group">
           <label>Destination (ville)</label>
-          <input value={form.destination} onChange={e => set('destination', e.target.value)}
+          <input name="q9-destination" value={form.destination} onChange={e => set('destination', e.target.value)}
             placeholder="ex: Val d'Isère, Barcelone…" />
         </div>
 
@@ -188,9 +189,14 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
           )}
         </div>
 
+        {OPTIONS.monnaies && <div className="form-group">
+          <label htmlFor="sejour-devise">Monnaie sur place</label>
+          <MonnaieEtape id="sejour-devise" etape={{ name: form.destination || form.name, lat: form.lat, lon: form.lon }} value={form.devise} onChange={d => set('devise', d)} />
+        </div>}
+
         <div className="form-group">
           <label>Téléphone hébergement</label>
-          <input value={form.accommodationPhone} onChange={e => set('accommodationPhone', e.target.value)}
+          <input name="q9-accommodationPhone" value={form.accommodationPhone} onChange={e => set('accommodationPhone', e.target.value)}
             placeholder="ex: 04 79 06 19 65" />
         </div>
 
@@ -228,15 +234,16 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
                   <button onClick={() => setExtraDests(prev => prev.filter((_, i) => i !== idx))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.8rem', color: 'var(--red)' }}>Supprimer</button>
                 </div>
                 <div className="form-group" style={{ marginBottom: '.4rem' }}>
-                  <input value={ed.name} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, name: e.target.value, lat: null, lon: null } : d))} placeholder="Destination (ex: Grenoble)" style={{ fontSize: '.82rem' }} />
+                  <input name="q9-destination-grenoble" value={ed.name} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, name: e.target.value, lat: null, lon: null, devise: '' } : d))} placeholder="Destination (ex: Grenoble)" style={{ fontSize: '.82rem' }} />
                 </div>
                 <div className="form-row" style={{ gap: '.4rem', marginBottom: '.4rem' }}>
                   <div className="form-group"><ChampDate etiquette="Arrivée à l\'étape" vide="Arrivée" value={ed.startDate} du={ed.startDate} au={ed.endDate} ouvre={ed.endDate || form.endDate} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, startDate: e.target.value } : d))} /></div>
                   <div className="form-group"><ChampDate etiquette="Départ de l\'étape" vide="Départ" value={ed.endDate} du={ed.startDate} au={ed.endDate} ouvre={ed.startDate || form.endDate} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, endDate: e.target.value } : d))} /></div>
                 </div>
                 <div className="form-group" style={{ marginBottom: '.3rem' }}>
-                  <input value={ed.accommodation} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, accommodation: e.target.value } : d))} placeholder="Hébergement (optionnel)" style={{ fontSize: '.82rem' }} />
+                  <input name="q9-hebergement-optionnel" value={ed.accommodation} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, accommodation: e.target.value } : d))} placeholder="Hébergement (optionnel)" style={{ fontSize: '.82rem' }} />
                 </div>
+                {OPTIONS.monnaies && <div className="form-group" style={{ marginBottom: '.4rem' }}><MonnaieEtape etape={ed} value={ed.devise} onChange={devise => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, devise } : d))} /></div>}
                 <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap' }}>
                   {COLORS.map(c => (
                     <button type="button" key={c} className="q9-pastille petite" aria-label={`Couleur ${c}`} aria-pressed={ed.color === c} onClick={() => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, color: c } : d))} style={{ background: c }} />
@@ -273,6 +280,7 @@ export function AjouteEtape({ trip, etapes, voyageurs, monId, chef, onAjoute, on
   const autres = voyageurs.filter(v => v.id !== monId)
   const enAttente = chef ? (trip.invitedEmails || []).filter(m => !invitedDaysOf(trip, m)) : []
   const nextColor = DEST_COLORS.find(c => !usedColors.includes(c)) || DEST_COLORS[0]
+  const [lieu, setLieu] = useState(''), [devise, setDevise] = useState('')
   return (
     <Fond onClose={onClose}>
       <div className="modal" style={{ maxWidth: 460 }}>
@@ -287,7 +295,7 @@ export function AjouteEtape({ trip, etapes, voyageurs, monId, chef, onAjoute, on
           if (endDate < startDate) return avertir("Le départ est avant l'arrivée")
 
           const days = getDaysBetween(startDate, endDate).map(date => ({ id: genId('day'), date, label: jourCourt(date), activities: [], validated: false }))
-          const newDest = { id: 'dest_' + Date.now(), name, startDate, endDate, color: fd.get('color') || nextColor, accommodation: fd.get('accommodation') || '', accommodationPhone: '', lat: null, lon: null, headerPhoto: null, days }
+          const newDest = { id: 'dest_' + Date.now(), name, startDate, endDate, color: fd.get('color') || nextColor, accommodation: fd.get('accommodation') || '', accommodationPhone: '', lat: null, lon: null, devise, headerPhoto: null, days }
 
           // Les étapes restent dans l'ordre des dates : on peut en ajouter une avant la première
           const update = rangeEtapes([...etapes, newDest])
@@ -299,7 +307,7 @@ export function AjouteEtape({ trip, etapes, voyageurs, monId, chef, onAjoute, on
           }
           onAjoute(update, newDest)
         }}>
-          <div className="form-group"><label>Destination *</label><input name="destName" placeholder="ex: Grenoble, Annecy…" required autoFocus /></div>
+          <div className="form-group"><label>Destination *</label><input name="destName" placeholder="ex: Grenoble, Annecy…" required autoFocus value={lieu} onChange={e => setLieu(e.target.value)} /></div>
           <div className="form-row">
             <div className="form-group"><label>Début *</label><ChampDate name="startDate" etiquette="Début" ouvre={trip.startDate} /></div>
             <div className="form-group"><label>Fin *</label><ChampDate name="endDate" etiquette="Fin" ouvre={trip.endDate} /></div>
@@ -311,6 +319,7 @@ export function AjouteEtape({ trip, etapes, voyageurs, monId, chef, onAjoute, on
             </div>
           )}
           <div className="form-group"><label>Hébergement</label><input name="accommodation" placeholder="Adresse ou nom" /></div>
+          {OPTIONS.monnaies && <div className="form-group"><label htmlFor="etape-devise">Monnaie sur place</label><MonnaieEtape id="etape-devise" etape={{ name: lieu }} value={devise} onChange={setDevise} /></div>}
           <div className="form-group"><label>Couleur</label>
             <div style={{ display: 'flex', gap: '.35rem', flexWrap: 'wrap' }}>
               {DEST_COLORS.map(c => (

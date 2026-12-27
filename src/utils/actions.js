@@ -2,6 +2,7 @@ import { OPTIONS } from '../options'
 import { getDaysBetween, formatDate, genId, same, cap, ecart, jourMois } from './base'
 import { avertir, annulable, demander } from './dire'
 import { isThere } from './sejour'
+import { enEuros } from './comptes'
 
 // Les journées d'un séjour, avec ou sans étapes
 
@@ -112,8 +113,9 @@ export function actionsDe({ trip, trips, jours, store, admin, uid, monId, peutIn
   // « Ajouter au budget » : le prix est par personne, donc le total suit ceux qui sont là ce jour-là. Une activité ne compte qu'une fois.
   const depenseDe = (act, dayId) => {
     const prix = parseFloat(act.price) || 0, day = jours.find(d => d.id === dayId)
-    const gens = act.pour ? [act.pour] : (trip.voyageurs || []).filter(v => isThere(v, day?.date, trip)).map(v => v.id), perso = act._budgetType === 'perso'
-    const depense = { id: genId('exp'), label: act.title || 'Activité', amount: Math.round(prix * (perso ? 1 : gens.length) * 100) / 100, category: 'activites', type: perso ? 'perso' : 'common', payerId: monId, participants: perso ? [] : gens, dayId, date: day?.date || '', createdAt: Date.now(), activityId: act.id }
+    const gens = act.pour ? [act.pour] : (trip.voyageurs || []).filter(v => isThere(v, day?.date, trip)).map(v => v.id), perso = act._budgetType === 'perso', nb = perso ? 1 : gens.length
+    const montantDevise = Math.round((act.prixDevise || 0) * nb * 100) / 100 // payé en livres ou en yens : la dépense garde la somme de là-bas
+    const depense = { id: genId('exp'), label: act.title || 'Activité', amount: act.devise ? enEuros(montantDevise, act.taux) : Math.round(prix * nb * 100) / 100, ...(act.devise && { devise: act.devise, montantDevise, taux: act.taux }), category: 'activites', type: perso ? 'perso' : 'common', payerId: monId, participants: perso ? [] : gens, dayId, date: day?.date || '', createdAt: Date.now(), activityId: act.id }
     const pose = l => (l.some(e => e.activityId === act.id) ? l.map(e => (e.activityId === act.id ? { ...depense, id: e.id, payerId: e.payerId, createdAt: e.createdAt } : e)) : [...l, depense])
     modifie(t => (perso ? { voyageurData: { ...t.voyageurData, [monId]: { ...t.voyageurData?.[monId], depenses: pose(t.voyageurData?.[monId]?.depenses || []) } } } : { expenses: pose(t.expenses || []) }))
   }
@@ -179,7 +181,7 @@ export function separe(a, cles = { titre: 'title', debut: 'startTime', fin: 'end
   const c = compte(a[cles.titre] || ''), n = c?.n || 2
   const d = enMin(a[cles.debut]), f = enMin(a[cles.fin]), pas = d !== null && f !== null && f > d ? (f - d) / n : 0
   return Array.from({ length: n }, (_, i) => ({
-    ...a, ...(i ? { [('price' in a) ? 'price' : 'prix']: 'price' in a ? '' : 0, ...('remplace' in a ? { remplace: null } : {}), done: false } : {}),
+    ...a, ...(i ? { [('price' in a) ? 'price' : 'prix']: 'price' in a ? '' : 0, ...(a.devise && { devise: '', prixDevise: 0, taux: 0 }), ...('remplace' in a ? { remplace: null } : {}), done: false } : {}),
     [cles.titre]: c ? `${c.titre}, ${c.mot} ${i + 1}` : a[cles.titre],
     [cles.debut]: pas ? enHeure(Math.round(d + pas * i)) : i ? '' : a[cles.debut] || '',
     [cles.fin]: pas ? enHeure(Math.round(d + pas * (i + 1))) : '',

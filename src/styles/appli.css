@@ -617,3 +617,13 @@ input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
 .q9-budgets button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 20px; width: 100%; padding: 16px 0; border: 0; background: none; color: var(--encre); text-align: left; }
 .q9-budgets b { display: block; font-size: 19px; overflow-wrap: anywhere; } .q9-budgets button:hover b { text-decoration: underline; text-underline-offset: 4px; } .q9-budgets strong { font: 800 30px/1 var(--titre); } .q9-budgets small { font-size: 16px; }
 .q9-budgets .q9-jauge { grid-column: 1 / -1; height: 14px; margin: 8px 0 2px; border-width: 2px; } .q9-budgets .reste { grid-column: 1 / -1; }
+
+/* La monnaie de chaque étape */
+.q9-monnaies { margin: 0; padding-block: 6px; list-style: none; }
+.q9-monnaies li { display: grid; gap: 10px; padding: 18px 0; } .q9-monnaies li + li { border-top: 2px solid #E8E6DF; }
+.q9-monnaies p { margin: 0; } .q9-monnaies li > p b { font-size: 18px; } .q9-monnaies small { display: block; }
+.q9-convertit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; }
+.q9-convertit input { width: 96px; min-height: 48px; padding: 0 12px; border: 2px solid var(--encre); border-radius: 12px; background: #fff; color: var(--encre); font: inherit; }
+.q9-convertit b { margin-left: 4px; font: 800 28px/1.1 var(--titre); }
+.modal { color: var(--encre); }
+.form-group > .q9-taux { margin-top: 12px; }

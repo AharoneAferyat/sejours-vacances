@@ -1,3 +1,4 @@
+import { ditBagages, bagagesAFinir } from '../utils/bagages'
 import { useState, useRef, useEffect } from 'react'
 import { Visage, Train, Barres, Paysage, couleurs, enChemin, decorDe, tombe } from './Dessins'
 import { Logo, Icon, Fenetre, Fond, ChampHeure } from './Elements'
@@ -267,7 +268,7 @@ const PAGES = {
 
 
 // Le grand titre et la phrase du haut, pour chaque écran
-function titres(tab, { aFaire = 0, trip, days, valise, depense, nom, valiseDe, mesDates }) {
+function titres(tab, { aFaire = 0, trip, days, valise, mien, depense, nom, valiseDe, mesDates }) {
   if (PAGES[tab]) return PAGES[tab]
   if (!trip) return [nom ? `Bienvenue à bord, ${nom}` : 'Bienvenue à bord', 'Choisis une destination et des dates, ou donne un lien à l\'IA. Le décor, la photo et la météo suivent.']
   const lieu = trip.destination || trip.name
@@ -286,9 +287,8 @@ function titres(tab, { aFaire = 0, trip, days, valise, depense, nom, valiseDe, m
     return [depense > trip.budget ? `${euros(depense - trip.budget)} de trop` : `Il te reste ${euros(trip.budget - depense)}`, `Ton séjour te coûte ${euros(depense)}, sur ${euros(trip.budget)} prévus`]
   }
   if (tab === 'bagages') {
-    const la = valiseDe ? `La valise de ${valiseDe}` : 'Ta valise'
-    if (!valise.length) return [`${la} est vide`, 'Ajoute ce que tu veux emporter.']
-    return [manque ? (faits >= valise.length / 2 ? `${la} est presque prête` : `${la} est à finir`) : `${la} est prête`, `${faits} affaire${pluriel(faits)} sur ${valise.length} ${faits > 1 ? 'sont' : 'est'} dedans`]
+    if (!valise.length) return [ditBagages(mien, 'vide', valiseDe), 'Ajoute ce que tu veux emporter.']
+    return [manque ? ditBagages(mien, faits >= valise.length / 2 ? 'presque' : 'finir', valiseDe) : ditBagages(mien, 'prete', valiseDe), `${faits} affaire${pluriel(faits)} sur ${valise.length} ${faits > 1 ? 'sont' : 'est'} dedans`]
   }
   if (tab === 'infos') return ['Tout est là', 'Adresses, horaires et numéros du séjour']
 
@@ -298,7 +298,7 @@ function titres(tab, { aFaire = 0, trip, days, valise, depense, nom, valiseDe, m
   const avant = ecart(today, mesDates?.[0] || trip.startDate), apres = ecart(mesDates?.at(-1) || trip.endDate || trip.startDate, today)
   const n = trip.voyageurs?.length || 1
   const vides = (trip.days || []).filter(d => d.date >= today && !d.activities?.some(a => !a.skipped)).length
-  const reste = [vides > 0 && `${enLettres(vides)} jour${pluriel(vides)} à remplir`, aFaire > 0 && `${aFaire === 1 ? 'une' : enLettres(aFaire)} chose${pluriel(aFaire)} à faire`, manque > 0 && 'ta valise à finir'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1')
+  const reste = [vides > 0 && `${enLettres(vides)} jour${pluriel(vides)} à remplir`, aFaire > 0 && `${aFaire === 1 ? 'une' : enLettres(aFaire)} chose${pluriel(aFaire)} à faire`, manque > 0 && bagagesAFinir(mien)].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1')
   const phrase = reste ? `Il reste ${reste}.` : 'Tout est prêt.'
   if (apres > 0) return [`${lieu}, c'était bien`, apres === 1 ? 'Vous êtes rentrés hier.' : `Vous êtes rentrés il y a ${apres} jours.`]
   if (avant <= 0) return [`${lieu}, jour ${1 - avant}`, phrase]
@@ -370,7 +370,7 @@ function Barre({ exemple, gestion, trips, trip, couleur, visage, initiale, invit
   )
 }
 
-export function TripHeader({ exemple, lecteur, onDiscord, onFamille, gestion, monId, mesDates, arrivee, onChange, tab, setTab, train, trip, trips, days, valise, valiseDe, depense, uid, userName, visage, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
+export function TripHeader({ exemple, lecteur, onDiscord, onFamille, gestion, monId, mesDates, arrivee, onChange, tab, setTab, train, trip, trips, days, valise, mien, valiseDe, depense, uid, userName, visage, initiale, invitations, isAdmin, syncing, etapes, etape, setEtape, onAddEtape,
   onSelectTrip, onNewTrip, onEditTrip, onOpenVoyageurs, onSignOut, onAjouter, onPoinconner, onChercher, meteo }) {
   const [ouvert, setOuvert] = useState(null) // null | 'compte' | 'partage'
   const [c, setC] = useState(couleurs)
@@ -380,7 +380,7 @@ export function TripHeader({ exemple, lecteur, onDiscord, onFamille, gestion, mo
   useEffect(() => { const id = setInterval(() => setC(couleurs()), 60000); return () => clearInterval(id) }, [])
 
   const page = !!PAGES[tab]
-  const [titre, phrase] = titres(tab, { trip, days, valise, depense, nom: userName, valiseDe, mesDates, aFaire: resteAFaire(trip, monId).length })
+  const [titre, phrase] = titres(tab, { trip, days, valise, mien, depense, nom: userName, valiseDe, mesDates, aFaire: resteAFaire(trip, monId).length })
   const grand = tab === 'dashboard' && trip && !trip.options?.length
   const fermer = () => setOuvert(null)
   const chemin = page || !trip ? null : enChemin(trip, trip.startDate ? ecart(getTodayStr(), trip.startDate) : 0)

@@ -1,3 +1,4 @@
+import { SOL, bagagesDe, contenu, nomDuBagage } from '../utils/bagages'
 import { useState, useMemo } from 'react'
 import { Fenetre, Icon } from './Elements'
 import { rangeResas } from '../utils/sejour'
@@ -27,7 +28,9 @@ function tout(trip, moi) {
   rangeResas(trip.resas || []).forEach(r => pose('Billets', 'infos', r.id, r.titre, [r.ref, r.date && jourCourt(r.date), r.heure, r.place, r.lieu].filter(Boolean).join(', '), { copie: r.ref || r.lieu }, r.ligne, r.note, 'billet réservation référence'))
   ;(trip.infoBlocks || []).forEach(b => pose('Infos', 'infos', b.id, b.title, '', { texte: (b.content || '').replace(/\*\*/g, '') }, b.content))
   ;[...(trip.expenses || []).filter(e => !e.settled), ...(mien.depenses || [])].forEach(e => pose('Budget', 'budget', e.id, e.label, [prix(parseFloat(e.amount) || 0), e.type === 'perso' ? 'pour toi seul' : nom(e.payerId) && `payé par ${nom(e.payerId)}`, e.date && jourCourt(e.date)].filter(Boolean).join(', ')))
-  ;[['valise', 'Dans ta valise'], ['sac', 'Dans ton sac à dos']].forEach(([k, ou]) => (mien[k] || []).forEach(i => pose('Bagages', 'bagages', i.id, i.text, i.done ? `${ou}, déjà prêt` : `${ou}, à mettre`)))
+  const bagages = bagagesDe(mien)
+  bagages.forEach(b => contenu(mien, b.id).forEach(i => pose('Bagages', 'bagages', i.id, i.text, `${nomDuBagage(bagages, b)}, ${i.done ? 'déjà prêt' : 'à mettre'}`)))
+  contenu(mien, SOL).forEach(i => pose('Bagages', 'bagages', i.id, i.text, 'Par terre, à ranger dans un bagage'))
   ;(trip.partage || []).forEach(o => pose('Bagages', 'bagages', o.id, o.text, nom(o.vid) ? `Pour le groupe, ${o.vid === moi ? 'tu l\'apportes' : `${nom(o.vid)} l'apporte`}` : 'Pour le groupe, personne pour l\'instant'))
   ;(trip.courses || []).forEach(c => pose('Bagages', 'bagages', c.id, c.texte, c.pris ? 'Dans les courses, déjà pris' : 'Dans les courses, à acheter'))
   ;(trip.repas || []).forEach(r => pose('Repas', 'planning', r.id, r.plat || 'Repas à décider', [nomMoment(r), enListe(cuisiniers(trip, r, moi)) && `par ${enListe(cuisiniers(trip, r, moi))}`].filter(Boolean).join(', '), {}, r.ingredients, 'repas cuisine dîner'))
@@ -62,7 +65,7 @@ export function Recherche({ trip, moi, onAller, onClose }) {
   return (
     <Fenetre titre="Chercher dans le séjour" onClose={onClose}>
       <form role="search" className="q9-fouille" onSubmit={e => { e.preventDefault(); if (trouves[0]) onAller(trouves[0]) }}>
-        <input className="q9-champ" type="search" autoFocus enterKeyHint="search" autoComplete="off" maxLength={60} aria-label="Ce que tu cherches" placeholder="Train, wifi, adresse…" value={texte} onChange={e => setTexte(e.target.value)} />
+        <input name="q9-que-cherches" className="q9-champ" type="search" autoFocus enterKeyHint="search" autoComplete="off" maxLength={60} aria-label="Ce que tu cherches" placeholder="Train, wifi, adresse…" value={texte} onChange={e => setTexte(e.target.value)} />
       </form>
       <p className="q9-fouille-dit" role="status">{!assez ? 'Programme, billets, adresses, dépenses, bagages : tout y est, même sans réseau.' : !trouves.length ? `Rien ne contient « ${texte.trim()} ». Essaie un mot plus court.` : trouves.length === 1 ? 'Un résultat' : `${trouves.length === 30 ? 'Les 30 premiers' : trouves.length} résultats`}</p>
       {trouves.length > 0 && <ul className="q9-trouves">

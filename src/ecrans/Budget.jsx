@@ -4,7 +4,9 @@ import { avertir, demander, annulable } from '../utils/dire'
 import { isThere, isPartial, monCout, sharesOf, calcBalances, gensDesComptes } from '../utils/sejour'
 import { OPTIONS } from '../options'
 import { euros, prix, jourMois, cap, jourCourt, periode, getTodayStr } from '../utils/base'
-import { nombreDe, enEuros, derniereDevise, ecritTaux, tauxDuJour, enDevise, signe, DEVISES, connue, nomDevise, prevuDe, notePar, prixPlanning, POSTES, PAR, ecritIban, bonLien, colleIban, bonIban, triPaiement, siteDe, lienAvecSomme } from '../utils/comptes'
+import { nombreDe, enEuros, derniereDevise, enDevise, signe, prevuDe, notePar, prixPlanning, POSTES, PAR, ecritIban, bonLien, colleIban, bonIban, triPaiement, siteDe, lienAvecSomme } from '../utils/comptes'
+import { deviseDuJour } from '../utils/monnaies'
+import { useTaux, LigneTaux, ChoixMonnaie, MonnaiesSurPlace } from './Monnaies'
 import { pluieDeTickets } from '../utils/appareil'
 import { lisTicket } from '../utils/ia'
 import { Visage } from './Dessins'
@@ -145,22 +147,15 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
   const set = (k,v) => { touches.current.add(k); setForm(f => ({ ...f, [k]: v })) }
 
   // Dans une autre monnaie, on écrit la somme payée et le site la convertit. Tout est enregistré en euros.
-  const [devise, setDevise] = useState(initial ? initial.devise || 'EUR' : OPTIONS.monnaies ? derniereDevise(notees) : 'EUR')
-  const [taux, setTaux] = useState(initial?.taux ? ecritTaux(initial.taux) : '')
-  const [duTaux, setDuTaux] = useState(null) // { date, ancien }, 'cherche', 'absent', 'main'
-  const [ouvreTaux, setOuvreTaux] = useState(false)
-  const pose = useRef(initial?.devise ? `${initial.devise} ${initial.date}` : '')
+  const [devise, setDevise] = useState(initial ? initial.devise || 'EUR' : OPTIONS.monnaies ? deviseDuJour(trip, depart) || derniereDevise(notees) : 'EUR')
+  // Tant que la personne n'a rien choisi, la monnaie suit l'étape du jour
+  const monnaieChoisie = useRef(!!initial)
   useEffect(() => {
-    const cle = `${devise} ${form.date}`
-    if (devise === 'EUR' || pose.current === cle || pose.current === `${devise} main`) return
-    pose.current = cle
-    let la = true
-    setDuTaux('cherche'); setTaux('')
-    tauxDuJour(devise, form.date).then(t => { if (la) { setTaux(t ? ecritTaux(t.taux) : ''); setDuTaux(t || 'absent') } })
-    return () => { la = false }
-  }, [devise, form.date])
-  const ecrisTaux = v => { pose.current = `${devise} main`; setDuTaux('main'); setTaux(v.replace(/[^\d,.]/g, '')) }
-  const vaut = nombreDe(taux), autre = devise !== 'EUR'
+    if (monnaieChoisie.current || !OPTIONS.monnaies) return
+    const d = deviseDuJour(trip, { id: form.dayId, date: form.date })
+    if (d) setDevise(d)
+  }, [form.dayId, form.date])
+  const t = useTaux(devise, form.date, initial?.taux), { vaut, autre } = t
 
   // La photo du ticket remplit le formulaire, puis la personne vérifie
   const [lecture, setLecture] = useState(null) // 'cours', { ok, note } ou { erreur }
@@ -168,16 +163,16 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
     if (!file) return
     setLecture('cours')
     try {
-      const t = await lisTicket(file, { debut: days[0]?.date, fin: days.at(-1)?.date }), mien = touches.current
-      const d = t.devise || devise, jour = days.find(x => x.date === t.date)
-      if (d !== 'EUR' && !OPTIONS.monnaies) throw new Error(`Ce ticket est de ${enDevise(t.montant, d)}. Écris le montant en euros.`)
-      setDevise(d)
+      const lu = await lisTicket(file, { debut: days[0]?.date, fin: days.at(-1)?.date }), mien = touches.current
+      const d = lu.devise || devise, jour = days.find(x => x.date === lu.date)
+      if (d !== 'EUR' && !OPTIONS.monnaies) throw new Error(`Ce ticket est de ${enDevise(lu.montant, d)}. Écris le montant en euros.`)
+      monnaieChoisie.current = true; setDevise(d)
       setForm(f => ({
-        ...f, amount: t.montant, parts: null, byNights: false, label: mien.has('label') && f.label.trim() ? f.label : t.titre, category: mien.has('category') ? f.category : t.categorie,
+        ...f, amount: lu.montant, parts: null, byNights: false, label: mien.has('label') && f.label.trim() ? f.label : lu.titre, category: mien.has('category') ? f.category : lu.categorie,
         ...(jour && !mien.has('dayId') && { dayId: jour.id, date: jour.date, activityId: '', ...(!mien.has('participants') && { participants: present(jour.date) }) }),
       }))
-      const double = notees.some(e => !e.settled && (e.devise || 'EUR') === d && Math.abs((e.devise ? e.montantDevise : e.amount) - t.montant) < 0.01 && (!t.date || !e.date || e.date === t.date))
-      setLecture({ ok: true, note: double ? 'Une dépense du même montant est déjà notée : vérifie que ce n\'est pas le même ticket.' : t.date && !jour ? `Le ticket est du ${jourMois(t.date)}, en dehors du séjour. Choisis la journée.` : '' })
+      const double = notees.some(e => !e.settled && (e.devise || 'EUR') === d && Math.abs((e.devise ? e.montantDevise : e.amount) - lu.montant) < 0.01 && (!lu.date || !e.date || e.date === lu.date))
+      setLecture({ ok: true, note: double ? 'Une dépense du même montant est déjà notée : vérifie que ce n\'est pas le même ticket.' : lu.date && !jour ? `Le ticket est du ${jourMois(lu.date)}, en dehors du séjour. Choisis la journée.` : '' })
     } catch (e) { setLecture({ erreur: e.message }) }
   }
   const selectedDay = days.find(d => d.id === form.dayId)
@@ -199,8 +194,8 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
     const parts = parNom ? Object.fromEntries(Object.entries(form.parts).map(([k, v]) => [k, nb(v)]).filter(([, v]) => v > 0)) : null
     const paye = parNom ? sommeParts(parts) : nombreDe(form.amount)
     if (!form.label.trim() || !(paye > 0)) return avertir(parNom ? 'Il manque la description ou les montants' : 'Il manque la description ou le montant')
-    if (autre && duTaux === 'cherche') return avertir('Je cherche encore le taux, une seconde.')
-    if (autre && !(vaut > 0)) { setOuvreTaux(true); return avertir(`Il manque le taux : combien vaut 1 € en ${signe(devise)} ?`) }
+    if (autre && t.etat === 'cherche') return avertir('Je cherche encore le taux, une seconde.')
+    if (autre && !(vaut > 0)) { t.setOuvert(true); return avertir(`Il manque le taux : combien vaut 1 € en ${signe(devise)} ?`) }
     const enE = parts && (autre ? Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, enEuros(v, vaut)])) : parts)
     const amount = parts ? sommeParts(enE) : autre ? enEuros(paye, vaut) : paye
     if (!(amount > 0)) return avertir('Cette somme fait moins d\'un centime')
@@ -221,26 +216,19 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
           <div className="form-group">
             <label className="q9-fichiers q9-photo-ticket" aria-busy={lecture === 'cours'}>
               <span><Icon name="ai" />{lecture === 'cours' ? 'Je lis le ticket…' : lecture?.ok ? 'Prendre un autre ticket' : 'Prendre le ticket en photo'}</span>
-              <input type="file" accept="image/*,application/pdf" disabled={lecture === 'cours'} onChange={e => { photographie(e.target.files[0]); e.target.value = '' }} />
+              <input name="q9-file" type="file" accept="image/*,application/pdf" disabled={lecture === 'cours'} onChange={e => { photographie(e.target.files[0]); e.target.value = '' }} />
             </label>
             <p className="q9-note-ticket" role="status">{lecture?.ok ? <><b>C'est rempli. Vérifie avant d'ajouter.</b> {lecture.note}</> : lecture?.erreur || (lecture !== 'cours' && 'L\'IA remplit la dépense, tu vérifies. La photo n\'est pas gardée.')}</p>
           </div>
         )}
-        <div className="form-group"><label>Description *</label><input value={form.label} onChange={e=>set('label',e.target.value)} placeholder="ex: Déjeuner au refuge…" autoFocus={isEditing || !OPTIONS.ticket} /></div>
+        <div className="form-group"><label>Description *</label><input name="q9-label" value={form.label} onChange={e=>set('label',e.target.value)} placeholder="ex: Déjeuner au refuge…" autoFocus={isEditing || !OPTIONS.ticket} /></div>
         <div className={OPTIONS.monnaies ? 'q9-somme' : ''}>
           <div className="form-group"><label htmlFor="dep-montant">Montant ({signe(devise)}) *</label><input id="dep-montant" type="number" inputMode="decimal" min="0" step="0.01" value={form.type === 'common' && form.parts ? sommeParts(form.parts) : form.amount} readOnly={form.type === 'common' && !!form.parts} onChange={e=>set('amount',e.target.value)} placeholder="0" /></div>
           {OPTIONS.monnaies && <div className="form-group"><label htmlFor="dep-devise">Monnaie</label>
-            <Choix id="dep-devise" etiquette="Monnaie" value={devise} onChange={e => { setDevise(e.target.value); setOuvreTaux(false) }}>{(connue(devise) ? DEVISES : [[devise, devise, devise], ...DEVISES]).map(([k, n]) => <option key={k} value={k}>{`${n} (${signe(k)})`}</option>)}</Choix>
+            <ChoixMonnaie id="dep-devise" value={devise} onChange={d => { monnaieChoisie.current = true; setDevise(d); t.setOuvert(false) }} />
           </div>}
         </div>
-        {autre && (
-          <div className="q9-taux" role="status">
-            {duTaux === 'cherche' ? <p>Je cherche le taux du jour…</p> : vaut > 0 ? <p><b>{total > 0 ? `= ${prix(enE)}` : 'Converti en euros'}</b> 1 € = {taux} {signe(devise)}{duTaux?.date ? `, ${duTaux.ancien ? 'dernier taux connu, du' : 'taux du'} ${jourMois(duTaux.date)}` : ''}</p>
-              : <p>{duTaux === 'main' ? 'Écris ce que vaut 1 €.' : 'Je ne trouve pas le taux. Écris-le, ou choisis « Euro » et note la somme vue sur ton compte.'}</p>}
-            {ouvreTaux || (!(vaut > 0) && duTaux !== 'cherche') ? <label>1 € = <input inputMode="decimal" maxLength={12} aria-label={`Ce que vaut 1 € en ${nomDevise(devise)}`} value={taux} onChange={e => { setOuvreTaux(true); ecrisTaux(e.target.value) }} /> {signe(devise)}</label>
-              : vaut > 0 && <button type="button" className="q9-lien" onClick={() => setOuvreTaux(true)}>Changer le taux</button>}
-          </div>
-        )}
+        <LigneTaux t={t} total={total} />
         <div className="form-row">
           <div className="form-group"><label>Catégorie</label>
             <Choix etiquette="Catégorie" value={form.category} onChange={e=>set('category',e.target.value)}>{Object.entries(CAT_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Choix>
@@ -310,7 +298,7 @@ function Barres({ rows }) {
   )
 }
 
-export function Budget({ uid, trip, voyageurs, activeVoyageurId, onUpdate, ouvre, onOuvert }) {
+export function Budget({ uid, trip, voyageurs, activeVoyageurId, onUpdate, onProgramme, ouvre, onOuvert }) {
   const [showAdd, setShowAdd] = useState(!!ouvre)
   useEffect(() => { if (ouvre) { setShowAdd(true); onOuvert?.() } }, [ouvre])
   const [editing, setEditing] = useState(null) // dépense en cours de modification
@@ -386,7 +374,7 @@ export function Budget({ uid, trip, voyageurs, activeVoyageurId, onUpdate, ouvre
             <p className="q9-chiffre">{euros(total)}</p>
             {budget > 0 && <div className="q9-jauge"><i style={{ width: `${Math.min(100, total / budget * 100)}%` }} /></div>}
             <label className="q9-montant">pour toi, sur
-              <input key={budget} type="number" inputMode="decimal" min="0" aria-label="Ton budget en euros" defaultValue={budget || ''} placeholder="ton budget" onBlur={e => { const n = parseFloat(e.target.value) || 0; if (n !== budget) onUpdate({ monBudget: n }) }} /> €
+              <input name="q9-ton-budget-euros" key={budget} type="number" inputMode="decimal" min="0" aria-label="Ton budget en euros" defaultValue={budget || ''} placeholder="ton budget" onBlur={e => { const n = parseFloat(e.target.value) || 0; if (n !== budget) onUpdate({ monBudget: n }) }} /> €
             </label>
           </div>
           <div>
@@ -398,6 +386,8 @@ export function Budget({ uid, trip, voyageurs, activeVoyageurId, onUpdate, ouvre
       </section>
 
       {OPTIONS.prevu && <Prevu key={trip.id} trip={trip} moi={activeVoyageurId} budget={budget} onChange={onUpdate} onBudget={n => onUpdate({ monBudget: n })} />}
+
+      {OPTIONS.monnaies && <MonnaiesSurPlace trip={trip} onChange={onProgramme} />}
 
       <section id="remboursements" className={OPTIONS.prevu ? 'q9-bleu' : undefined}>
         <div className="q9-in q9-duo q9-haut">
@@ -430,7 +420,7 @@ export function Budget({ uid, trip, voyageurs, activeVoyageurId, onUpdate, ouvre
             <div className="q9-onglets" role="group" aria-label="Quelles dépenses">
               {[['toutes', 'Toutes'], ['communes', 'Du groupe'], ['perso', 'Les miennes']].map(([id, l]) => <button key={id} aria-pressed={filtre === id} onClick={() => setFiltre(id)}>{l}</button>)}
             </div>
-            <input className="q9-champ" type="search" aria-label="Rechercher une dépense" placeholder="Rechercher" value={cherche} onChange={e => setCherche(e.target.value)} />
+            <input name="q9-rechercher-une-depense" className="q9-champ" type="search" aria-label="Rechercher une dépense" placeholder="Rechercher" value={cherche} onChange={e => setCherche(e.target.value)} />
           </div>
           {!communes.length && !perso.length ? <Vide dessin="ticket" titre="Personne n'a rien payé" bouton="Ajouter une dépense" onClick={() => setShowAdd(true)}>C'est le moment d'offrir un café au groupe.</Vide> : liste.length === 0 ? <p className="q9-vide-liste">{cherche ? 'Aucune dépense ne correspond.' : 'Aucune dépense pour le moment.'}</p> : (
             <ul className="q9-lignes">
