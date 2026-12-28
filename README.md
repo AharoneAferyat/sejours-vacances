@@ -439,3 +439,8 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
   - **Bagages** : `voyageurData[vid].bagages = [{ id, type: 'valise' | 'sac', nom }]` ; sans ce champ, une valise et un sac à dos, comme avant. Les affaires restent dans les listes `valise` et `sac`, avec `bag` (leur bagage, ou `sol` quand il a été enlevé). Calculs et phrases : `utils/bagages.js`. Le quai, les affaires par terre et « Transvaser » : `ecrans/MesBagages.jsx`. Sans valise, les conseils, les rappels et la page Séjour regardent le sac à dos.
   - **Monnaies** : `devise` sur l'étape (ou sur le séjour s'il n'a pas d'étape) ; vide = trouvée d'après le fuseau du lieu, sinon d'après son nom (`utils/monnaies.js`). Une activité payée ailleurs garde `price` en euros, plus `prixDevise`, `devise` et `taux`. Champs et taux communs : `ecrans/Monnaies.jsx`. Les comptes restent en euros.
   - Un nom sur chaque champ de saisie (demandé par Chrome).
+- **v9.9.1** : finitions, sans changement de design. Aucune nouvelle variable Netlify, règles Firebase inchangées.
+  - Lien partagé : une image d'aperçu (`public/apercu.jpg`, balises `og:image` dans `index.html`). Son adresse est écrite en entier : à changer si le site change d'adresse.
+  - Photos : sans compte, `/api/unsplash` ne sert que les destinations de l'accueil (liste `ACCUEIL`, à tenir à jour avec `DESTINATIONS`). Unsplash est prévenu quand une photo part dans une image enregistrée ou partagée (`photoUtilisee`).
+  - Avertissement quand un séjour dépasse 80 % de la place permise par Firebase (`remplissage` dans `src/firebase.js`).
+  - Deux polices inutiles retirées, accueil mieux décrit aux lecteurs d'écran, `nodemailer` à jour.

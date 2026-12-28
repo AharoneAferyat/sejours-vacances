@@ -141,6 +141,9 @@ export function tripContent(trip) {
   return Object.fromEntries(Object.entries(trip || {}).filter(([k, v]) => !NOT_CONTENT.has(k) && v !== undefined))
 }
 
+// Firebase refuse un séjour de plus de 1 Mo : où on en est, en pour cent (mesure approchée)
+export const remplissage = trip => (trip ? Math.round(new Blob([JSON.stringify(tripContent(trip))]).size / 10485.76) : 0)
+
 export function subscribeToTrips(uid, onTrips, onError) {
   return onSnapshot(query(collection(db, 'trips'), where('memberUids', 'array-contains', uid)),
     snap => onTrips(snap.docs.map(d => ({ ...d.data(), id: d.id }))), onError)

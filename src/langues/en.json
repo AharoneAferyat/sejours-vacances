@@ -26,6 +26,8 @@
   "Tu vois la dernière version gardée sur cet appareil.": "You're seeing the last version saved on this device.",
   "Tes changements partiront au retour du réseau.": "Your changes will be sent when you're back online.",
   "Tu peux continuer, tout partira au retour du réseau.": "You can carry on, everything will be sent when you're back online.",
+  "Séjour presque plein (": "Trip almost full (",
+  "Supprime d'anciens messages, questions ou activités : à 100 %, les changements ne pourront plus être enregistrés.": "Delete old messages, questions or activities: at 100%, changes can no longer be saved.",
   "Tes derniers changements ne sont pas encore enregistrés. On réessaie automatiquement.": "Your latest changes aren't saved yet. We're retrying automatically.",
   "À faire :": "To do:",
   "publie les nouvelles règles Firebase. Tant que ce n'est pas fait, les billets « pour moi » restent lisibles par le groupe.": "publish the new Firebase rules. Until then, “just for me” tickets can still be read by the group.",

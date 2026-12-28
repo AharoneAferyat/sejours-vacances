@@ -5,6 +5,7 @@ import { Fenetre, Fond, Logo, Coche } from './Elements'
 import { lisTexte, retiens, cap, periode, jourNumero, jourCourt, sansAccents, getTodayStr } from '../utils/base'
 import { calcBalances, daysOf, isThere, tripDates, lesRdv, rdvDu, texteRdv, rangeResas, avantHeure, meConcerne, rangeTaches, pourMoi, estFaite } from '../utils/sejour'
 import { ticketImage } from './Souvenirs'
+import { photoUtilisee, visitPhoto } from '../utils/images'
 import { getShareLinks, generateShareCode } from '../firebase'
 import { OPTIONS } from '../options'
 import { aussiDu } from './Organisation'
@@ -291,6 +292,7 @@ export function ShareModal({ trip: raw, uid, onDiscord, onFamille, onClose }) {
     setBusy(true); setNote('')
     try {
       const file = new File([await ticketImage(trip)], `${fileName(trip)}.png`, { type: 'image/png' })
+      photoUtilisee(visitPhoto(trip.destination))
       if (navigator.canShare?.({ files: [file] })) await share({ files: [file] })
       else { download(file, file.name); setNote('Image enregistrée dans tes téléchargements.') }
     } catch { setNote("L'image n'a pas pu être créée. Réessaie dans un instant.") }

@@ -3,7 +3,7 @@ import { useMemo, useState, useEffect } from 'react'
 import { Fenetre, Coche } from './Elements'
 import { typeDe } from '../data/defaults'
 import { getTodayStr, genId, pluriel, nombre, plage, ecart, enLettres, prix } from '../utils/base'
-import { estPoinconne, visitPhoto, tripPhoto, photoDest } from '../utils/images'
+import { estPoinconne, visitPhoto, tripPhoto, photoDest, photoUtilisee } from '../utils/images'
 import { datesOf, tripDates, daysOf, meConcerne, calcBalances, avantHeure, resasDu, rdvDu, resteAFaire } from '../utils/sejour'
 import { MonBillet } from './Infos'
 import { OPTIONS } from '../options'
@@ -179,8 +179,9 @@ export function Bilan({ trip, moi, photos, onClose }) {
   }, [format, photo, choix, prenoms])
 
   const fichier = () => new File([image.b], `${trip.name.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'sejour'}-${format}.png`, { type: 'image/png' })
-  const enregistre = () => { const f = fichier(), a = Object.assign(document.createElement('a'), { href: image.url, download: f.name }); a.click(); setNote('Image enregistrée. Ajoute-la à ta story depuis ta galerie.') }
-  const partage = () => navigator.share({ files: [fichier()] }).catch(e => { if (e.name !== 'AbortError') setNote("Le partage n'a pas marché. Enregistre l'image, puis envoie-la.") })
+  const compte = () => photo === auteur?.url && photoUtilisee(auteur)
+  const enregistre = () => { compte(); const f = fichier(), a = Object.assign(document.createElement('a'), { href: image.url, download: f.name }); a.click(); setNote('Image enregistrée. Ajoute-la à ta story depuis ta galerie.') }
+  const partage = () => navigator.share({ files: [fichier()] }).then(compte).catch(e => { if (e.name !== 'AbortError') setNote("Le partage n'a pas marché. Enregistre l'image, puis envoie-la.") })
   const peut = image && navigator.canShare?.({ files: [fichier()] })
   const max = format === 'story' ? 3 : 2
   const bascule = m => setChoix(l => { const vus = l.slice(0, max); return vus.includes(m) ? vus.filter(k => k !== m) : [...vus, m].slice(-max) })
@@ -349,7 +350,7 @@ function Sondage({ q, gens, moi, chef, onChange }) {
   const nom = v => (v === moi ? 'toi' : gens.find(g => g.id === v)?.name), gagne = q.choix.filter(c => la.filter(([, x]) => x === c.id).length === max)
   return (
     <div className="q9-carte q9-sondage">
-      <h3>{q.question}</h3>
+      <h3 aria-level={2}>{q.question}</h3>
       <ul>{q.choix.map(c => {
         const pour = la.filter(([, x]) => x === c.id).map(([v]) => nom(v))
         return <li key={c.id}><button disabled={q.clos} aria-pressed={q.votes?.[moi] === c.id} onClick={() => maj(x => ({ votes: { ...x.votes, [moi]: x.votes?.[moi] === c.id ? null : c.id } }))}>

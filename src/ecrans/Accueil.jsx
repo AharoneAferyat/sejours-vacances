@@ -255,6 +255,7 @@ export function Landing({ inscrire, onExemple, onCode, invited, inviteName, onCa
         </div>
       </header>
 
+      <div role="main">
       <div className="q9-ciel" style={{ background: c.near }}>
         <div className="q9-in">
           <span>Le paysage suit la destination, l'heure et la saison, comme dans l'appli.</span>
@@ -392,6 +393,8 @@ export function Landing({ inscrire, onExemple, onCode, invited, inviteName, onCa
           <footer><Logo size={28} /><span>Organise tes séjours entre amis</span>{OPTIONS.legal && <button className="q9-lien" onClick={() => setDialog('legal')}>Confidentialité et mentions légales</button>}<Langue /></footer>
         </div>
       </section>
+
+      </div>
 
       {dialog === 'film' && !invited && <Dialog label="Vidéo de présentation" onClose={() => setDialog(null)}><Film auto /></Dialog>}
       {OPTIONS.legal && dialog === 'legal' && !invited && <Dialog label="Confidentialité et mentions légales" onClose={() => setDialog(null)}><Legal /></Dialog>}

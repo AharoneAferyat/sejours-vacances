@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { getTodayStr, genId, lisTexte, retiens, liensDans } from './utils/base'
-import { validateShareCode, removeMember, uninviteEmail, confieSejour } from './firebase'
+import { validateShareCode, remplissage, removeMember, uninviteEmail, confieSejour } from './firebase'
 import { OPTIONS } from './options'
 import { BLOQUE } from './utils/robots'
 import { avertir, demander } from './utils/dire'
@@ -133,6 +133,7 @@ function Appli({ store, inscrire, onExemple }) {
   const isAdminManaging = admin.actif
   const trips = isAdminManaging ? admin.trips : store.trips
   const trip = isAdminManaging ? admin.trip : store.activeTrip
+  const plein = useMemo(() => remplissage(trip), [trip])
   const today = getTodayStr()
 
   // Helper: get ALL days across all destinations (for stats, dashboard, budget)
@@ -369,6 +370,7 @@ function Appli({ store, inscrire, onExemple }) {
             {OPTIONS.bonJour && trip && !trip.closed && !lecteur && tab === 'planning' && <BonJour key={'b' + trip.id} trip={trip} onChange={programme} />}
             {!enLigne ? <p className="q9-horsligne" role="status"><b>Sans réseau.</b> Tu vois la dernière version gardée sur cet appareil. {store.saveError ? 'Tes changements partiront au retour du réseau.' : 'Tu peux continuer, tout partira au retour du réseau.'}</p>
               : store.saveError && <p className="q9-alerte" role="alert">Tes derniers changements ne sont pas encore enregistrés. On réessaie automatiquement.</p>}
+            {plein > 80 && <p className="q9-alerte" role="status"><b>Séjour presque plein ({Math.min(plein, 100)} %).</b> Supprime d'anciens messages, questions ou activités : à 100 %, les changements ne pourront plus être enregistrés.</p>}
             {store.isAdmin && store.verrou === false && tab === 'dashboard' && !isAdminManaging && <p className="q9-alerte" role="status"><b>À faire :</b> publie les nouvelles règles Firebase. Tant que ce n'est pas fait, les billets « pour moi » restent lisibles par le groupe.</p>}
             {tab === 'dashboard' && !isAdminManaging && <>
               <Invitations user={me} invitations={store.invitations} onAccepted={openTrip} />

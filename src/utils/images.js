@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { lis, retiens, sansAccents } from './base'
+import { auth } from '../firebase'
 
 // ─── photos ─────────────────────────────────────────────────────────────
 
@@ -26,13 +27,23 @@ function pick(key, stock) {
   write(key, { ...stock, last: chosen[key].url })
 }
 
+const demande = async (url, options) => {
+  const jeton = await auth.currentUser?.getIdToken().catch(() => null)
+  return fetch(url, { ...options, headers: jeton ? { Authorization: `Bearer ${jeton}` } : {} })
+}
+
+// Prévient Unsplash qu'une de ses photos part dans une image enregistrée ou partagée
+export const photoUtilisee = photo => {
+  if (photo?.suivi && auth.currentUser) demande('/api/unsplash', { method: 'POST', body: JSON.stringify({ suivi: photo.suivi }) }).catch(() => {})
+}
+
 function load(dest) {
   const key = photoKey(dest)
   if (!key || loading[key]) return
   const stock = read(key)
   pick(key, stock)
   if (stock?.photos?.length && Date.now() - stock.at < WEEK) return
-  loading[key] = fetch(`/api/unsplash?q=${encodeURIComponent(key + ' landscape travel')}`)
+  loading[key] = demande(`/api/unsplash?q=${encodeURIComponent(key + ' landscape travel')}`)
     .then(r => r.json())
     .then(data => {
       const photos = data.photos || (data.url ? [{ url: data.url, credit: data.credit, creditUrl: data.creditUrl }] : [])

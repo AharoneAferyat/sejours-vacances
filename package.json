@@ -1,7 +1,7 @@
 {
   "name": "wagon-9",
   "private": true,
-  "version": "9.9.0",
+  "version": "9.9.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,7 @@
     "@netlify/blobs": "^11.1.15",
     "firebase": "^12.15.0",
     "jose": "^6.3.1",
-    "nodemailer": "^11.1.0",
+    "nodemailer": "^11.4.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
