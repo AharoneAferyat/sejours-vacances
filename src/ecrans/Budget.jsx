@@ -11,6 +11,7 @@ import { pluieDeTickets } from '../utils/appareil'
 import { lisTicket } from '../utils/ia'
 import { Visage } from './Dessins'
 import { TicketSejour } from './Souvenirs'
+import { lesquels } from '../utils/pourQui'
 import { loadUser, saveUser, auth } from '../firebase'
 
 // ─── Prevu ─────────────────────────────────────────────────────────────
@@ -167,12 +168,16 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
       const d = lu.devise || devise, jour = days.find(x => x.date === lu.date)
       if (d !== 'EUR' && !OPTIONS.monnaies) throw new Error(`Ce ticket est de ${enDevise(lu.montant, d)}. Écris le montant en euros.`)
       monnaieChoisie.current = true; setDevise(d)
+      // Les personnes citées sur le ticket : proposées si elles sont toutes reconnues, sinon seulement signalées
+      const qui = lesquels({ ...lu, pour: 'common' }, voyageurs, currentVoyageurId), inconnus = qui.noms.filter(n => !n.vid), relies = !inconnus.length && qui.gens.length > 0 && !mien.has('participants')
+      const personnes = inconnus.length ? `Au nom de ${inconnus.map(n => n.nom).join(', ')} : vérifie « Pour qui ».` : relies ? `Pour ${qui.gens.map(g => voyageurs.find(v => v.id === g).name).join(', ')}, d'après le ticket.` : qui.personnes ? `Pour ${qui.personnes} personnes d'après le ticket : vérifie « Pour qui ».` : ''
       setForm(f => ({
         ...f, amount: lu.montant, parts: null, byNights: false, label: mien.has('label') && f.label.trim() ? f.label : lu.titre, category: mien.has('category') ? f.category : lu.categorie,
         ...(jour && !mien.has('dayId') && { dayId: jour.id, date: jour.date, activityId: '', ...(!mien.has('participants') && { participants: present(jour.date) }) }),
+        ...(relies && { type: 'common', participants: qui.gens, parts: qui.parts && Object.fromEntries(Object.entries(qui.parts).map(([k, v]) => [k, String(v)])) }), ...(!mien.has('payerId') && lu.payeur && { payerId: qui.payeur }),
       }))
       const double = notees.some(e => !e.settled && (e.devise || 'EUR') === d && Math.abs((e.devise ? e.montantDevise : e.amount) - lu.montant) < 0.01 && (!lu.date || !e.date || e.date === lu.date))
-      setLecture({ ok: true, note: double ? 'Une dépense du même montant est déjà notée : vérifie que ce n\'est pas le même ticket.' : lu.date && !jour ? `Le ticket est du ${jourMois(lu.date)}, en dehors du séjour. Choisis la journée.` : '' })
+      setLecture({ ok: true, personnes, note: double ? 'Une dépense du même montant est déjà notée : vérifie que ce n\'est pas le même ticket.' : lu.date && !jour ? `Le ticket est du ${jourMois(lu.date)}, en dehors du séjour. Choisis la journée.` : '' })
     } catch (e) { setLecture({ erreur: e.message }) }
   }
   const selectedDay = days.find(d => d.id === form.dayId)
@@ -218,7 +223,7 @@ function AddExpenseForm({ trip, voyageurs, days, onAdd, onClose, currentVoyageur
               <span><Icon name="ai" />{lecture === 'cours' ? 'Je lis le ticket…' : lecture?.ok ? 'Prendre un autre ticket' : 'Prendre le ticket en photo'}</span>
               <input name="q9-file" type="file" accept="image/*,application/pdf" disabled={lecture === 'cours'} onChange={e => { photographie(e.target.files[0]); e.target.value = '' }} />
             </label>
-            <p className="q9-note-ticket" role="status">{lecture?.ok ? <><b>C'est rempli. Vérifie avant d'ajouter.</b> {lecture.note}</> : lecture?.erreur || (lecture !== 'cours' && 'L\'IA remplit la dépense, tu vérifies. La photo n\'est pas gardée.')}</p>
+            <p className="q9-note-ticket" role="status">{lecture?.ok ? <><b>C'est rempli. Vérifie avant d'ajouter.</b> {lecture.note} {lecture.personnes}</> : lecture?.erreur || (lecture !== 'cours' && 'L\'IA remplit la dépense, tu vérifies. La photo n\'est pas gardée.')}</p>
           </div>
         )}
         <div className="form-group"><label>Description *</label><input name="q9-label" value={form.label} onChange={e=>set('label',e.target.value)} placeholder="ex: Déjeuner au refuge…" autoFocus={isEditing || !OPTIONS.ticket} /></div>

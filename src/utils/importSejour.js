@@ -7,6 +7,7 @@ import { genId, getTodayStr, ajouteJours, formatDate, getDaysBetween, jourSemain
 import { etapesDe, bornes } from './actions'
 import { MOI } from './sejour'
 import { avertir } from './dire'
+import { lesquels } from './pourQui'
 
 // Les codes des billets (QR code, Aztec, PDF417…), lus sur l'appareil : rien n'est envoyé.
 // On garde le dessin exact du code, case par case, pas une photo : { format, l, h, cases }.
@@ -149,6 +150,9 @@ const contexte = (trip, vid) => ({
   valise: (trip.voyageurData?.[vid]?.valise || []).map(i => i.text), sac: (trip.voyageurData?.[vid]?.sac || []).map(i => i.text),
 })
 
+// Un détail dans une monnaie qu'on ne sait pas convertir ne doit pas passer pour des euros
+const sansPrix = noms => noms?.map(n => ({ ...n, montant: null }))
+
 // Sans `trip` : un nouveau séjour. Avec `trip` : seulement ce qu'il faut y ajouter.
 export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip, vid }) {
   if (fichiers.reduce((n, f) => n + f.octets, 0) > MAX_OCTETS) throw new Error(ERREURS.TROP_LOURD)
@@ -159,9 +163,9 @@ export async function lireSejour({ liens = [], texte, debut, fichiers = [], trip
   if (fichiers.length && lu.reservations?.length) lu.reservations = relieCodes(lu.reservations, await Promise.all(fichiers.map(f => f.codes || [])))
   // Un prix écrit dans une autre monnaie est converti au taux du jour. Sans taux, la personne écrit le montant en euros.
   if (lu.depenses?.some(d => d.devise)) lu.depenses = await Promise.all(lu.depenses.map(async d => {
-    if (!d.devise || !d.montant) return { ...d, devise: undefined }
+    if (!d.devise || !d.montant) return { ...d, devise: undefined, noms: sansPrix(d.noms) }
     const t = await tauxDuJour(d.devise, d.date)
-    return t ? { ...d, montantDevise: d.montant, taux: t.taux, montant: enEuros(d.montant, t.taux) } : { ...d, devise: undefined, montant: null, ecrit: enDevise(d.montant, d.devise) }
+    return t ? { ...d, montantDevise: d.montant, taux: t.taux, montant: enEuros(d.montant, t.taux), noms: d.noms?.map(n => ({ ...n, montant: n.montant && enEuros(n.montant, t.taux) })) } : { ...d, devise: undefined, montant: null, noms: sansPrix(d.noms), ecrit: enDevise(d.montant, d.devise) }
   }))
   // Dans le doute, un billet est pour moi et le reste pour le groupe
   lu.reservations = (lu.reservations || []).map(x => ({ ...x, pour: x.pour || (x.type === 'logement' ? 'groupe' : 'moi') }))
@@ -223,13 +227,19 @@ export function depensesALire(lu, trip, vid) {
   return lues.map(d => {
     const i = !d.montant ? -1 : libres.findIndex(e => (d.devise ? e.devise === d.devise && e.montantDevise === d.montantDevise : Math.abs(montantDe(e.amount) - d.montant) < 0.01) && ((d.ref && e.ref === d.ref) || (d.date && e.date === d.date) || motsDe(e.label).some(m => motsDe(d.titre).includes(m))))
     if (i >= 0) libres.splice(i, 1) // deux billets au même prix : une seule dépense connue n'en cache qu'un
-    return { ...d, montant: d.montant ? (Number.isInteger(d.montant) ? String(d.montant) : d.montant.toFixed(2)).replace('.', ',') : '', pour: d.pour === 'groupe' ? 'common' : 'perso', garde: i < 0 && !(trip && d.date && joursHors(trip, d.date) > 7), deja: i >= 0 }
+    const qui = lesquels({ ...d, pour: d.pour === 'groupe' ? 'common' : 'perso' }, trip?.voyageurs, vid)
+    return { ...d, ...qui, ...ecritParts(qui, d.montant), garde: i < 0 && !(trip && d.date && joursHors(trip, d.date) > 7), deja: i >= 0 }
   })
 }
+export const ecrit = n => (!n ? '' : (Number.isInteger(n) ? String(n) : n.toFixed(2)).replace('.', ','))
+// Avec un montant par personne, le total est leur somme
+export const sommeParts = p => Math.round(Object.values(p || {}).reduce((s, v) => s + montantDe(v), 0) * 100) / 100
+export const ecritParts = ({ parts }, montant) => ({ parts: parts && Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, ecrit(v)])), montant: ecrit(parts ? sommeParts(parts) : montant) })
 export const aCompter = l => (l || []).filter(d => d.garde && d.titre.trim() && montantDe(d.montant) > 0)
 const noteDepenses = (l, jours, vid) => aCompter(l).map(d => {
   const jour = jours.find(j => j.date === d.date)
-  return { id: genId('exp'), label: d.titre.trim(), amount: montantDe(d.montant), category: d.categorie, type: d.pour, payerId: vid, participants: [], ...(d.devise && { devise: d.devise, montantDevise: d.montantDevise, taux: d.taux }), dayId: jour?.id || '', date: d.date || '', ref: d.ref || '', createdAt: Date.now(), activityId: jour?.activities.find(a => montantDe(a.price) === montantDe(d.montant))?.id || '' }
+  const certains = d.pour === 'certains', parts = certains && d.parts && Object.fromEntries(Object.entries(d.parts).map(([k, v]) => [k, montantDe(v)]).filter(([, v]) => v > 0))
+  return { id: genId('exp'), label: d.titre.trim(), amount: montantDe(d.montant), category: d.categorie, type: d.pour === 'perso' ? 'perso' : 'common', payerId: (d.pour !== 'perso' && d.payeur) || vid, participants: parts ? Object.keys(parts) : certains ? d.gens : [], ...(parts && { parts }), ...(d.devise && { devise: d.devise, montantDevise: d.montantDevise, taux: d.taux }), dayId: jour?.id || '', date: d.date || '', ref: d.ref || '', createdAt: Date.now(), activityId: jour?.activities.find(a => montantDe(a.price) === montantDe(d.montant))?.id || '' }
 })
 
 // `avant`, `apres` : { date, lieu } si la personne arrive plus tôt ou repart plus tard. Avec un lieu, c'est une étape à part.

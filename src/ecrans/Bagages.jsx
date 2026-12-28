@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState } from 'react'
 import { OPTIONS } from '../options'
 import { getTodayStr, genId, lisTexte, retiens, jourMois, jourLong } from '../utils/base'
-import { sansDoublon, proche, paires, reunitAffaires, pareil, Bagage, Objet } from './Bagage'
+import { sansDoublon, proche, paires, reunitAffaires, pareil, Bagage, Objet, objetDe } from './Bagage'
 import { Visage } from './Dessins'
 import { Vide, Icon, Coche, Menu, Choix } from './Elements'
 import { usePrevisions, lieuxDe, dansCombien, JOURS_AVANT, conseille, premierConseil, refusMeteo } from './Plan'
@@ -34,11 +34,29 @@ function lignes(t) {
 }
 const coin = n => [36 + (n % COLS) * 112, (n < 6 ? 30 : 268) + Math.floor((n % 6) / COLS) * 100]
 
+const BLEUS = { fond: '#e9f3fa', bord: '#c4dbe9', tirets: '#5c86a5', encre: '#2c546f' }, ROUGES = { fond: '#fdeee6', bord: '#f0c9b6', tirets: '#b9573a', encre: '#7d2f15' }
+function Case({ i, x, y, l = 104, h = 90, teinte = BLEUS, neuf, onToggle }) {
+  return (
+    <g className="q9-case" transform={`translate(${x} ${y})`} onClick={() => onToggle(i.id)}>
+      <rect width={l} height={h} rx="12" fill={i.done ? '#fff' : teinte.fond} stroke={i.done ? teinte.bord : teinte.tirets} strokeWidth="2.5" strokeDasharray={i.done ? undefined : '8 6'} />
+      {i.done ? <g className={neuf ? 'q9-tombe-la' : undefined}><g transform={`translate(${l / 2} ${h - 7}) scale(${.95 * h / 90})`}><Objet texte={i.text} /></g></g>
+        : lignes(i.text).map((t, k, tout) => <text key={k} x={l / 2} y={h / 2 + (tout.length > 1 ? k * 19 - 4 : 5)} textAnchor="middle" fontFamily="Figtree, sans-serif" fontSize={l < 100 ? 14.2 : 15.5} fontWeight="700" fill={teinte.encre}>{t}</text>)}
+    </g>
+  )
+}
+// Ce qui vient d'être coché tombe à sa place. Quand on change de bagage (`cle`), rien ne bouge.
+function useNeuf(items, cle) {
+  const coches = () => ({ cle, l: new Set(items.filter(i => i.done).map(i => i.id)) }), vus = useRef(null)
+  if (!vus.current) vus.current = coches()
+  const avant = vus.current
+  useEffect(() => { vus.current = coches() }, [items, cle])
+  return i => avant.cle === cle && !avant.l.has(i.id)
+}
+const Reste = ({ autres }) => autres.length > 0 && <p>{`Et ${autres.length} autre${autres.length > 1 ? 's' : ''} dans la liste, ${autres.filter(i => i.done).length} déjà rangée${autres.filter(i => i.done).length > 1 ? 's' : ''}.`}</p>
+
 // La valise ouverte, vue du dessus : chaque affaire cochée tombe à sa place. La liste à côté fait la même chose au clavier.
 export function Dessus({ items, cle, onToggle }) {
-  const vus = useRef({ cle, l: new Set(items.filter(i => i.done).map(i => i.id)) }), avant = vus.current
-  const neuf = i => avant.cle === cle && !avant.l.has(i.id)
-  useEffect(() => { vus.current = { cle, l: new Set(items.filter(i => i.done).map(i => i.id)) } }, [items, cle])
+  const neuf = useNeuf(items, cle)
   const { cases, autres } = dispose(items), dedans = items.filter(i => i.done && !i.consumed).length, total = items.filter(i => !i.consumed).length
   return (
     <div className="q9-dessus">
@@ -51,15 +69,65 @@ export function Dessus({ items, cle, onToggle }) {
           const [x, y] = coin(n)
           if (!i) return n < total || !total ? null : <rect key={n} x={x} y={y} width="104" height="90" rx="12" fill="#d4e6f2" opacity=".55" />
           return (
-            <g key={i.id} className="q9-case" transform={`translate(${x} ${y})`} onClick={() => onToggle(i.id)}>
-              <rect width="104" height="90" rx="12" fill={i.done ? '#fff' : '#e9f3fa'} stroke={i.done ? '#c4dbe9' : '#5c86a5'} strokeWidth="2.5" strokeDasharray={i.done ? undefined : '8 6'} />
-              {i.done ? <g className={neuf(i) ? 'q9-tombe-la' : undefined}><g transform="translate(52 83) scale(.95)"><Objet texte={i.text} /></g></g>
-                : lignes(i.text).map((t, k, l) => <text key={k} x="52" y={l.length > 1 ? 41 + k * 19 : 50} textAnchor="middle" fontFamily="Figtree, sans-serif" fontSize="15.5" fontWeight="700" fill="#2c546f">{t}</text>)}
-            </g>
+            <Case key={i.id} i={i} x={x} y={y} neuf={neuf(i)} onToggle={onToggle} />
           )
         })}
       </svg>
-      {autres.length > 0 && <p>{`Et ${autres.length} autre${autres.length > 1 ? 's' : ''} dans la liste, ${autres.filter(i => i.done).length} déjà rangée${autres.filter(i => i.done).length > 1 ? 's' : ''}.`}</p>}
+      <Reste autres={autres} />
+    </div>
+  )
+}
+
+// Le sac à dos ouvert : les petites affaires en haut, les grandes au milieu, ce qui sert en route devant.
+// La gourde, les bâtons et le duvet restent dehors, comme sur la vue de face.
+const PETITES = ['papiers', 'billet', 'lunettes', 'lampe', 'creme', 'chargeur'], EN_ROUTE = ['encas', 'carte', 'secours', 'couteau', 'jeu']
+const DEHORS = { gourde: [376, 398, 1.05], batons: [24, 404, 1.1], duvet: [200, 562, 1.5] }
+const POCHES = [[3, 84], [6, 194], [3, 398]]
+function disposeSac(items) {
+  const dehors = {}, poches = [[], [], []], autres = []
+  for (const i of items.filter(x => !x.consumed)) {
+    const o = objetDe(i.text), k = PETITES.includes(o) ? 0 : EN_ROUTE.includes(o) ? 2 : 1
+    if (DEHORS[o] && !dehors[o]) dehors[o] = i
+    else if (poches[k].length < POCHES[k][0]) poches[k].push(i)
+    else autres.push(i)
+  }
+  for (const k of [1, 2, 0]) while (poches[k].length < POCHES[k][0] && autres.length) poches[k].push(autres.shift())
+  return { dehors, poches, autres }
+}
+export function DedansSac({ items, cle, onToggle }) {
+  const neuf = useNeuf(items, cle), { dehors, poches, autres } = disposeSac(items)
+  const dedans = items.filter(i => i.done && !i.consumed).length, total = items.filter(i => !i.consumed).length
+  const accroche = o => {
+    const i = dehors[o]
+    if (!i) return null
+    const [x, y, e] = DEHORS[o]
+    return (
+      <g className="q9-case" transform={`translate(${x} ${y})`} onClick={() => onToggle(i.id)}>
+        <title>{i.text}</title>
+        <rect x={o === 'duvet' ? -66 : -24} y={o === 'duvet' ? -64 : -124} width={o === 'duvet' ? 132 : 48} height={o === 'duvet' ? 68 : 128} fill="transparent" />
+        <g className={i.done && neuf(i) ? 'q9-tombe-la' : undefined}><g className={i.done ? undefined : 'q9-a-mettre'} transform={`scale(${e})`}><Objet texte={i.text} /></g></g>
+      </g>
+    )
+  }
+  return (
+    <div className="q9-dessus">
+      <svg viewBox={`0 0 400 ${dehors.duvet ? 574 : 516}`} role="img" aria-label={`L'intérieur du sac à dos : ${dedans} affaire${dedans > 1 ? 's' : ''} sur ${total} dedans`}>
+        <path d="M150 42C150 -4 250 -4 250 42" fill="none" stroke={N} strokeWidth="13" />
+        {accroche('batons')}{accroche('gourde')}
+        <path d="M40 130C40 54 78 26 200 26C322 26 360 54 360 130V462Q360 510 312 510H88Q40 510 40 462Z" fill="#d13f1f" />
+        <path d="M47 134C47 62 82 34 200 34C318 34 353 62 353 134V460Q353 503 310 503H90Q47 503 47 460Z" fill="none" stroke={N} strokeWidth="4" strokeDasharray="7 4" />
+        <path d="M55 138C55 70 88 43 200 43C312 43 345 70 345 138V458Q345 494 308 494H92Q55 494 55 458Z" fill="#fbe3d9" />
+        <path d="M55 183H345M55 388H345" stroke="#d13f1f" strokeWidth="7" />
+        <path d="M55 388H345V458Q345 494 308 494H92Q55 494 55 458Z" fill="#ea6a45" />
+        <rect x="332" y="382" width="26" height="12" rx="4" fill="#ffc552" /><rect x="332" y="177" width="26" height="12" rx="4" fill="#ffc552" />
+        <path d="M2 352H46V446Q46 462 30 462H18Q2 462 2 446ZM354 352H398V446Q398 462 382 462H370Q354 462 354 446Z" fill="#a82f14" /><path d="M2 352H46V363H2ZM354 352H398V363H354Z" fill={N} />
+        {POCHES.map(([places, haut], k) => Array.from({ length: places }, (_, n) => {
+          const i = poches[k][n], x = 60 + (n % 3) * 94.5, y = haut + Math.floor(n / 3) * 94, h = k === 1 ? 90 : k ? 86 : 90
+          return i ? <Case key={i.id} i={i} x={x} y={y} l={91} h={h} teinte={ROUGES} neuf={neuf(i)} onToggle={onToggle} /> : <rect key={k + '-' + n} x={x} y={y} width="91" height={h} rx="12" fill={k === 2 ? '#fbe3d9' : '#f3c9b8'} opacity=".45" />
+        }))}
+        {accroche('duvet')}{dehors.duvet && <path d="M136 500V562M264 500V562" stroke={N} strokeWidth="10" />}
+      </svg>
+      <Reste autres={autres} />
     </div>
   )
 }
@@ -490,7 +558,7 @@ const Lequel = ({ l, tous, choisi, onChoix }) => l.length > 1 && (
 
 // L'écran « Bagages » : la valise et le sac d'un voyageur, et ce que le groupe partage
 export function Bagages({ trip, days, voyageurs, vid, monId, autre, prives, onVoyageur, modifie, surJour, setTab }) {
-  const [vueValise, setVueValise] = useState(() => lisTexte('q9_valise') || 'dessus')
+  const [vueValise, setVueValise] = useState(() => lisTexte('q9_valise') || 'dessus'), [vueSac, setVueSac] = useState(() => lisTexte('q9_sac') || 'dedans')
   const mien = trip.voyageurData?.[vid] || {}, bagages = bagagesDe(mien), [ouverts, setOuverts] = useState({})
   const valises = bagages.filter(b => b.type === 'valise'), sacs = bagages.filter(b => b.type === 'sac')
   const valise = valises.find(b => b.id === ouverts.valise) || valises[0], sac = sacs.find(b => b.id === ouverts.sac) || sacs[0]
@@ -502,7 +570,11 @@ export function Bagages({ trip, days, voyageurs, vid, monId, autre, prives, onVo
   const ailleurs = (i, b) => bagages.filter(x => x !== b).map(x => [`Mettre dans : ${nomDuBagage(bagages, x)}`, () => surTout(m => range(m, [i.id], x.id)), x.type])
   const ouvre = b => { setOuverts(o => ({ ...o, [b.type]: b.id })); document.getElementById(`bagage-${b.type}`)?.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'start' }) }
   const leSac = sac && (<section id="bagage-sac"><div className="q9-in q9-duo q9-haut">
-        <div className="q9-suit"><h2>{sacs.length > 1 ? 'Les sacs à dos' : 'Le sac à dos'}</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p><Lequel l={sacs} tous={bagages} choisi={sac} onChoix={id => setOuverts(o => ({ ...o, sac: id }))} /><Bagage type="sac" cle={trip.id + vid + sac.id} items={affaires.sac} autre={affaires.valise} /></div>
+        <div className="q9-suit"><h2>{sacs.length > 1 ? 'Les sacs à dos' : 'Le sac à dos'}</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p><Lequel l={sacs} tous={bagages} choisi={sac} onChoix={id => setOuverts(o => ({ ...o, sac: id }))} />
+          {OPTIONS.dessus && <div className="q9-onglets petit" role="group" aria-label="Voir le sac à dos">{[['dedans', "L'intérieur"], ['face', 'Vue de face']].map(([id, nom]) => <button key={id} aria-pressed={vueSac === id} onClick={() => { setVueSac(id); retiens('q9_sac', id) }}>{nom}</button>)}</div>}
+          {OPTIONS.dessus && vueSac === 'dedans' ? <DedansSac cle={trip.id + vid + sac.id} items={affaires.sac.filter(i => !i.shared)} onToggle={id => affaire('sac', id, i => ({ done: !i.done }))} />
+            : <Bagage type="sac" cle={trip.id + vid + sac.id} items={affaires.sac} autre={affaires.valise} />}
+        </div>
         <div className="q9-carte cadre">
         {OPTIONS.meteoValise && !valise && <MeteoValise key={'m' + trip.id + vid} trip={trip} vid={vid} onChange={surTout} />}
         {OPTIONS.conseils && (valise ? <ConseilsSac trip={trip} vid={vid} onChange={surTout} /> : <ConseilsBagages key={'i' + trip.id + vid} trip={trip} vid={vid} autre={autre} onChange={surTout} />)}

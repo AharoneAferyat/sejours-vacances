@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
-import { prix, enLettres, liensDans, ecart, cap, jourSemaine, jourCourt, periode, ajouteJours } from '../utils/base'
+import { prix, simplifie, enLettres, liensDans, ecart, cap, jourSemaine, jourCourt, periode, ajouteJours } from '../utils/base'
 import { avertir } from '../utils/dire'
 import { Coche, ChampHeure, Choix, ChampDate, Icon } from './Elements'
 import { Departs } from './Pistes'
 import { Train } from './Dessins'
 import { enDevise } from '../utils/comptes'
 import { combien, separe } from '../utils/actions'
-import { MAX_FICHIERS, prepareFichier, lireSejour, depensesALire, joursHors, caleProgramme, lirePistes, sejourAComparer, ajouteAuSejour, construitSejour, joursAvant, departsPossibles, activitesDe, aCompter, montantDe, bonJour, nomsJours } from '../utils/importSejour'
+import { MAX_FICHIERS, prepareFichier, lireSejour, depensesALire, joursHors, ecrit, sommeParts, ecritParts, caleProgramme, lirePistes, sejourAComparer, ajouteAuSejour, construitSejour, joursAvant, departsPossibles, activitesDe, aCompter, montantDe, bonJour, nomsJours } from '../utils/importSejour'
+import { repartis } from '../utils/pourQui'
 
 // ─── Relecture ─────────────────────────────────────────────────────────
 
@@ -76,9 +77,48 @@ export function ARanger({ titre, note, liste, nom, detail, onChange, onRetire })
   )
 }
 
-// Une somme lue sur un billet ou une facture : montant à vérifier, pour soi ou pour le groupe
-export function Depense({ d, onChange, onSupprime }) {
-  const nom = d.titre || 'cette dépense'
+// « Certaines personnes » : lesquelles, combien chacune, et les noms de la facture que le site n'a pas reconnus
+function Lesquelles({ d, nom, voyageurs, onChange }) {
+  const appelle = id => voyageurs.find(v => v.id === id)?.name, reconnus = d.noms.filter(n => n.vid), inconnus = d.noms.filter(n => !n.vid)
+  const relie = (n, vid) => { const noms = d.noms.map(x => (x === n ? { ...x, vid } : x)), r = repartis({ ...d, noms }); onChange({ noms, ...r, ...ecritParts(r, d.lu || montantDe(d.montant)) }) }
+  const garde = gens => {
+    const parts = d.parts && Object.fromEntries(gens.map(g => [g, d.parts[g] || '']))
+    onChange({ gens, parts: gens.length ? parts : null, frais: 0, devise: undefined, noms: d.noms.filter(n => !n.vid || gens.includes(n.vid)), ...(parts && gens.length && { montant: ecrit(sommeParts(parts)) }) })
+  }
+  const partage = m => {
+    const part = Math.floor(montantDe(d.montant) * 100 / d.gens.length) / 100
+    onChange({ frais: 0, parts: m === 'egal' ? null : Object.fromEntries(d.gens.map((g, i) => [g, ecrit(i ? part : Math.round((montantDe(d.montant) - part * (d.gens.length - 1)) * 100) / 100)])) })
+  }
+  return (
+    <div className="q9-depense-qui">
+      {reconnus.length > 0 && <small>{`D'après le document : ${reconnus.map(n => (simplifie(n.nom) === simplifie(appelle(n.vid)) ? appelle(n.vid) : `${appelle(n.vid)} (${n.nom})`)).join(', ')}`}</small>}
+      {d.personnes > 0 && !d.gens.length && <small className="q9-remplace">{`Pour ${d.personnes} personnes d'après le document. Choisis lesquelles.`}</small>}
+      {inconnus.map(n => {
+        const id = `qui-${d.cle}-${d.noms.indexOf(n)}`
+        return <div className="form-group" key={id}><label htmlFor={id}>{`${n.nom}, c'est qui ?`}{n.montant > 0 && d.parts && ` ${prix(n.montant)}`}</label>
+          <Choix id={id} etiquette={`${n.nom}, c'est qui`} value="" onChange={e => relie(n, e.target.value)}>
+            <option value="">Quelqu'un d'autre</option>
+            {voyageurs.filter(v => !d.gens.includes(v.id)).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </Choix></div>
+      })}
+      {inconnus.length > 0 && d.parts && <small className="q9-remplace">{`Sans réponse, la part de ${inconnus.map(n => n.nom).join(', ')} n'est pas comptée.`}</small>}
+      <div className="q9-onglets petit" role="group" aria-label={`${nom}, pour qui`}>
+        {voyageurs.map(v => <button type="button" key={v.id} aria-pressed={d.gens.includes(v.id)} onClick={() => (d.gens.includes(v.id) ? garde(d.gens.filter(g => g !== v.id)) : inconnus.length === 1 ? relie(inconnus[0], v.id) : garde([...d.gens, v.id]))}>{v.name}</button>)}
+      </div>
+      {d.gens.length > 1 && <Choix etiquette="Comment partager" value={d.parts ? 'montants' : 'egal'} onChange={e => partage(e.target.value)}>
+        <option value="egal">À parts égales</option>
+        <option value="montants">Un montant par personne</option>
+      </Choix>}
+      {d.parts && <ul className="q9-parts">{d.gens.map(g => <li key={g}><label htmlFor={`part-${d.cle}-${g}`}>{appelle(g)}</label>
+        <input id={`part-${d.cle}-${g}`} inputMode="decimal" maxLength={9} placeholder="0" value={d.parts[g] || ''} onChange={e => { const parts = { ...d.parts, [g]: e.target.value.replace(/[^\d,.]/g, '') }; onChange({ parts, frais: 0, devise: undefined, montant: ecrit(sommeParts(parts)) }) }} /><span>€</span></li>)}</ul>}
+      {d.parts && Math.abs(d.frais) >= .01 && <small>{d.frais > 0 ? `${prix(d.frais)} de frais répartis entre eux` : `${prix(-d.frais)} de réduction répartis entre eux`}</small>}
+    </div>
+  )
+}
+
+// Une somme lue sur un billet ou une facture : montant à vérifier, pour soi, pour le groupe ou pour certains
+export function Depense({ d, voyageurs = [], onChange, onSupprime }) {
+  const nom = d.titre || 'cette dépense', plusieurs = voyageurs.length > 1
   return (
     <li className="q9-depense">
       <div className="q9-depense-nom">
@@ -91,11 +131,18 @@ export function Depense({ d, onChange, onSupprime }) {
       </div>
       {d.garde && (
         <div className="q9-depense-prix">
-          <label><input name="q9-champ" value={d.montant} inputMode="decimal" maxLength={9} aria-label={`Montant de ${nom} en euros`} placeholder="0" onChange={e => onChange({ montant: e.target.value.replace(/[^\d,.]/g, ''), devise: undefined })} /> €</label>
+          <label><input name="q9-champ" value={d.montant} inputMode="decimal" maxLength={9} aria-label={`Montant de ${nom} en euros`} placeholder="0" readOnly={d.pour === 'certains' && !!d.parts} onChange={e => onChange({ montant: e.target.value.replace(/[^\d,.]/g, ''), devise: undefined })} /> €</label>
           <Choix etiquette={`${nom}, pour qui`} value={d.pour} onChange={e => onChange({ pour: e.target.value })}>
             <option value="perso">Pour moi</option>
             <option value="common">Pour le groupe</option>
+            {plusieurs && <option value="certains">Certaines personnes</option>}
           </Choix>
+        </div>
+      )}
+      {d.garde && plusieurs && d.pour === 'certains' && <Lesquelles d={d} nom={nom} voyageurs={voyageurs} onChange={onChange} />}
+      {d.garde && plusieurs && d.pour !== 'perso' && (
+        <div className="q9-depense-paye"><label htmlFor={`paye-${d.cle}`}>Payé par</label>
+          <Choix id={`paye-${d.cle}`} etiquette={`${nom}, payé par`} value={d.payeur} onChange={e => onChange({ payeur: e.target.value })}>{voyageurs.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</Choix>
         </div>
       )}
     </li>
@@ -185,6 +232,8 @@ export function ImportSejour({ trip, vid, depart = '', onSave, onClose }) {
 
   const enregistrer = () => {
     const activites = gardees.filter(a => a.titre.trim())
+    const sans = trip && aCompter(lu.depenses).find(d => d.pour === 'certains' && !d.gens.length)
+    if (sans) return setErreur(`« ${sans.titre} » : choisis pour qui.`)
     if (trip) return onSave(t => ajouteAuSejour(t, { ...lu, activites }, { garde: new Set(activites), vid }))
     if (!debut) return setErreur('Choisis la date de ton départ.')
     if (!sur) { document.getElementById('q9-depart')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return setErreur('Confirme ton départ : touche la bonne date.') }
@@ -292,8 +341,8 @@ export function ImportSejour({ trip, vid, depart = '', onSave, onClose }) {
             <fieldset className="q9-depenses">
               <legend>{total > 0 ? `${prix(total)} dans le budget` : 'Budget'}</legend>
               {lu.depenses.length > 0 && <p className="q9-note">Vérifie les montants, et choisis qui est concerné.</p>}
-              <ul>{lu.depenses.map(d => <Depense key={d.cle} d={d} onChange={c => change(d, c)} onSupprime={() => enleve('depenses', d)} />)}</ul>
-              <button type="button" className="q9-lien" onClick={() => setLu(l => ({ ...l, depenses: [...l.depenses, marque({ titre: '', montant: '', categorie: 'autre', date: '', ref: '', pour: 'perso', garde: true, neuf: true })] }))}>Ajouter une dépense</button>
+              <ul>{lu.depenses.map(d => <Depense key={d.cle} d={d} voyageurs={trip?.voyageurs} onChange={c => change(d, c)} onSupprime={() => enleve('depenses', d)} />)}</ul>
+              <button type="button" className="q9-lien" onClick={() => setLu(l => ({ ...l, depenses: [...l.depenses, marque({ titre: '', montant: '', categorie: 'autre', date: '', ref: '', pour: 'perso', noms: [], gens: [], parts: null, payeur: vid, garde: true, neuf: true })] }))}>Ajouter une dépense</button>
             </fieldset>
             {(lu.adresse || !trip) && <div className="form-group"><label htmlFor="q9-logement">Logement</label><input id="q9-logement" value={lu.adresse} maxLength={200} onChange={e => setLu(l => ({ ...l, adresse: e.target.value }))} placeholder="Adresse, si tu la connais" /></div>}
             <ARanger titre="Billets et réservations" note="« Pour moi » : le groupe ne voit ni le billet, ni sa référence, ni son QR code." liste={lu.reservations || []} nom={r => r.titre} detail={r => [r.date && jourCourt(r.date), r.heure, r.ref].filter(Boolean).join(', ')} onChange={changeUn('reservations')} onRetire={r => enleve('reservations', r)} />

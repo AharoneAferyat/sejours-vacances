@@ -627,3 +627,7 @@ input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
 .q9-convertit b { margin-left: 4px; font: 800 28px/1.1 var(--titre); }
 .modal { color: var(--encre); }
 .form-group > .q9-taux { margin-top: 12px; }
+/* Une facture pour certaines personnes */
+.q9-depense-qui { display: grid; gap: 12px; margin-top: 12px; } .q9-depense-qui .q9-onglets, .q9-depense-qui .q9-parts, .q9-depense-qui .form-group { margin: 0; } .q9-depense-qui small { overflow-wrap: anywhere; }
+.q9-depense-paye { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 12px; } .q9-depense-paye label { margin: 0; }
+.q9-depense input[readonly] { background: #f1efe8; }
