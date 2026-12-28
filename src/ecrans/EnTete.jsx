@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Visage, Train, Barres, Paysage, couleurs, enChemin, decorDe, tombe } from './Dessins'
 import { Logo, Icon, Fenetre, Fond, ChampHeure } from './Elements'
 import { retiens, lisTexte, lis, getTodayStr, calcDayStats, formatDuration, jourNumero, cap, jourSemaine, nombre, enLettres, pluriel, periode, euros, ecart, jourCourt, jourMois } from '../utils/base'
-import { calme, useEnLigne, useIncline } from '../utils/appareil'
+import { calme, useEnLigne, useIncline, montreBloc } from '../utils/appareil'
 import { EN } from '../langue'
 import { resteAFaire, arrivees, rdvDu, texteRdv, dayLabel } from '../utils/sejour'
 import { plusTard } from '../utils/plusTard'
@@ -420,7 +420,7 @@ export function TripHeader({ exemple, lecteur, onDiscord, onFamille, gestion, mo
               )}
               {grand && (
                 <div className="q9-actions">
-                  {!(trip.endDate < getTodayStr()) && <button className="q9-btn" onClick={() => document.getElementById('a-bord')?.scrollIntoView({ behavior: 'smooth' })}>Inviter un ami</button>}
+                  {!(trip.endDate < getTodayStr()) && <button className="q9-btn" onClick={() => montreBloc('a-bord')}>Inviter un ami</button>}
                   <button className="q9-btn q9-vide" onClick={() => setOuvert('partage')}>Partager</button>
                   {!lecteur && <button className="q9-btn q9-vide" onClick={() => onEditTrip(trip)}>Modifier</button>}
                 </div>

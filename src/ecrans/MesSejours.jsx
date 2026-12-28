@@ -72,17 +72,17 @@ const non = () => avertir("C'est un exemple. Crée ton compte pour préparer ton
 // Le même objet que `useStore`, mais gardé en mémoire : on peut tout essayer, rien ne part de l'appareil
 function useStoreExemple(phase) {
   const [trip, setTrip] = useState(() => fixTrip(sejourExemple(phase, UID)))
-  const ici = useRef(trip)
+  const ici = useRef(trip), [habitudes, poseHabitudes] = useState([])
   const pose = t => { ici.current = t; setTrip(t) }
   useEffect(() => brancheRetour(action => { const avant = ici.current; action(); return avant === ici.current ? null : () => pose(avant) }), [])
   return useMemo(() => ({
     exemple: true, trips: [trip], activeTrip: trip, activeTripId: trip.id, archives: {}, uid: UID, user: MOI, userEmail: '', userDisplayName: MOI.name,
     authLoading: false, dataLoaded: true, loadError: false, syncing: false, saveError: false, invitations: [], isAdmin: false,
-    tripVoyageurs: trip.voyageurs, activeVoyageurId: trip.activeVoyageurId,
+    habitudes, poseHabitudes, tripVoyageurs: trip.voyageurs, activeVoyageurId: trip.activeVoyageurId,
     updateTrip: (id, changes) => { const t = ici.current; pose(fixTrip({ ...t, ...(typeof changes === 'function' ? changes(t) : changes) })) },
     setActiveVoyageur: (id, vid) => pose({ ...ici.current, activeVoyageurId: vid }), setActiveTrip: () => {},
     addTrip: non, deleteTrip: non, inviteToTrip: async () => { non(); return false },
-  }), [trip])
+  }), [trip, habitudes])
 }
 
 function Sejour({ Appli, phase, onQuitter, onCreer }) {

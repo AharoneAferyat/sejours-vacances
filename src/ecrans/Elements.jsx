@@ -1,4 +1,4 @@
-import { useRef, useState, useLayoutEffect, useEffect, Children, isValidElement } from 'react'
+import { useRef, useState, useLayoutEffect, useEffect, Children, isValidElement, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { branche, avertir } from '../utils/dire'
 import { OPTIONS } from '../options'
@@ -274,6 +274,68 @@ export function Fenetre({ titre, onClose, fermer = 'Fermer', children }) {
       </div>
     </Fond>
   )
+}
+
+// ─── Volets ───────────────────────────────────────────────────────────────
+
+const ETROIT = window.matchMedia('(max-width: 820px)')
+const suitEtroit = f => { ETROIT.addEventListener('change', f); return () => ETROIT.removeEventListener('change', f) }
+export const useEtroit = () => useSyncExternalStore(suitEtroit, () => ETROIT.matches)
+
+// Sur téléphone, les catégories s'ouvrent et se ferment en défilant. En haut : celle d'avant, refermée, puis le titre de celle qu'on lit.
+// En bas : la suivante, fermée jusqu'à ce qu'on arrive dessus. Rien ne change de taille : la page ne saute jamais sous le doigt.
+const PLI = 46
+// La place prise par la barre du haut et par le menu : il est en bas sur un téléphone, en haut sur une tablette
+const libre = () => {
+  const [b, v] = ['.q9-barre, .q9-top', '.q9-voie'].map(q => document.querySelector(q)?.getBoundingClientRect() || { top: 0, bottom: 0, height: 0 }), enBas = v.bottom >= innerHeight - 1 && v.top > b.bottom
+  return { haut: v.top <= b.bottom + 1 ? Math.max(b.bottom, v.bottom) : b.bottom, bas: enBas ? innerHeight - v.top : 0, arrivee: b.height + (innerWidth <= 700 ? 0 : v.height) }
+}
+// Les catégories d'une page : ses blocs, les jours du Planning, et les morceaux d'un bloc marqué `data-volets`
+const categories = page => [...page.querySelectorAll(':scope > section:not(:has([data-volets])), :scope > .q9-rail > section, [data-volets] > *')].map(s => [s, s.querySelector('h1, h2, h3')])
+export function Volets() {
+  const etroit = useEtroit(), page = useRef(null), piles = useRef([]), [titres, setTitres] = useState([])
+  useEffect(() => {
+    if (!etroit) return
+    let attend = 0
+    const blocs = () => categories(page.current.parentElement)
+    const range = () => {
+      attend = 0
+      const h = innerHeight, { haut, bas } = libre(), l = blocs().map(([s, t]) => [s, t && s.getBoundingClientRect().top, t?.getBoundingClientRect().bottom])
+      // Une catégorie s'ouvre quand elle arrive aux deux tiers de l'écran, ou quand la page ne peut plus descendre
+      const seuil = scrollY + h > document.documentElement.scrollHeight - 80 ? h : h * .66, assez = h >= 520
+      const avecTitre = piles.current.filter(Boolean).length < 2 ? [] : l.flatMap(([, y], i) => (y === null ? [] : [i])), rang = avecTitre.findLastIndex(i => l[i][1] <= haut + PLI * 2), ici = avecTitre[rang], avant = avecTitre[rang - 1]
+      const suivante = avecTitre.find(i => l[i][1] > seuil)
+      const place = i => {
+        if (!assez) return null
+        if (i === suivante) return Math.min(l[i][1], h - bas - PLI)
+        const pousse = avant === undefined ? 0 : PLI
+        if (i === ici) return l[i][2] < haut + pousse + 34 ? haut + pousse : null
+        return i === avant ? haut : null
+      }
+      piles.current.forEach(e => {
+        const i = Number(e?.dataset.i)
+        if (!l[i]) return
+        const y = place(i)
+        if (y !== null) e.style.transform = `translateY(${y}px)`
+        e.classList.toggle('vu', y !== null); e.classList.toggle('ouvert', y !== null && i !== suivante)
+      })
+      l.forEach(([s], i) => s.toggleAttribute('data-ferme', assez && l[i][1] !== null && suivante !== undefined && l[i][1] > seuil))
+    }
+    const bouge = () => { attend ||= requestAnimationFrame(range) }
+    const lit = () => {
+      const neuf = blocs().flatMap(([s, t], i) => (t ? [{ i, titre: t.textContent, resume: s.dataset.resume || '', style: (c => ({ background: /0\)$/.test(c.backgroundColor) ? '#fff' : c.backgroundColor, color: c.color, '--trou': c.color === 'rgb(255, 255, 255)' ? 'transparent' : '#fff' }))(getComputedStyle(s)), gare: s.classList.contains('q9-journee') }] : []))
+      if (neuf.length < 2) neuf.length = 0 // une page d'un seul bloc n'a rien à ouvrir
+      setTitres(x => (JSON.stringify(x) === JSON.stringify(neuf) ? x : neuf)); bouge()
+    }
+    lit()
+    const oeil = new MutationObserver(lit), taille = new ResizeObserver(bouge)
+    oeil.observe(page.current.parentElement, { childList: true, subtree: true, characterData: true }); taille.observe(page.current.parentElement)
+    addEventListener('scroll', bouge, { passive: true }); addEventListener('resize', bouge)
+    return () => { cancelAnimationFrame(attend); document.querySelectorAll('[data-ferme]').forEach(s => s.removeAttribute('data-ferme')); oeil.disconnect(); taille.disconnect(); removeEventListener('scroll', bouge); removeEventListener('resize', bouge) }
+  }, [etroit])
+  useLayoutEffect(() => { dispatchEvent(new Event('scroll')) }, [titres])
+  const va = i => { const [s] = categories(page.current.parentElement)[i]; scrollTo({ top: s.getBoundingClientRect().top + scrollY - libre().arrivee + 1, behavior: 'smooth' }) }
+  return <><div ref={page} hidden />{etroit && createPortal(<nav className="q9 q9-stries" aria-label="Aller à une partie de la page">{titres.map((t, j) => <button key={t.i} data-i={t.i} ref={e => { piles.current[j] = e }} className={t.gare ? 'gare' : t.titre.length > 27 ? 'long' : undefined} style={t.style} onClick={() => va(t.i)}><b>{t.titre}</b><small>{t.resume}</small></button>)}</nav>, document.body)}</>
 }
 
 // ─── Logo ──────────────────────────────────────────────────────────────

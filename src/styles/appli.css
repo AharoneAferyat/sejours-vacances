@@ -139,8 +139,8 @@ html:not(.q9-doux) main.q9-glisse section { animation: q9-bande .45s ease-out; }
 .q9-lignes b + b { font: 800 30px/1 var(--titre); text-align: right; }
 .q9-lignes a { color: inherit; font-weight: 700; }
 .q9-lignes .q9-lien { justify-self: start; font-size: 16px; }
-.q9-outils { display: flex; align-items: center; gap: 16px; }
-.q9-outils .q9-lien { display: inline-flex; align-items: center; font-size: 15px; }
+.q9-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+.q9-outils .q9-lien { display: inline-flex; align-items: center; font-size: 15px; white-space: nowrap; }
 .q9-soldes { margin-top: 22px; }
 .q9-soldes li { display: flex; justify-content: space-between; gap: 16px; max-width: 420px; padding: 6px 0; }
 .q9-rendus { margin-top: 16px; } .q9-rendus summary { min-height: 44px; cursor: pointer; font-weight: 600; }
@@ -209,11 +209,11 @@ main .q9-lien { padding: 0; }
   .q9-voie .q9-bulle::after { left: 32px; }
   .q9-pilule { padding: 0 12px; font-size: 15px; }
   .q9-appli section { scroll-margin-top: 60px; }
-  /* Deux lignes : logo et compte, puis les séjours ; seule la ligne des séjours reste en haut quand on descend */
-  .q9-barre { top: -51px; justify-content: space-between; flex-wrap: wrap; gap: 0; height: 114px; padding: 0 16px; }
-  .q9-barre.vide { top: 0; height: 60px; }
-  .q9-barre > .q9-accueil, .q9-barre-compte { height: 56px; }
-  .q9-barre nav { order: 1; flex: 0 0 calc(100% + 32px); max-width: none; height: 58px; margin: 0 -16px; }
+  /* Une seule ligne, toujours là : le 9 pour revenir au séjour, les séjours, la recherche et le compte */
+  .q9-barre { gap: 10px; height: 64px; padding: 0 12px; }
+  .q9-barre:not(.vide) .q9-logo > span { display: none; }
+  .q9-barre:not(.vide) .q9-barre-compte { gap: 6px; } .q9-barre:not(.vide) .q9-moi { justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; } .q9-barre:not(.vide) .q9-moi .q9-nom-compte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .q9-barre:not(.vide) .q9-barre-compte small { position: absolute; top: calc(100% + 16px); right: 0; padding: 4px 10px; border-radius: 10px; background: #fff; color: var(--encre); white-space: nowrap; }
   .q9-onglet { padding: 0 14px; }
   .q9-hero { padding-top: 20px; }
   .q9-arrets > li { grid-template-columns: 50px minmax(0, 1fr); gap: 44px; }

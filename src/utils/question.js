@@ -49,6 +49,7 @@ export function resume(trip, moi) {
     bloc('Courses', (trip.courses || []).map(o => `- ${court(o.texte, 60)} : ${o.pris ? 'acheté' : 'à acheter'}`), 800),
     // Les allergies et régimes n'y sont pas : ils ne partent jamais vers l'IA
     bloc('Repas', rangeRepas(trip.repas).map(r => `- ${un([`${nomMoment(r)} ${jourLong(r.date)}`, court(r.plat, 80) || 'à décider', cuisiniers(trip, r).length && `cuisiné par ${enListe(cuisiniers(trip, r))}`, r.ingredients && `ingrédients : ${court(r.ingredients, 200)}`])}`), 2000),
+    bloc('Envies : idées de sorties sans date', (trip.envies || []).map(e => `- ${court(e.titre, 80)} : ${enListe((trip.voyageurs || []).filter(v => e.votes?.[v.id]).map(v => v.name)) || 'personne'} en a envie`), 1500),
     bloc('Voitures', rangeVoitures(trip.voitures).map(v => `- ${un([`${qui(v.vid)} conduit`, nomSens(v.sens), jourLong(v.date), v.heure && `départ à ${v.heure}`, v.lieu && `depuis ${court(v.lieu, 100)}`, v.passagers?.length && `avec ${v.passagers.map(p => `${qui(p.vid)}${p.ou ? ` (à prendre : ${court(p.ou, 100)})` : ''}`).join(', ')}`, `${placesLibres(v)} place(s) libre(s)`])}`), 1500),
     bloc('Corvées', [...(trip.corvees?.tours || [])].sort((a, b) => a.date.localeCompare(b.date)).map(t => `- ${un([jourLong(t.date), trip.corvees.liste?.find(x => x.id === t.corvee)?.nom, qui(t.vid), t.fait ? 'fait' : 'pas encore fait'])}`), 2000),
     bloc('Infos pratiques', (trip.infoBlocks || []).map(b => `- ${b.title} : ${court(sansSecrets((b.content || '').replace(/\*\*/g, '')), 600)}`), 4000),

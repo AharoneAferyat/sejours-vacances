@@ -50,7 +50,7 @@ export function Famille({ lien }) {
       <header className="q9-hero" style={{ background: c.sky }}>
         <Paysage c={c} decor={decorDe({ destination: (ici || p?.etapes?.[0])?.lieu || '' })}><Train c={c} /></Paysage>
         <div className="q9-in">
-          <div className="q9-top"><Logo size={36} /></div>
+          <div className="q9-top" style={{ '--rail': c.near }}><Logo size={36} /></div>
           {ok && <p className="q9-lead">{p.nom}</p>}
           <h1 aria-live="polite">{titre}</h1>
           <p className="q9-lead">{phrase}</p>

@@ -9,11 +9,12 @@ service cloud.firestore {
     // Réglages personnels : chacun les siens, et seulement les réglages connus du site
     match /users/{uid} {
       function reglages() { return ['email', 'name', 'photo', 'provider', 'langue', 'lastLoginAt', 'createdAt', 'updatedAt', 'migratedAt',
-        'activeTripId', 'archives', 'avatar', 'ville', 'regime', 'rappels', 'alertes', 'paiement']; }
+        'activeTripId', 'archives', 'avatar', 'ville', 'regime', 'rappels', 'alertes', 'paiement', 'habitudes']; }
+      function bonnesHabitudes() { return !('habitudes' in request.resource.data) || (request.resource.data.habitudes is list && request.resource.data.habitudes.size() <= 80); }
       function bonEmail() { return !('email' in request.resource.data) || request.resource.data.email == null || request.resource.data.email.lower() == request.auth.token.email.lower(); }
       allow get, delete: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(reglages()) && bonEmail();
-      allow update: if signedIn() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(reglages()) && bonEmail();
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(reglages()) && bonEmail() && bonnesHabitudes();
+      allow update: if signedIn() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(reglages()) && bonEmail() && bonnesHabitudes();
       allow list: if isAdmin();
     }
 

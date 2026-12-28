@@ -52,5 +52,6 @@ export const OPTIONS = {
   dessus: true,       // 51. La valise vue du dessus
   ticketSejour: true, // 52. Le ticket de caisse du séjour
   anglais: true,      // 53. Le site en anglais, avec le bouton pour changer de langue
+  envies: true,       // 54. La boîte à envies : des sorties sans date, que le groupe vote
   legal: true,        // 14. Page « Confidentialité et mentions légales »
 }

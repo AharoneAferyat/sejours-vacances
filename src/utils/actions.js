@@ -1,7 +1,7 @@
 import { OPTIONS } from '../options'
 import { getDaysBetween, formatDate, genId, same, cap, ecart, jourMois } from './base'
 import { avertir, annulable, demander } from './dire'
-import { isThere } from './sejour'
+import { isThere, signe } from './sejour'
 import { enEuros } from './comptes'
 
 // Les journées d'un séjour, avec ou sans étapes
@@ -72,7 +72,7 @@ const ecritMots = (t, act, fn) => ({ mots: { ...t.mots, [act.id]: fn(messagesDe(
 // Tout ce qui change un séjour passe par ici, pour l'organisateur, un invité ou l'admin.
 // `changes` : un objet, ou une fonction du séjour. `jours` : ceux de toutes les étapes.
 export function actionsDe({ trip, trips, jours, store, admin, uid, monId, peutInviter }) {
-  const enregistre = (id, changes) => (admin.actif ? admin.modifie(id, changes) : store.updateTrip(id, changes))
+  const enregistre = (id, changes) => (admin.actif ? admin.modifie(id, changes) : store.updateTrip(id, t => signe(t, typeof changes === 'function' ? changes(t) : changes, uid)))
   const clos = () => avertir(uid === trip.ownerUid ? 'Ce séjour est clos. Rouvre-le pour le changer.' : 'Ce séjour est clos : seul son organisateur peut le rouvrir.')
   const modifie = changes => (trip.closed ? clos() : enregistre(trip.id, changes))
   // Les comptes restent ouverts après la clôture : les remboursements arrivent souvent plus tard

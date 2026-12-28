@@ -12,7 +12,7 @@ import { JoinTripModal, Landing } from './ecrans/Accueil'
 import { useWeather, geocodeAddress } from './hooks/useWeather'
 import { cleFuseau } from './utils/monnaies'
 import { aEmporter, surAffaire } from './utils/bagages'
-import { Logo, Vide } from './ecrans/Elements'
+import { Logo, Vide, Volets } from './ecrans/Elements'
 import { typeDe } from './data/defaults'
 import { actionsDe } from './utils/actions'
 import { plusTard, toutCharge } from './utils/plusTard'
@@ -425,7 +425,7 @@ function Appli({ store, inscrire, onExemple }) {
 
         {/* BAGAGES */}
         {tab === 'bagages' && trip && <Bagages trip={trip} days={destDays} voyageurs={tripVoyageurs} vid={vid} monId={monId} autre={autre} prives={!isAdminManaging && store.verrou === true}
-          onVoyageur={id => (isAdminManaging ? setAdminVid(id) : store.setActiveVoyageur(trip.id, id))} modifie={modifie} surJour={surJour} setTab={setTab} />}
+          onVoyageur={id => (isAdminManaging ? setAdminVid(id) : store.setActiveVoyageur(trip.id, id))} modifie={modifie} surJour={surJour} setTab={setTab} habitudes={store.habitudes} onHabitudes={!isAdminManaging && vid === monId ? store.poseHabitudes : null} />}
 
         {/* IA RANDOS */}
         {tab === 'ai' && trip && (
@@ -439,6 +439,7 @@ function Appli({ store, inscrire, onExemple }) {
             />
           </div></div></section>
         )}
+          <Volets />
       </main>
 
       {/* MODALS */}

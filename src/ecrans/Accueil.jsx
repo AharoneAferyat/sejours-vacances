@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { lisTexte, retiens } from '../utils/base'
 import { OPTIONS } from '../options'
-import { Langue, Logo } from './Elements'
+import { Langue, Logo, Volets } from './Elements'
 import { plusTard } from '../utils/plusTard'
 import { resetPassword, signUpWithEmail, signInWithEmail, signInWithGoogle, validateShareCode, joinWithShareCode } from '../firebase'
 import { Film } from './EnTete'
@@ -214,7 +214,7 @@ export function Landing({ inscrire, onExemple, onCode, invited, inviteName, onCa
       <header className="q9-hero" style={{ background: c.sky }}>
         <Paysage c={c} decor={decorDe({ destination: billet.nom })}><Train c={c} /></Paysage>
         <div className="q9-in">
-          <div className="q9-top">
+          <div className="q9-top" style={{ '--rail': c.near }}>
             <Logo size={36} />
             <div className="q9-acces">
               <button className="q9-lien" onClick={() => setDialog('login')}>Se connecter</button>
@@ -318,6 +318,7 @@ export function Landing({ inscrire, onExemple, onCode, invited, inviteName, onCa
             <p>Colle les liens des séjours qui vous tentent. L'IA lit les pages et les met côte à côte, chacun vote.</p>
             <p>Celui que vous choisissez devient votre séjour, avec son programme et sa liste de valise.</p>
             <p>Et pour la date, chacun coche ses jours libres : Wagon 9 trouve la période où il y a le plus de monde.</p>
+            <p>Pour les sorties, la boîte à envies garde les idées de chacun. Le groupe vote, et la gagnante rejoint le programme.</p>
           </div>
           <div className="q9-chat">
             <ul>
@@ -394,6 +395,7 @@ export function Landing({ inscrire, onExemple, onCode, invited, inviteName, onCa
         </div>
       </section>
 
+      <Volets />
       </div>
 
       {dialog === 'film' && !invited && <Dialog label="Vidéo de présentation" onClose={() => setDialog(null)}><Film auto /></Dialog>}

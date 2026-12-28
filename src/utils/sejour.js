@@ -1,4 +1,4 @@
-import { cents } from './base'
+import { cents, same } from './base'
 
 // ─── presence ───────────────────────────────────────────────────────────
 
@@ -128,6 +128,30 @@ export function calcBalances(expenses, presents, trip) {
 export const PROGRAMME = ['name', 'subtitle', 'destination', 'destinations', 'days', 'startDate', 'endDate', 'accommodation', 'accommodationPhone', 'headerPhoto', 'decor', 'color', 'lat', 'lon', 'rdv', 'resas', 'infoBlocks']
 export const verrouille = (t, uid) => !!t && t.ownerUid !== uid && (!!t.closed || t.droits === 'lecture')
 
+// ─── changements ────────────────────────────────────────────────────────
+
+// Ce qui compte pour être à l'heure : les dates, les rendez-vous, les billets du groupe et les activités. Le serveur
+// en garde une copie et la compare à chaque passage (netlify/lib/alertes.mjs), pour prévenir quand quelque chose bouge.
+const court = (t, n = 90) => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, n) : '')
+export function horaires(t) {
+  const h = {}, pose = (id, genre, titre, date, heure, lieu, vid) => { if (id && date) h[id] = { genre, titre: court(titre), date, heure: court(heure, 5), lieu: court(lieu), ...(vid && { vid }) } }
+  if (t.startDate && t.endDate) h.dates = { genre: 'dates', date: t.startDate, fin: t.endDate }
+  for (const date of Object.keys(t.rdv || {})) { const r = rdvDu(t, date); if (r) pose(`rdv-${date}`, 'rdv', '', date, r.heure, r.lieu) }
+  for (const r of t.resas || []) if (r.type === 'transport' && !r.prive) pose(r.id, 'voyage', r.titre, r.date, r.heure, r.lieu, r.vid)
+  for (const d of daysOf(t)) for (const a of d.activities || []) if (!a.skipped) pose(a.id, a.type === 'voyage' ? 'voyage' : 'activite', a.title, d.date, a.startTime, a.lieu, a.pour)
+  return h
+}
+// [{ id, avant, apres }] : il manque `avant` pour un ajout, `apres` pour ce qui est annulé. Un titre corrigé ne compte pas.
+export const ecarts = (avant, apres) => [...new Set([...Object.keys(avant), ...Object.keys(apres)])]
+  .filter(id => !same(...[avant, apres].map(h => h[id] && ['date', 'fin', 'heure', 'lieu'].map(k => h[id][k] || '')))).map(id => ({ id, avant: avant[id], apres: apres[id] }))
+// Qui a changé quoi, pour ne pas prévenir une personne de ce qu'elle vient de faire. Gardé deux jours dans trip.auteurs.
+export function signe(t, changes, uid, now = Date.now()) {
+  const vid = t.voyageurs?.find(v => v.uid && v.uid === uid)?.id
+  if (!vid || !['rdv', 'resas', 'days', 'destinations', 'startDate', 'endDate'].some(k => k in changes)) return changes
+  const l = ecarts(horaires(t), horaires({ ...t, ...changes }))
+  return l.length ? { ...changes, auteurs: { ...Object.fromEntries(Object.entries(t.auteurs || {}).filter(([, a]) => now - a.le < 2 * 86400000)), ...Object.fromEntries(l.map(x => [x.id, { vid, le: now }])) } } : changes
+}
+
 // ─── voyageurs ──────────────────────────────────────────────────────────
 
 // Ce que cette personne laisse dans les comptes du groupe
@@ -175,6 +199,7 @@ export function retire(t, vid, garde = true) {
     ...(t.repas && { repas: t.repas.map(r => (r.qui?.includes(vid) ? { ...r, qui: r.qui.filter(x => x !== vid) } : r)) }),
     ...(t.voitures && { voitures: t.voitures.filter(c => c.vid !== vid).map(c => ({ ...c, passagers: (c.passagers || []).filter(p => p.vid !== vid) })) }),
     ...(t.corvees && { corvees: { ...t.corvees, tours: (t.corvees.tours || []).filter(x => x.vid !== vid) } }),
+    ...(t.envies && { envies: t.envies.map(e => (e.de === vid || e.votes?.[vid] ? { ...e, de: e.de === vid ? '' : e.de, votes: Object.fromEntries(Object.entries(e.votes || {}).filter(([k]) => k !== vid)) } : e)) }),
     ...(t.dispos?.oui?.[vid] && { dispos: { ...t.dispos, oui: Object.fromEntries(Object.entries(t.dispos.oui).filter(([k]) => k !== vid)) } }),
   }
 }
@@ -202,6 +227,7 @@ export function reunit(t, mien, sien) {
     ...(t.sacs && { sacs: Object.fromEntries(Object.entries(t.sacs).map(([j, o]) => [j, cles(o)])) }),
     ...(t.dispos && { dispos: { ...change(t.dispos), oui: cles(t.dispos.oui) } }),
     ...(t.sondages && { sondages: t.sondages.map(q => ({ ...change(q), votes: cles(q.votes) })) }),
+    ...(t.envies && { envies: t.envies.map(e => ({ ...change(e), votes: cles(e.votes) })) }),
     ...(t.message && { message: { ...change(t.message), lu: cles(t.message.lu) } }),
   }
 }

@@ -1,11 +1,11 @@
 import { useRef, useState, useEffect } from 'react'
 import { OPTIONS } from '../options'
 import { genId, calcDayStats, formatDuration, getTodayStr, prix, enLettres, nombre, jourNumero, jourMois, ecart, enListe, jourSemaine, cap, escapeHtml, safeUrl, lis, retiens } from '../utils/base'
-import { aussiDu, Corvees, Repas } from './Organisation'
+import { aussiDu, Corvees, Repas, Envies } from './Organisation'
 import { avertir, annulable, demander } from '../utils/dire'
 import { messagesDe, estAuBord, enleveJour, surJours, insere, combien, separe } from '../utils/actions'
 import { isThere, meConcerne, texteRdv, rdvDu } from '../utils/sejour'
-import { Fond, Icon, ChampHeure, Choix, Coche, ChampDate } from './Elements'
+import { useEtroit, Fond, Icon, ChampHeure, Choix, Coche, ChampDate } from './Elements'
 import { DIFFICULTY, ACTIVITY_TYPES, EMOJIS, typeDe } from '../data/defaults'
 import { surLaCarte, lieuxDe, dansCombien, usePrevisions } from './Plan'
 import { Visage } from './Dessins'
@@ -460,7 +460,7 @@ export function DayCard({ devise, lecture, messagesDe, onMessage, day, voyageurs
   }
 
   return (
-    <section id={'day-' + day.id} className={`q9-journee ${couleur}`}>
+    <section id={'day-' + day.id} className={`q9-journee ${couleur}`} data-resume={visibles ? day.activities.filter(x => tous || meConcerne(x, moi)).map(x => x.title).join(', ') : 'Rien de prévu'}>
       <div className="q9-in q9-duo q9-haut q9-jour-duo">
         <div>
           {isToday && <span className="q9-aujourdhui">Aujourd'hui</span>}
@@ -521,12 +521,8 @@ export function Planning({ trip, days, voyageurs, monId, uid, tous, setTous, ver
     }, 100)
     return () => clearTimeout(id)
   }, [versJour])
-  return (
-    <>
-      {days.length === 0 && trip.options?.length > 0 && <section className="q9-bleu"><div className="q9-in"><h2>Il reste à choisir</h2><p>{trip.options.length} séjour{trip.options.length > 1 ? 's' : ''} en lice. Vote, puis l'organisateur tranche.</p><button className="q9-btn q9-jaune" onClick={() => setTab('dashboard')}>Aller voter</button></div></section>}
-      {days.length === 0 && !trip.options?.length && <section className="q9-bleu"><div className="q9-in"><h2>Aucun jour pour le moment</h2>{OPTIONS.dispos && trip.dispos ? <><p>Le groupe cherche encore la date. Les journées seront créées quand elle sera choisie.</p><button className="q9-btn q9-jaune" onClick={() => setTab('dashboard')}>Cocher mes jours libres</button></> : <><p>Choisis les dates du séjour pour créer les journées.</p><button className="q9-btn q9-jaune" onClick={onDates}>Choisir les dates</button></>}</div></section>}
-      {desPersos && voyageurs.length > 1 && <div className="q9-vue"><div className="q9-in"><div className="q9-onglets" role="group" aria-label="Quel programme"><button aria-pressed={!tous} onClick={() => setTous(false)}>Mon programme</button><button aria-pressed={tous} onClick={() => setTous(true)}>Tout le monde</button></div></div></div>}
-      {days.map((day, i) => (
+  // Sur téléphone, les journées sont les gares d'une ligne, et un train suit le défilement
+  const etroit = useEtroit(), carte = (day, i) => (
         <DayCard
           key={day.id} day={day} devise={deviseDuJour(trip, day)} voyageurs={trip.voyageurs || []} moi={monId} tous={tous} rdv={rdvDu(trip, day.date)} aussi={aussiDu(trip, day.date, monId)} couleur={day === premierVide ? 'q9-rouge' : ['', 'q9-bleu', 'q9-soleil'][i % 3]} absent={(trip.voyageurs || []).filter(v => !isThere(v, day.date, trip)).map(v => v.name)} isToday={day.date === today}
           bord={estAuBord(trip, day.id)} aBudget={(trip.expenses || []).concat(trip.voyageurData?.[monId]?.depenses || []).filter(e => e.activityId).map(e => e.activityId)}
@@ -542,7 +538,14 @@ export function Planning({ trip, days, voyageurs, monId, uid, tous, setTous, ver
           lecture={lecteur || trip.closed} messagesDe={OPTIONS.commentaires ? a => messagesDe(a, trip) : null} onMessage={surMessages}
           onAISearch={onIA}
         />
-      ))}
+  )
+  return (
+    <>
+      {days.length === 0 && trip.options?.length > 0 && <section className="q9-bleu"><div className="q9-in"><h2>Il reste à choisir</h2><p>{trip.options.length} séjour{trip.options.length > 1 ? 's' : ''} en lice. Vote, puis l'organisateur tranche.</p><button className="q9-btn q9-jaune" onClick={() => setTab('dashboard')}>Aller voter</button></div></section>}
+      {days.length === 0 && !trip.options?.length && <section className="q9-bleu"><div className="q9-in"><h2>Aucun jour pour le moment</h2>{OPTIONS.dispos && trip.dispos ? <><p>Le groupe cherche encore la date. Les journées seront créées quand elle sera choisie.</p><button className="q9-btn q9-jaune" onClick={() => setTab('dashboard')}>Cocher mes jours libres</button></> : <><p>Choisis les dates du séjour pour créer les journées.</p><button className="q9-btn q9-jaune" onClick={onDates}>Choisir les dates</button></>}</div></section>}
+      {desPersos && voyageurs.length > 1 && <div className="q9-vue"><div className="q9-in"><div className="q9-onglets" role="group" aria-label="Quel programme"><button aria-pressed={!tous} onClick={() => setTous(false)}>Mon programme</button><button aria-pressed={tous} onClick={() => setTous(true)}>Tout le monde</button></div></div></div>}
+      {etroit && days.length > 0 ? <div className="q9-rail"><i className="q9-rame faite" aria-hidden="true" /><i className="q9-rame" aria-hidden="true"><b /></i>{days.map(carte)}</div> : days.map(carte)}
+      {OPTIONS.envies && !trip.closed && !trip.options?.length && !(trip.endDate < today) && <Envies key={'e' + trip.id} trip={trip} moi={monId} lecteur={lecteur} onChange={modifie} onPlace={ajouteActivite} />}
       {OPTIONS.dicter && !trip.closed && days.length > 0 && <Dicter key={'i' + trip.id} trip={trip} moi={monId} lecteur={lecteur} onActivite={ajouteActivite} onChange={modifie} />}
       {OPTIONS.repas && <Repas key={'r' + trip.id} trip={trip} moi={monId} uid={uid} lecture={!!trip.closed} onChange={modifie} onRegime={regime} setTab={setTab} />}
       {OPTIONS.corvees && <Corvees key={'k' + trip.id} trip={trip} moi={monId} lecture={!!trip.closed} onChange={modifie} />}

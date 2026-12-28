@@ -3,9 +3,9 @@ import { OPTIONS } from '../options'
 import { getTodayStr, genId, lisTexte, retiens, jourMois, jourLong } from '../utils/base'
 import { sansDoublon, proche, paires, reunitAffaires, pareil, Bagage, Objet, objetDe } from './Bagage'
 import { Visage } from './Dessins'
-import { Vide, Icon, Coche, Menu, Choix } from './Elements'
+import { Vide, Icon, Coche, Menu, Choix, Fenetre } from './Elements'
 import { usePrevisions, lieuxDe, dansCombien, JOURS_AVANT, conseille, premierConseil, refusMeteo } from './Plan'
-import { annulable } from '../utils/dire'
+import { annulable, avertir } from '../utils/dire'
 import { calme } from '../utils/appareil'
 import { Quai } from './MesBagages'
 import { bagagesDe, nomDuBagage, contenu, surAffaire, range, sansValise } from '../utils/bagages'
@@ -321,6 +321,59 @@ export function ConseilsSac({ trip, vid, onChange }) {
   return <div className="q9-meteo-valise q9-conseils"><h3>L'IA te conseille aussi</h3><Idees conseils={conseils} listes={['sac']} onChange={onChange} /></div>
 }
 
+// ─── Habitudes ─────────────────────────────────────────────────────────
+
+const TOUJOURS = [['Chargeur de téléphone', 'tech'], ['Brosse à dents', 'toilette'], ["Carte d'identité", 'tech'], ['Sous-vêtements', 'vetements'], ['Pyjama', 'vetements'], ['Médicaments', 'toilette']]
+const habitude = (i, liste) => ({ text: i.text, category: i.category || 'autre', qty: i.qty || 1, liste })
+const MAX_HABITUDES = 80
+
+function MaListe({ liste, mien, onSave, onClose }) {
+  const [l, setL] = useState(liste), [texte, setTexte] = useState('')
+  const ajoute = a => { if (a.text.trim() && l.length < MAX_HABITUDES && !l.some(x => pareil(x.text, a.text))) setL([...l, { ...a, text: a.text.trim() }]) }
+  const ici = [...(mien.valise || []).map(i => habitude(i, 'valise')), ...(mien.sac || []).filter(i => !i.shared).map(i => habitude(i, 'sac'))]
+  const idees = sansDoublon([...TOUJOURS.map(([text, category]) => habitude({ text, category }, 'valise')), ...ici], l.map(x => x.text), x => x.text)
+  return (
+    <Fenetre titre="Ma liste habituelle" onClose={onClose} fermer="Annuler">
+      <p>Ce que tu emportes à chaque fois. Le groupe ne voit pas cette liste.</p>
+      {l.length > 0 && <ul className="q9-groupe q9-courses">{l.map(x => (
+        <li key={x.text}><span><b>{x.text}{x.qty > 1 && ` × ${x.qty}`}</b></span>
+          <button className="q9-lien" onClick={() => setL(l.map(y => (y === x ? { ...x, liste: x.liste === 'sac' ? 'valise' : 'sac' } : y)))} aria-label={`${x.text} : changer de bagage`}>{x.liste === 'sac' ? 'Dans le sac' : 'Dans la valise'}</button>
+          <button className="q9-lien" onClick={() => setL(l.filter(y => y !== x))} aria-label={`Retirer ${x.text}`}>Retirer</button></li>))}</ul>}
+      {l.length < MAX_HABITUDES ? <AjoutAffaire value={texte} onChange={setTexte} onAdd={() => { ajoute(habitude({ text: texte }, 'valise')); setTexte('') }} placeholder="Ajouter une affaire" /> : <p>La liste est pleine.</p>}
+      {idees.length > 0 && <div className="q9-idees">{idees.slice(0, 12).map(a => <button key={a.text} onClick={() => ajoute(a)}>+ {a.text}</button>)}</div>}
+      <button className="q9-btn q9-jaune" style={{ width: '100%', marginTop: 18 }} onClick={() => { onSave(l); onClose() }}>Enregistrer ma liste</button>
+    </Fenetre>
+  )
+}
+
+// Mes affaires de toujours, ajoutées en un geste à chaque séjour. Gardées dans mon compte (users/{uid}.habitudes).
+export function Habitudes({ trip, vid, liste, onListe, onChange }) {
+  const [ouvert, setOuvert] = useState(false)
+  const mien = trip.voyageurData?.[vid] || {}, v = trip.voyageurs?.find(x => x.id === vid), fin = v && datesOf(v, trip).at(-1)
+  if (trip.closed || (fin && fin < getTodayStr())) return null
+  const deja = [...noms(mien.valise), ...noms(mien.sac), ...noms((trip.partage || []).filter(o => o.vid)), ...(mien.habitudesNon || [])]
+  const manque = liste.filter(a => !deja.some(d => proche(d, a.text)))
+  // Un sac à dos seul reçoit tout, une valise seule aussi
+  const ajoute = l => onChange(m => l.reduce((x, a) => glisse(x, bagagesDe(x).some(b => b.type === a.liste) ? a.liste : bagagesDe(x)[0].type, [a]), m))
+  const fenetre = ouvert && <MaListe liste={liste} mien={mien} onSave={onListe} onClose={() => setOuvert(false)} />
+  if (liste.length && !manque.length) return <p><button className="q9-lien" onClick={() => setOuvert(true)}>Ma liste habituelle ({liste.length})</button>{fenetre}</p>
+  return (
+    <div className="q9-meteo-valise">
+      <h3>{liste.length ? 'Ta liste habituelle' : 'Tes affaires de toujours'}</h3>
+      {liste.length ? <>
+        <div className="q9-idees">{manque.map(a => <button key={a.text} onClick={() => ajoute([a])}>+ {a.text}{a.qty > 1 && ` × ${a.qty}`}</button>)}</div>
+        <div className="q9-actions">
+          <button className="q9-btn q9-jaune" onClick={() => annulable('Affaires ajoutées', () => ajoute(manque))}>Tout ajouter</button>
+          <button className="q9-lien" onClick={() => annulable("C'est noté", () => onChange(m => ({ ...m, habitudesNon: [...(m.habitudesNon || []), ...manque.map(a => a.text)] })))}>Pas besoin</button>
+          <button className="q9-lien" onClick={() => setOuvert(true)}>Changer ma liste</button>
+        </div>
+      </> : <><p>Chargeur, brosse à dents, papiers : note-les une fois, puis ajoute-les en un geste à chaque séjour.</p>
+        <div className="q9-actions"><button className="q9-btn q9-jaune" onClick={() => setOuvert(true)}>Créer ma liste</button></div></>}
+      {fenetre}
+    </div>
+  )
+}
+
 // ─── Doublons ──────────────────────────────────────────────────────────
 
 const OU_CA = { valise: 'dans la valise', sac: 'dans le sac' }
@@ -557,7 +610,7 @@ const Lequel = ({ l, tous, choisi, onChoix }) => l.length > 1 && (
 )
 
 // L'écran « Bagages » : la valise et le sac d'un voyageur, et ce que le groupe partage
-export function Bagages({ trip, days, voyageurs, vid, monId, autre, prives, onVoyageur, modifie, surJour, setTab }) {
+export function Bagages({ trip, days, voyageurs, vid, monId, autre, prives, onVoyageur, modifie, surJour, setTab, habitudes = [], onHabitudes }) {
   const [vueValise, setVueValise] = useState(() => lisTexte('q9_valise') || 'dessus'), [vueSac, setVueSac] = useState(() => lisTexte('q9_sac') || 'dedans')
   const mien = trip.voyageurData?.[vid] || {}, bagages = bagagesDe(mien), [ouverts, setOuverts] = useState({})
   const valises = bagages.filter(b => b.type === 'valise'), sacs = bagages.filter(b => b.type === 'sac')
@@ -567,7 +620,9 @@ export function Bagages({ trip, days, voyageurs, vid, monId, autre, prives, onVo
   const ajoute = (b, i) => surTout(m => ({ ...m, [b.type]: [...(m[b.type] || []), { ...i, bag: b.id }] }))
   const affaire = (_, id, fn) => surTout(m => surAffaire(m, id, i => ({ ...i, ...fn(i) })))
   const enleve = id => surTout(m => surAffaire(m, id, () => null))
-  const ailleurs = (i, b) => bagages.filter(x => x !== b).map(x => [`Mettre dans : ${nomDuBagage(bagages, x)}`, () => surTout(m => range(m, [i.id], x.id)), x.type])
+  const ailleurs = (i, b) => [...bagages.filter(x => x !== b).map(x => [`Mettre dans : ${nomDuBagage(bagages, x)}`, () => surTout(m => range(m, [i.id], x.id)), x.type]),
+    onHabitudes && habitudes.length < MAX_HABITUDES && !habitudes.some(a => pareil(a.text, i.text)) && ['Ajouter à ma liste habituelle', () => { onHabitudes([...habitudes, habitude(i, b.type)]); avertir(`« ${i.text} » est dans ta liste habituelle.`) }, 'ajout']]
+  const mesHabitudes = onHabitudes && <Habitudes key={'h' + trip.id + vid} trip={trip} vid={vid} liste={habitudes} onListe={onHabitudes} onChange={surTout} />
   const ouvre = b => { setOuverts(o => ({ ...o, [b.type]: b.id })); document.getElementById(`bagage-${b.type}`)?.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'start' }) }
   const leSac = sac && (<section id="bagage-sac"><div className="q9-in q9-duo q9-haut">
         <div className="q9-suit"><h2>{sacs.length > 1 ? 'Les sacs à dos' : 'Le sac à dos'}</h2><p>Une base pour tous les jours, et le matériel de chaque sortie.</p><Lequel l={sacs} tous={bagages} choisi={sac} onChoix={id => setOuverts(o => ({ ...o, sac: id }))} />
@@ -578,6 +633,7 @@ export function Bagages({ trip, days, voyageurs, vid, monId, autre, prives, onVo
         <div className="q9-carte cadre">
         {OPTIONS.meteoValise && !valise && <MeteoValise key={'m' + trip.id + vid} trip={trip} vid={vid} onChange={surTout} />}
         {OPTIONS.conseils && (valise ? <ConseilsSac trip={trip} vid={vid} onChange={surTout} /> : <ConseilsBagages key={'i' + trip.id + vid} trip={trip} vid={vid} autre={autre} onChange={surTout} />)}
+        {!valise && mesHabitudes}
         <Doublons ou="sac" affaires={mien} onChange={surTout} />
         <SacADos
           baseItems={affaires.sac || []}
@@ -619,6 +675,7 @@ export function Bagages({ trip, days, voyageurs, vid, monId, autre, prives, onVo
         <div className="q9-carte">
         {OPTIONS.meteoValise && <MeteoValise key={'m' + trip.id + vid} trip={trip} vid={vid} onChange={surTout} />}
         {OPTIONS.conseils && <ConseilsBagages key={'i' + trip.id + vid} trip={trip} vid={vid} autre={autre} onChange={surTout} />}
+        {mesHabitudes}
         <Doublons ou="valise" affaires={mien} onChange={surTout} />
         <Valise
           items={affaires.valise || []}

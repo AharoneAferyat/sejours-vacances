@@ -312,7 +312,7 @@ export function Carnet({ trips, uid, onOuvrir, onNew }) {
   if (!finis.length) return <div className="q9-carnet">{reseau}<h2>Ton carnet est encore vide</h2><p>Chaque séjour terminé y laisse son billet, même archivé.</p><button className="q9-btn q9-jaune" onClick={onNew}>Préparer un séjour</button></div>
   const annees = [...new Set(finis.map(t => t.startDate.slice(0, 4)))]
   return (
-    <div className="q9-carnet">
+    <div className="q9-carnet" data-volets="">
       {reseau}
       <dl className="q9-chiffres">{[[finis.length, `voyage${finis.length > 1 ? 's' : ''}`], [jours, `jour${jours > 1 ? 's' : ''} ailleurs`], pays > 0 && [pays, 'pays'], amis > 0 && [amis, amis > 1 ? 'compagnons de route' : 'compagnon de route'], km > 0 && [nombre(km), 'km à pied, à ski, à vélo']].filter(Boolean).map(([n, t]) => <div key={t}><dd>{n}</dd><dt>{t}</dt></div>)}</dl>
       {OPTIONS.tampons && <Tampons finis={finis} uid={uid} pays={pays} onOuvrir={onOuvrir} />}

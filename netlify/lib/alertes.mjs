@@ -1,7 +1,7 @@
 import { generateVAPIDKeys, sendNotification } from 'web-push'
 import { aEmporter, sansValise } from '../../src/utils/bagages.js'
 import { jour, langueDe } from './base.mjs'
-import { datesOf, rdvDu, avantHeure } from '../../src/utils/sejour.js'
+import { datesOf, rdvDu, avantHeure, horaires, ecarts } from '../../src/utils/sejour.js'
 
 const SITE = 'https://wagon9.netlify.app'
 // Les seuls serveurs qui portent les notifications (Google, Apple, Mozilla, Microsoft) : une fausse adresse ne fait rien partir ailleurs
@@ -86,20 +86,82 @@ const messageVeille = (s, moi, date, reste, l) => {
   }
 }
 
+// ─── programme ─────────────────────────────────────────────────────────
+
+const CALME = 3 * 60000 // on laisse finir la personne qui est en train de changer le programme
+// Ce qui a bougé pour cette personne, dans l'ordre. Un trajet ou un rendez-vous compte dès qu'il change, une activité seulement
+// la veille et le jour même : sinon, préparer le séjour ferait sonner tout le groupe.
+export function pourLui(l, s, v, { depuis, demain }) {
+  const jours = datesOf(v, s), refait = l.some(x => x.id === 'dates' && x.avant && x.apres)
+  return l.filter(({ id, avant, apres }) => {
+    const x = apres || avant, a = s.auteurs?.[id], tot = [avant?.date, apres?.date].filter(Boolean).sort()[0]
+    if (a?.vid === v.id && a.le > depuis) return false
+    if (x.genre === 'dates') return !!avant && !!apres
+    if (x.vid && x.vid !== v.id && avant?.vid !== v.id) return false
+    if (x.genre === 'rdv') return x.date === jours[0]
+    if (!x.vid && !jours.includes(avant?.date) && !jours.includes(apres?.date)) return false
+    return tot <= demain || (x.genre === 'voyage' && !!avant && !(refait && avant.heure === apres?.heure))
+  }).sort((a, b) => (a.id !== 'dates') - (b.id !== 'dates') || (a.apres || a.avant).date.localeCompare((b.apres || b.avant).date) || (a.apres || a.avant).heure.localeCompare((b.apres || b.avant).heure))
+}
+const ditChange = ({ avant: a, apres: b }, l) => {
+  const en = l === 'en', x = b || a, h = t => (en ? t : dite(t)), le = y => `${jour(y.date, l)}${y.heure ? (en ? ` at ${h(y.heure)}` : ` à ${h(y.heure)}`) : ''}`
+  const nom = x.genre === 'rdv' ? (en ? 'Meeting point' : 'Rendez-vous') : x.titre || (en ? 'Activity' : 'Activité'), dit = en ? `${nom}: ` : `${nom} : `
+  if (x.genre === 'dates') return en ? `New dates: ${jour(b.date, l)} to ${jour(b.fin, l)}` : `Nouvelles dates : du ${jour(b.date)} au ${jour(b.fin)}`
+  if (!b) return en ? `Cancelled: ${nom}, ${le(a)}` : `Annulé : ${nom}, ${le(a)}`
+  if (!a) return en ? `New: ${nom}, ${le(b)}` : `Nouveau : ${nom}, ${le(b)}`
+  const lieu = b.lieu && b.lieu !== a.lieu ? b.lieu : ''
+  if (a.date !== b.date) return `${dit}${le(b)}${en ? ' instead of ' : ' au lieu de '}${jour(a.date, l)}${lieu && `, ${lieu}`}`
+  if (a.heure !== b.heure) return `${dit}${!b.heure ? (en ? 'no set time any more' : "plus d'heure fixe") : a.heure ? `${h(b.heure)}${en ? ' instead of ' : ' au lieu de '}${h(a.heure)}` : h(b.heure)}${lieu && `, ${lieu}`}`
+  return lieu ? `${dit}${en ? 'new place, ' : 'nouveau lieu, '}${lieu}` : ''
+}
+export function messageChange(s, l, langue, now) {
+  // Le même train peut être un billet et une activité : une seule ligne
+  const t = [...new Set(l.map(x => ditChange(x, langue)).filter(Boolean))], reste = t.length - 3
+  if (!t.length) return null
+  return {
+    titre: langue === 'en' ? `${s.name}: the plan has changed` : `${s.name} : le programme change`,
+    texte: t.slice(0, 3).join('. ') + '.' + (reste > 0 ? (langue === 'en' ? ` And ${reste} more change${reste > 1 ? 's' : ''}.` : ` Et ${reste} autre${reste > 1 ? 's' : ''} changement${reste > 1 ? 's' : ''}.`) : ''),
+    sejour: s.id, cle: `change-${s.id}-${now}`, ...(langue === 'en' && { langue }),
+  }
+}
+
 // Un passage, toutes les quinze minutes. `marque` garde la trace des envois pour ne jamais prévenir deux fois.
-export async function envoieAlertes({ base, paire, marque, zoneDe, envoi, now = Date.now(), fin = Infinity }) {
+export async function envoieAlertes({ base, paire, marque, memoire, zoneDe, envoi, now = Date.now(), fin = Infinity }) {
   const paris = new Date(now).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' }), h = +new Date(now).toLocaleTimeString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit' }).slice(0, 2)
   const soir = h >= 17 && h < 20, bilan = { envoyes: 0, vus: 0 }, users = new Map()
   const user = async uid => { if (!users.has(uid)) users.set(uid, await base.lit(`users/${uid}`)); return users.get(uid) }
   const envoie = async (uid, cle, message) => {
     const u = await user(uid)
-    if (!appareils(u).length || !(await marque.pose(cle))) return
+    if (!appareils(u).length) return
+    const m = message(langueDe(u.langue))
+    if (!m || !(await marque.pose(cle))) return
     bilan.vus++
-    if (await pousse({ base, uid, user: u, message: message(langueDe(u.langue)), paire, envoi })) bilan.envoyes++
+    if (await pousse({ base, uid, user: u, message: m, paire, envoi })) bilan.envoyes++
   }
-  for (const s of await base.sejours(plus(paris, -1), plus(paris, 62))) {
+  // La dernière copie de chaque programme : { séjour: { le, maj, h } }
+  const vus = (await memoire?.lit()) || {}, sejours = await base.sejours(plus(paris, -1), plus(paris, 62)), suivis = new Set(sejours.filter(s => !s.closed && !s.options?.length).map(s => s.id))
+  let bouge = false
+  for (const id of Object.keys(vus)) if (!suivis.has(id)) { delete vus[id]; bouge = true }
+  const passe = async (s, x) => {
+    if (x.date < plus(paris, -1) || x.date > plus(paris, 1)) return x.date < paris
+    const zone = await zoneDe(s, x.date), heure = HEURE.test(x.heure || '') ? x.heure : '23:59'
+    try { return instant(x.date, heure, zone) < now } catch { return x.date < paris }
+  }
+  const suitProgramme = async s => {
+    const la = vus[s.id], maj = s.updatedAt || 0
+    if (la && (la.maj === maj || now - maj < CALME)) return
+    const h = horaires(s), l = []
+    if (la) for (const x of ecarts(la.h, h)) if (!(await passe(s, x.id === 'dates' ? { date: (x.apres || x.avant).fin } : x.apres || x.avant))) l.push(x)
+    if (l.length) for (const v of s.voyageurs || []) {
+      const siens = v.uid && s.memberUids?.includes(v.uid) ? pourLui(l, s, v, { depuis: la.le, demain: plus(paris, 1) }) : []
+      if (siens.length) await envoie(v.uid, `change/${s.id}/${v.uid}/${la.le}`, langue => messageChange(s, siens, langue, now))
+    }
+    vus[s.id] = { le: now, maj, h }; bouge = true
+  }
+  for (const s of sejours) {
     if (Date.now() > fin) break
-    if (s.closed || s.options?.length) continue
+    if (!suivis.has(s.id)) continue
+    if (memoire) await suitProgramme(s)
     const debut = s.startDate || paris
     for (const v of s.voyageurs || []) {
       if (!v.uid || !s.memberUids?.includes(v.uid)) continue
@@ -120,6 +182,7 @@ export async function envoieAlertes({ base, paire, marque, zoneDe, envoi, now = 
       }
     }
   }
+  if (bouge) await memoire?.ecrit(vus)
   return bilan
 }
 

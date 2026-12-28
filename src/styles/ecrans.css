@@ -167,7 +167,7 @@ html[data-passage=fondu]::view-transition-new(root) { animation-name: q9-parait;
   .q9-pont .q9-bulle { --cale: calc((2 - var(--gare)) * 8px); display: block; margin-left: var(--cale); font-size: 14px; }
   .q9-pont .q9-bulle::after { left: calc(50% - var(--cale)); }
   .q9-pont { padding-inline: 58px; } /* le train reste entier au premier et au dernier arrêt */
-  .q9-barre ul { padding: 0 16px; }
+  .q9-barre ul { padding: 0; }
 
   /* Une ligne de champ : l'exemple écrit dedans se lit en entier */
   .q9-carte .q9-envie, .q9-bagage .q9-envie { flex-direction: row; gap: 4px; }
@@ -212,3 +212,43 @@ html[data-passage=fondu]::view-transition-new(root) { animation-name: q9-parait;
 .q9-nom-compte::first-letter { text-transform: uppercase; }
 @media (max-width: 389px) { .q9-barre-compte { gap: 7px; } .q9-barre .q9-loupe { width: 40px; height: 40px; } .q9-barre .q9-moi { padding: 0 11px 0 5px; gap: 5px; font-size: 15px; } .q9-barre .q9-moi > span:first-child { width: 28px; height: 28px; } }
 @media (max-width: 343px) { .q9-nom-compte em { display: none; } .q9-barre .q9-moi .q9-nom-compte { display: inline-block; } }
+
+/* La boîte à envies : des billets à poinçonner */
+.q9-tickets-envies { display: grid; gap: 14px; }
+.q9-tickets-envies li { display: grid; grid-template-columns: minmax(0, 1fr) 112px; border-radius: 14px; background: #fff; color: var(--encre); -webkit-mask: radial-gradient(circle 11px at calc(100% - 112px) 0, #0000 10.5px, #000 11px) top / 100% 51% no-repeat, radial-gradient(circle 11px at calc(100% - 112px) 100%, #0000 10.5px, #000 11px) bottom / 100% 51% no-repeat; mask: radial-gradient(circle 11px at calc(100% - 112px) 0, #0000 10.5px, #000 11px) top / 100% 51% no-repeat, radial-gradient(circle 11px at calc(100% - 112px) 100%, #0000 10.5px, #000 11px) bottom / 100% 51% no-repeat; }
+.q9-tickets-envies li > div { min-width: 0; padding: 16px 10px 12px 18px; } .q9-tickets-envies li > div > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; } .q9-tickets-envies .q9-rond { flex: none; }
+.q9-tickets-envies li b { display: block; font: 800 26px/1.05 var(--titre); overflow-wrap: anywhere; } .q9-tickets-envies em { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 7px; background: var(--encre); color: #fff; font-style: normal; font-weight: 700; font-size: 15px; }
+.q9-trous { display: flex; flex-wrap: wrap; gap: 6px; } .q9-trous i { display: block; width: 30px; height: 30px; border-radius: 50%; } .q9-trous i:not(.oui) { border: 2px dashed #bdb8cf; }
+.q9-poincon { display: grid; place-content: center; justify-items: center; gap: 2px; border: 0; border-left: 2px dashed #bdb8cf; background: none; color: var(--encre); font-size: 15px; font-weight: 700; } .q9-poincon strong { font: 800 44px/1 var(--titre); } .q9-poincon[aria-pressed=true] { color: var(--rouge); }
+.q9-tickets-envies .q9-btn { grid-column: 1 / -1; margin: 0 14px 14px; }
+.q9-jours-envie li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid #dcd9e6; } .q9-jours-envie small { display: block; } .q9-jours-envie .q9-btn { flex: none; }
+
+/* Séjour et Planning sur téléphone */
+@media (max-width: 820px) {
+  /* Le programme est une ligne de train : les jours sont des gares, et le train suit le défilement en colorant la voie derrière lui */
+  .q9-rail { position: relative; overflow: clip; } .q9-rail::before { content: ''; position: absolute; z-index: 1; left: 28px; top: 34px; bottom: 34px; width: 8px; border-radius: 4px; background: var(--encre); }
+  .q9-rame { position: sticky; z-index: 4; top: 42vh; display: block; width: 34px; height: 0; margin: 0 0 0 15px; }
+  .q9-rame.faite { z-index: 2; } .q9-rame.faite::before { content: ''; position: absolute; left: 13px; bottom: 0; width: 8px; height: 9000px; background: var(--rouge); }
+  .q9-rame b { position: absolute; left: 0; top: 0; width: 34px; height: 92px; border: 3px solid var(--encre); border-radius: 8px 8px 17px 17px; background: linear-gradient(var(--encre), var(--encre)) 50% 72px / 16px 7px no-repeat, linear-gradient(var(--bleu), var(--bleu)) 50% 10px / 14px 12px no-repeat, linear-gradient(var(--bleu), var(--bleu)) 50% 28px / 14px 12px no-repeat, linear-gradient(var(--bleu), var(--bleu)) 50% 46px / 14px 12px no-repeat, linear-gradient(90deg, var(--rouge) 5px, #fff 5px calc(100% - 5px), var(--rouge) calc(100% - 5px)); }
+  .q9-rail .q9-arrets > li { grid-template-columns: 52px minmax(0, 1fr); gap: 8px; } .q9-rail .q9-arrets > li::before { display: none; } .q9-rail .q9-arrets > li::after { z-index: 3; left: -42px; top: 9px; width: 16px; height: 16px; border-width: 4px; }
+  .q9-rail .q9-arrets b { font-size: 25px; }
+  .q9-rail .q9-in, .q9-rail .q9-in > *, .q9-rail .q9-arrets, .q9-rail .q9-arrets > li, .q9-rail > .q9-journee { animation: none !important; } /* sinon les arrêts passent sous la voie pendant l'arrivée des blocs */
+
+  .q9-rail > .q9-journee { padding: 22px max(5vw, 20px) 34px 66px; } .q9-rail .q9-journee > .q9-in > div:first-child { position: relative; }
+  .q9-rail .q9-journee > .q9-in > div:first-child::before { content: ''; position: absolute; z-index: 3; left: -49px; top: 6px; width: 30px; height: 30px; border: 7px solid var(--encre); border-radius: 50%; background: #fff; }
+  .q9-journee .q9-actions { gap: 8px; } .q9-journee .q9-actions .q9-btn { padding: 0 12px; font-size: 16px; }
+  /* L'accueil et la page des proches gardent leur barre en haut, comme le reste du site */
+  .q9-hero > .q9-in > .q9-top { position: fixed; z-index: 51; inset: 0 0 auto; height: 64px; margin: 0; padding: 0 max(5vw, 20px); background: var(--rail); } .q9-hero:has(> .q9-in > .q9-top) { padding-top: 84px; }
+  /* Les catégories fermées, en pile au bas de l'écran, et le titre de celle qu'on lit */
+  .q9-stries { position: fixed; z-index: 40; inset: 0; background: none; pointer-events: none; }
+  .q9-stries button { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 12px; width: 100%; height: 47px; padding: 0 20px; border: 0; background: #fff; color: var(--encre); text-align: left; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; border-radius: 14px 14px 0 0; box-shadow: 0 -3px 10px rgba(29, 24, 56, .16); } .q9-stries .vu { opacity: 1; visibility: visible; }
+  :where(.q9 section, [data-volets] > *) > :where(*) { transition: opacity .35s; } [data-ferme]:not(:focus-within) > * { opacity: 0 !important; } :where([data-volets] > *) { transition: opacity .35s; } [data-volets] > [data-ferme]:not(:focus-within) { opacity: 0; }
+  .q9-stries button.ouvert { border-radius: 0; box-shadow: 0 4px 10px rgba(29, 24, 56, .16); }
+  .q9-stries b { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 25px/1.25 var(--titre); } .q9-stries small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; font-size: 15px; }
+  .q9-stries button { padding-left: 54px; } .q9-stries .gare { padding-left: 66px; } .q9-stries .long b { font-size: 21px; } .q9-stries button::before { content: ''; position: absolute; left: 21px; top: 12px; width: 22px; height: 22px; border: 6px solid currentColor; border-radius: 50%; background: var(--trou); }
+}
+
+/* Sur téléphone, les boutons d'une même rangée se partagent la largeur au lieu de finir en escalier */
+@media (max-width: 480px) { .q9-actions > .q9-btn { flex: 1 1 auto; } }
+.form-row.q9-roue-choix { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+@media (max-width: 359px) { .q9-stries b { font-size: 23px; } .q9-stries .long b { font-size: 18px; } }

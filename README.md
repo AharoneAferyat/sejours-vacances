@@ -312,7 +312,7 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
 - Corrections : codes météo de la neige, météo du séjour précédent qui restait affichée, bulle du train trop étroite sur téléphone.
 - **Accueil** : raconte un séjour du choix au souvenir, avec une section de questions courtes.
 - **Aide** (`src/ecrans/Aide.jsx`) : vidéo tout en haut, lancée toute seule avec le son (`src/ecrans/EnTete.jsx`, dans `src/ecrans/EnTete.jsx`), « L'essentiel » en six arrêts, puis les questions, un thème à la fois, avec une recherche dans tous les thèmes.
-- **Vidéo de présentation** (`src/ecrans/EnTete.jsx`, `public/wagon9.mp4` en largeur, `public/wagon9-telephone.mp4` en hauteur) : 51 secondes, sans voix, dessins du site et musique composée pour lui. Chargée seulement si on la lance. À refaire quand une grande fonction change.
+- **Vidéo de présentation** (`src/ecrans/EnTete.jsx`, `public/wagon9.mp4` en largeur, `public/wagon9-telephone.mp4` en hauteur) : 57 secondes, sans voix, dessins du site et musique composée pour lui. Chargée seulement si on la lance. À refaire quand une grande fonction change.
 - Règles Firebase inchangées depuis la v4.
 - **v5.1** : IA passée à Gemini Helium (sorti le 18/12/2026, gratuit), avec trois modèles de secours.
 - **v5.2** : quand l'IA échoue, le message dit pourquoi (`utils/ia.js`). Google refuse les clés « Standard » depuis septembre 2026 : en créer une neuve sur https://aistudio.google.com/api-keys, la mettre dans `GEMINI_API_KEY`, puis relancer un déploiement.
@@ -444,3 +444,19 @@ Elles sont dans `firestore.rules`. Après chaque modification du fichier : Fireb
   - Photos : sans compte, `/api/unsplash` ne sert que les destinations de l'accueil (liste `ACCUEIL`, à tenir à jour avec `DESTINATIONS`). Unsplash est prévenu quand une photo part dans une image enregistrée ou partagée (`photoUtilisee`).
   - Avertissement quand un séjour dépasse 80 % de la place permise par Firebase (`remplissage` dans `src/firebase.js`).
   - Deux polices inutiles retirées, accueil mieux décrit aux lecteurs d'écran, `nodemailer` à jour.
+- **v9.10.0** : horaires qui changent, remboursement en plusieurs fois, liste habituelle. **Republier `firestore.rules`** (nouveau réglage `habitudes`). Aucun fichier ni aucune variable Netlify en plus.
+  - **Alerte quand le programme change** : à chaque passage (un quart d'heure), `netlify/lib/alertes.mjs` compare `horaires(séjour)` (`utils/sejour.js`) à la copie du passage précédent, rangée chez Netlify (`alertes`, clé `programmes`). `trip.auteurs[id] = { vid, le }`, posé par `signe` dans `actions.js`, évite de prévenir la personne qui a fait le changement. Rien pour les billets privés ; les activités ordinaires seulement la veille et le jour même (`pourLui`).
+  - **Remboursement en plusieurs fois** : une dépense `settled` plus petite que la dette ; `calcBalances` donne le reste.
+  - **Ma liste habituelle** : `users/{uid}.habitudes = [{ text, category, qty, liste }]`, 80 au plus. Bloc `Habitudes` dans `ecrans/Bagages.jsx`. `voyageurData[vid].habitudesNon` : pas pour ce séjour.
+- **v9.13.1** : vidéo de présentation refaite (57 secondes, français et anglais, PC et téléphone). Une nouvelle scène montre le vrai site sur téléphone, jours et corvées, et la scène du jour J montre l'alerte quand un horaire change. Corvées : la journée voisine ne dépasse plus au bord sur certains téléphones. Mêmes noms de fichiers, aucun réglage à changer.
+- **v9.13.0** : le défilement de la v9.12.0 sur tout le site, pour qu'il soit harmonieux. Aucun fichier, aucune variable Netlify et aucun changement de règles Firebase.
+  - `Volets` est posé une fois dans `App.jsx` (toutes les pages) et une fois dans `Accueil.jsx`. Il prend les blocs de la page qui ont un titre ; un bloc marqué `data-volets` (compte, voyages, mentions légales) donne ses morceaux. Une page d'un seul bloc n'a rien.
+  - Sur téléphone et tablette, la barre de l'accueil et de la page des proches reste affichée, comme dans un séjour.
+- **v9.12.0** : nouvelle version téléphone des pages Séjour et Planning (page d'essai validée). Elle remplace les blocs à ouvrir de la v9.11.0 (`Pli`, retiré). Aucun fichier, aucune variable Netlify et aucun changement de règles Firebase.
+  - **Catégories qui s'ouvrent en défilant** : jusqu'à 820 px, `Volets` (`ecrans/Elements.jsx`) garde en haut la catégorie d'avant puis le titre de celle qu'on lit, et en bas la suivante, fermée (`data-ferme`) jusqu'aux deux tiers de l'écran. Les blocs directs de `main` qui ont un titre y entrent tout seuls ; `data-resume` donne le petit texte. Les informations sont les mêmes que sur ordinateur.
+  - **Ligne de train** : les jours du Planning sont des gares (`.q9-rail`, `.q9-rame` dans `ecrans.css`).
+  - **Barre du haut** : une seule ligne sur téléphone, toujours visible (logo, séjours, recherche, compte).
+  - **Corvées jour par jour** : `Quai` (`ecrans/Organisation.jsx`), sur téléphone et ordinateur.
+- **v9.11.0** : pages plus courtes sur téléphone et boîte à envies (maquettes validées). Aucun fichier, aucune variable Netlify et aucun changement de règles Firebase.
+  - **Pages plus courtes** : jusqu'à 820 px, `Pli` (`ecrans/Elements.jsx`) réduit un bloc de Séjour ou de Planning à son titre, et une journée à ses horaires. Un bouton ou la recherche qui mène dans un bloc replié l'ouvre : `montreLigne` et `montreBloc` (`utils/appareil.js`) préviennent `useMontre`. Tout nouveau bloc replié doit donner ses `ids`.
+  - **Boîte à envies** : `trip.envies = [{ id, titre, de, votes: { voyageur: true } }]`, hors du `programme` : un invité propose et vote même quand l'organisateur garde la main. Bloc `Envies` dans `ecrans/Organisation.jsx`, interrupteur `envies` dans `options.js`.

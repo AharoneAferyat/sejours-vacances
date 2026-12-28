@@ -34,6 +34,7 @@ function tout(trip, moi) {
   ;(trip.partage || []).forEach(o => pose('Bagages', 'bagages', o.id, o.text, nom(o.vid) ? `Pour le groupe, ${o.vid === moi ? 'tu l\'apportes' : `${nom(o.vid)} l'apporte`}` : 'Pour le groupe, personne pour l\'instant'))
   ;(trip.courses || []).forEach(c => pose('Bagages', 'bagages', c.id, c.texte, c.pris ? 'Dans les courses, déjà pris' : 'Dans les courses, à acheter'))
   ;(trip.repas || []).forEach(r => pose('Repas', 'planning', r.id, r.plat || 'Repas à décider', [nomMoment(r), enListe(cuisiniers(trip, r, moi)) && `par ${enListe(cuisiniers(trip, r, moi))}`].filter(Boolean).join(', '), {}, r.ingredients, 'repas cuisine dîner'))
+  ;(trip.envies || []).forEach(e => pose('Envies', 'planning', e.id, e.titre, nom(e.de) && (e.de === moi ? 'Ton idée, sans date' : `L'idée de ${nom(e.de)}, sans date`), {}, 'envie idée sortie'))
   ;(trip.voitures || []).forEach(v => pose('Voitures', 'infos', v.id, v.vid === moi ? 'Ta voiture' : `La voiture de ${nom(v.vid)}`, [nomSens(v.sens), v.date && jourCourt(v.date), v.heure, v.lieu].filter(Boolean).join(', '), v.lieu ? { copie: v.lieu } : {}, ...(v.passagers || []).flatMap(p => [nom(p.vid), p.ou]), 'covoiturage'))
   ;(trip.corvees?.tours || []).forEach(t => pose('Corvées', 'planning', t.id, trip.corvees.liste?.find(c => c.id === t.corvee)?.nom, [t.vid === moi ? 'Toi' : nom(t.vid), jourCourt(t.date)].filter(Boolean).join(', '), {}, 'corvée'))
   ;(trip.taches || []).forEach(t => pose('À faire', 'dashboard', t.id, t.texte, t.vid === 'chacun' ? 'Chacun doit le faire' : nom(t.vid)))

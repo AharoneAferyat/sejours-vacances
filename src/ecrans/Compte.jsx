@@ -47,7 +47,7 @@ export function AlertesTel({ uid }) {
   return (
     <div className="info-card">
       <h3>Alertes sur cet appareil</h3>
-      <p>Une semaine avant, la veille, et deux heures avant un rendez-vous, un train ou un vol. Même quand Wagon 9 est fermé.</p>
+      <p>Une semaine avant, la veille, et deux heures avant un rendez-vous, un train ou un vol. Et aussi quand un ami change un horaire. Même quand Wagon 9 est fermé.</p>
       {etat === 'installer' ? <p>Sur iPhone, installe d'abord Wagon 9 : les étapes sont juste au-dessus. Ouvre-le ensuite avec son icône, et reviens ici.</p>
         : etat === 'bloque' ? <p>Les notifications de Wagon 9 sont bloquées sur cet appareil. Autorise-les dans les réglages du navigateur ou du téléphone, puis reviens ici.</p>
           : <><Coche on={etat === 'on'} onChange={v => !occupe && change(v)}>{occupe ? 'Un instant…' : 'Me prévenir sur cet appareil'}</Coche>
@@ -130,7 +130,7 @@ export function Account({ user, invitations, trips, onAccepted, visage, onVisage
   }
 
   return (
-    <div className="q9-compte">
+    <div className="q9-compte" data-volets="">
       <div className="info-card">
         <h3>{user.name || 'Voyageur'}</h3>
         <p>{user.email}</p>

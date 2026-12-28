@@ -80,6 +80,7 @@ export function useStore() {
   const [authLoading, setAuthLoading] = useState(true)
   const [state, setState] = useState(EMPTY)
   const [visage, setVisage] = useState(null) // le mien, gardé dans mon compte
+  const [habitudes, setHabitudes] = useState([]) // ma liste habituelle de bagages, gardée dans mon compte
   const [dataLoaded, setDataLoaded] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [saveError, setSaveError] = useState(false)
@@ -251,7 +252,7 @@ export function useStore() {
       if (mine?.trips?.length && !mine.migratedAt) activeTripId = await migrateOldTrips(uid, user.email, mine)
       if (mine || navigator.onLine) saveUser(uid, { email: user.email, name: user.name, photo: user.photo, provider: user.provider, langue: LANGUE, lastLoginAt: user.lastLoginAt, ...(mine?.createdAt ? {} : { createdAt: user.accountCreatedAt || Date.now() }) }).catch(e => console.warn('Compte :', e.code))
       if (cancelled) return
-      apply({ ...EMPTY, activeTripId, archives: mine?.archives || {} }); setVisage(mine?.avatar || null)
+      apply({ ...EMPTY, activeTripId, archives: mine?.archives || {} }); setVisage(mine?.avatar || null); setHabitudes(mine?.habitudes || [])
 
       let reprise = enAttente(uid)
       stop = subscribeToTrips(uid, docs => {
@@ -385,6 +386,11 @@ export function useStore() {
     isAdmin, signOut,
     activeTrip, tripVoyageurs, activeVoyageurId,
     avatar: visage, setAvatar: a => { setVisage(a); saveUser(uid, { avatar: a }).catch(e => console.warn('Visage :', e.code)) },
+    habitudes, poseHabitudes: l => {
+      const avant = habitudes
+      setHabitudes(l)
+      saveUser(uid, { habitudes: l }).catch(e => { console.warn('Liste habituelle :', e.code); setHabitudes(avant); avertir(e.code === 'permission-denied' ? "Ta liste n'a pas été gardée : ça demande les dernières règles Firebase. L'administrateur du site doit les publier." : "Ta liste n'a pas pu être enregistrée. Réessaie.") })
+    },
     addTrip, updateTrip, deleteTrip, setActiveTrip,
     inviteToTrip, setActiveVoyageur,
   }

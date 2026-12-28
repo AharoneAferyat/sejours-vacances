@@ -8,6 +8,7 @@ import { EN } from '../langue'
 import { Regime } from './Voyageurs'
 import { calme } from '../utils/appareil'
 import { nombreDe } from '../utils/comptes'
+import { Visage } from './Dessins'
 
 // ─── regime ─────────────────────────────────────────────────────────────
 
@@ -196,11 +197,28 @@ function Roue({ gens, angle, tourne }) {
   )
 }
 
+// Un jour à la fois : on glisse d'une journée à l'autre, et le petit train suit le doigt sur la ligne des jours
+function Quai({ jours, vise, faits, children }) {
+  const pages = useRef(null), ligne = useRef(null), pret = useRef(false), [ici, setIci] = useState(0)
+  const va = (i, doux) => { const p = pages.current; p.scrollTo({ left: i * p.clientWidth, behavior: doux && !calme() ? 'smooth' : 'instant' }) }
+  const suit = () => {
+    const p = pages.current, l = ligne.current, x = p.scrollLeft / (p.clientWidth || 1), pas = l.scrollWidth / jours.length
+    l.style.setProperty('--x', x); l.scrollLeft = (x + .5) * pas - l.clientWidth / 2; setIci(Math.min(jours.length - 1, Math.round(x)))
+  }
+  useEffect(() => { const i = jours.findIndex(d => d >= vise); va(i < 0 ? jours.length - 1 : i, pret.current); pret.current = true; suit() }, [vise, jours.length])
+  return (
+    <div className="q9-navette" style={{ '--n': jours.length }}>
+      <div className="q9-navette-ligne" ref={ligne}><div>{jours.map((d, i) => <button key={d} className={faits[i] ? 'fait' : undefined} aria-label={jourNumero(d)} aria-current={i === ici ? 'date' : undefined} onClick={() => va(i, true)}><span>{jourSemaine(d).slice(0, 3)} {Number(d.slice(8))}</span></button>)}<i /></div></div>
+      <div className="q9-navette-pages" ref={pages} onScroll={suit}>{children}</div>
+    </div>
+  )
+}
+
 // La roue tombe seulement sur ceux qui en ont fait le moins : le hasard reste, l'injustice non
 export function Corvees({ trip, moi, lecture, onChange }) {
   const today = getTodayStr(), dates = tripDates(trip), gens = trip.voyageurs || [], { liste, tours } = corveesDe(trip)
   const aVenir = dates.filter(d => d >= today)
-  const [texte, setTexte] = useState(''), [corvee, setCorvee] = useState(''), [jour, setJour] = useState(''), [angle, setAngle] = useState(0), [tourne, setTourne] = useState(false), [dit, setDit] = useState(''), [passes, setPasses] = useState(false)
+  const [texte, setTexte] = useState(''), [corvee, setCorvee] = useState(''), [jour, setJour] = useState(''), [angle, setAngle] = useState(0), [tourne, setTourne] = useState(false), [dit, setDit] = useState('')
   const attente = useRef(null), fini = useRef(null)
   // Quitter la page pendant que la roue tourne n'efface pas le résultat
   useEffect(() => () => { clearTimeout(attente.current); fini.current?.() }, [])
@@ -214,13 +232,12 @@ export function Corvees({ trip, moi, lecture, onChange }) {
     const autres = tours.filter(t => !(t.date === j && t.corvee === c.id)), v = tire(trip, j, autres)
     if (!v) return avertir("Personne n'est là ce jour-là.")
     const part = 360 / la.length, vise = 360 - (la.indexOf(v) + .5) * part + (Math.random() - .5) * part * .6
-    fini.current = () => { fini.current = null; change(x => ({ ...x, tours: [...x.tours.filter(t => !(t.date === j && t.corvee === c.id)), { id: genId('tour'), date: j, corvee: c.id, vid: v.id, fait: false }] })) }
+    fini.current = () => { fini.current = null; setJour(j); change(x => ({ ...x, tours: [...x.tours.filter(t => !(t.date === j && t.corvee === c.id)), { id: genId('tour'), date: j, corvee: c.id, vid: v.id, fait: false }] })) }
     setDit(''); setTourne(true); setAngle(a => a - (a % 360) + (calme() ? 0 : 360 * 5) + vise)
     attente.current = setTimeout(() => { setTourne(false); fini.current?.(); setDit(v.id === moi ? `C'est pour toi : ${c.nom.toLowerCase()}, ${jourNumero(j).toLowerCase()}.` : `${v.name} s'en occupe : ${c.nom.toLowerCase()}, ${jourNumero(j).toLowerCase()}.`) }, calme() ? 50 : 3300)
   }
   const reste = aVenir.reduce((s, d) => s + liste.filter(x => !tours.some(t => t.date === d && t.corvee === x.id)).length, 0)
-  const vus = [...tours].filter(t => liste.some(x => x.id === t.corvee) && gens.some(v => v.id === t.vid) && (passes || !aVenir.length || t.date >= today)), jours = [...new Set(vus.map(t => t.date))].sort()
-  const avant = aVenir.length ? tours.filter(t => t.date < today).length : 0
+  const vus = [...tours].filter(t => liste.some(x => x.id === t.corvee) && gens.some(v => v.id === t.vid)), jours = [...new Set(vus.map(t => t.date))].sort()
   return (
     <section className="q9-bleu" id="corvees"><div className="q9-in q9-duo q9-haut">
       <div>
@@ -241,7 +258,7 @@ export function Corvees({ trip, moi, lecture, onChange }) {
       <div className="q9-carte">
         {!lecture && aVenir.length > 0 && <form className="q9-envie" onSubmit={e => { e.preventDefault(); ajoute(texte) }}><input name="q9-une-autre-corvee" aria-label="Une autre corvée" maxLength={40} value={texte} onChange={e => setTexte(e.target.value)} placeholder="Rentrer du bois" /><button className="q9-btn q9-jaune">Ajouter</button></form>}
         {liste.length > 0 && !lecture && aVenir.length > 0 && <ul className="q9-groupe q9-corvees-liste">{liste.map(x => <li key={x.id}><span><b>{x.nom}</b></span><button className="q9-lien" aria-label={`Supprimer ${x.nom}`} onClick={() => annulable(`« ${x.nom} » supprimé`, () => change(y => ({ liste: y.liste.filter(z => z.id !== x.id), tours: y.tours.filter(t => t.corvee !== x.id) })))}>Supprimer</button></li>)}</ul>}
-        {jours.map(d => (
+        {jours.length > 0 && <Quai jours={jours} vise={jour || today} faits={jours.map(d => vus.every(t => t.date !== d || t.fait))}>{jours.map(d => (
           <div key={d} className="q9-corvees-jour"><h3>{jourNumero(d)}</h3>
             <ul className="q9-groupe q9-taches">{liste.flatMap(x => vus.filter(t => t.date === d && t.corvee === x.id).map(t => (
               <li key={t.id} data-ligne={t.id} className={t.fait ? 'faite' : undefined}><Coche on={t.fait} onChange={fait => !lecture && change(y => ({ ...y, tours: y.tours.map(z => (z.id === t.id ? { ...z, fait } : z)) }))}><b>{x.nom}</b><small>{nom(t.vid)}</small></Coche>
@@ -249,10 +266,9 @@ export function Corvees({ trip, moi, lecture, onChange }) {
                   ...gens.filter(v => v.id !== t.vid && isThere(v, d, trip)).slice(0, 8).map(v => [v.id === moi ? 'Je le prends' : `Donner à ${v.name}`, () => change(y => ({ ...y, tours: y.tours.map(z => (z.id === t.id ? { ...z, vid: v.id } : z)) })), 'compte']),
                   ['Enlever', () => annulable('Corvée enlevée', () => change(y => ({ ...y, tours: y.tours.filter(z => z.id !== t.id) }))), 'corbeille']]} />}</li>
             )))}</ul></div>
-        ))}
+        ))}</Quai>}
         {tours.length > 0 && <p className="q9-corvees-total">{gens.map(v => { const n = tours.filter(t => t.vid === v.id).length; return `${v.id === moi ? 'Toi' : v.name} ${n}` }).join(', ')}.</p>}
         {!jours.length && !liste.length && <p className="q9-vide-liste">Aucune corvée pour l'instant.</p>}
-        {avant > 0 && <button className="q9-lien" onClick={() => setPasses(p => !p)}>{passes ? 'Cacher les jours passés' : 'Voir les jours passés'}</button>}
       </div>
     </div></section>
   )
@@ -434,3 +450,58 @@ export function Courses({ courses, prives, onChange, onBudget }) {
 // ─── aussi ──────────────────────────────────────────────────────────────
 
 export const aussiDu = (trip, date, moi) => [...(OPTIONS.voitures ? voituresDu(trip, date, moi) : []), ...(OPTIONS.repas ? repasDu(trip, date, moi) : []), ...(OPTIONS.corvees ? corveesDu(trip, date, moi) : [])]
+
+// ─── Envies ────────────────────────────────────────────────────────────
+
+// La boîte à envies : des sorties sans date. Chacun poinçonne celles qui lui plaisent, puis la gagnante part dans une journée.
+// trip.envies = [{ id, titre, de, votes: { voyageur: true } }], hors du programme : un invité propose et vote même si l'organisateur garde la main.
+export function Envies({ trip, moi, lecteur, onChange, onPlace }) {
+  const [texte, setTexte] = useState(''), [place, setPlace] = useState(null)
+  const gens = trip.voyageurs || [], pour = e => gens.filter(v => e.votes?.[v.id]), chef = gens.some(v => v.id === moi && v.uid && v.uid === trip.ownerUid)
+  const l = [...(trip.envies || [])].sort((a, b) => pour(b).length - pour(a).length), max = Math.max(pour(l[0] || {}).length, Math.min(2, gens.length))
+  const jours = lecteur ? [] : daysOf(trip).filter(d => d.date >= getTodayStr())
+  const change = fn => onChange(t => ({ envies: fn(t.envies || []) }))
+  const vote = (id, oui) => change(x => x.map(e => (e.id === id ? { ...e, votes: { ...e.votes, [moi]: oui } } : e)))
+  const propose = e => {
+    e.preventDefault()
+    const titre = cap(texte.trim()), deja = l.find(x => x.titre.toLowerCase() === titre.toLowerCase())
+    if (!titre) return
+    setTexte('')
+    if (deja) { vote(deja.id, true); return avertir('Cette idée est déjà dans la boîte : ton poinçon est ajouté.') }
+    change(x => [...x, { id: genId('envie'), titre, de: moi, votes: { [moi]: true } }])
+  }
+  const pose = d => {
+    setPlace(null)
+    annulable(`« ${place.titre} » est au planning, ${jourNumero(d.date).toLowerCase()}.`, () => {
+      onPlace(d.id, { title: place.titre, subtitle: '', type: 'autre', emoji: '📌', difficulty: 'facile', startTime: '', endTime: '', lieu: '', price: '', desc: '', tip: '', gear: [], links: [], features: [] })
+      change(x => x.filter(e => e.id !== place.id))
+    })
+  }
+  return (
+    <section className="q9-rouge" id="envies"><div className="q9-in q9-duo q9-haut">
+      <div>
+        <h2>La boîte à envies</h2>
+        <p>{gens.length > 1 ? 'Une idée de sortie, sans date. Chacun poinçonne celles qui lui plaisent, et la gagnante trouve sa journée.' : 'Une idée de sortie, sans date. Garde-la ici, puis donne-lui une journée.'}</p>
+        <form className="q9-envie" onSubmit={propose}><input name="q9-une-envie" aria-label="Une idée de sortie" maxLength={80} value={texte} onChange={e => setTexte(e.target.value)} placeholder="Faire de la luge" /><button className="q9-btn q9-jaune">Proposer</button></form>
+      </div>
+      <ul className="q9-tickets-envies">{l.map(e => {
+        const oui = !!e.votes?.[moi], qui = pour(e), tete = qui.length === max, auteur = e.de === moi ? 'Ton idée' : gens.some(v => v.id === e.de) && `L'idée de ${gens.find(v => v.id === e.de).name}`
+        const actions = [!tete && jours.length > 0 && ['Choisir sa journée', () => setPlace(e), 'planning'], (chef || e.de === moi) && ['Supprimer', () => annulable('Idée supprimée', () => change(x => x.filter(y => y.id !== e.id))), 'corbeille']].filter(Boolean)
+        return (
+          <li key={e.id} data-ligne={e.id}>
+            <div>
+              {tete && gens.length > 1 && <em>En tête</em>}<b>{e.titre}</b>{auteur && <small>{auteur}</small>}
+              <div><span className="q9-trous" role="img" aria-label={qui.length ? `Pour : ${enListe(qui.map(v => (v.id === moi ? 'toi' : v.name)))}` : 'Personne pour l\'instant'}>{(gens.length > 8 ? qui : gens).map(v => <i key={v.id} className={e.votes?.[v.id] ? 'oui' : undefined}>{e.votes?.[v.id] && <Visage v={v} taille={30} />}</i>)}</span>
+                {actions.length > 0 && <Menu nom={`Autres actions : ${e.titre}`} actions={actions} />}</div>
+            </div>
+            <button className="q9-poincon" aria-pressed={oui} aria-label={`${oui ? 'Retirer mon poinçon' : 'Poinçonner'} : ${e.titre}`} onClick={() => vote(e.id, !oui)}><strong>{qui.length}</strong>{oui ? 'Poinçonné' : 'Poinçonner'}</button>
+            {tete && jours.length > 0 && <button className="q9-btn q9-jaune" onClick={() => setPlace(e)}>Choisir sa journée</button>}
+          </li>
+        )
+      })}</ul>
+    </div>
+      {place && <Fenetre titre={place.titre} onClose={() => setPlace(null)} fermer="Annuler"><p>Dans quelle journée ?</p>
+        <ul className="q9-jours-envie">{jours.map(d => <li key={d.id}><span><b>{jourNumero(d.date)}</b><small>{(d.activities || []).filter(a => meConcerne(a, moi) && !a.skipped).map(a => a.title).join(', ') || 'Rien de prévu'}</small></span><button className="q9-btn q9-jaune" aria-label={`Ici, ${jourNumero(d.date)}`} onClick={() => pose(d)}>Ici</button></li>)}</ul></Fenetre>}
+    </section>
+  )
+}

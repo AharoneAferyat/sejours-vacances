@@ -198,6 +198,7 @@ export function entreBillet(depuis, { photo, nom }, change) {
 }
 
 // Va jusqu'à la ligne trouvée, une fois son écran affiché, et la montre un instant
+export const montreBloc = id => document.getElementById(id)?.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth' })
 export function montreLigne(id, essais = 14) {
   const e = document.querySelector(`[data-ligne="${CSS.escape(id)}"]`)
   if (!e || !e.getClientRects().length) return essais > 0 && setTimeout(() => montreLigne(id, essais - 1), 120)

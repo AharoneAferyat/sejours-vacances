@@ -110,6 +110,7 @@ export function sejourExemple(phase, uid) {
     partage: [{ id: 'ex-g1', text: 'Appareil à raclette', vid: 'manon' }, { id: 'ex-g2', text: 'Enceinte', vid: 'karim' }, { id: 'ex-g3', text: 'Jeu de cartes', vid: '' }],
     courses: [{ id: 'ex-c1', texte: 'Fromage à raclette', pris: !avant, plat: 'Raclette' }, { id: 'ex-c2', texte: 'Pommes de terre', pris: !avant, plat: 'Raclette' }, { id: 'ex-c3', texte: 'Pain et confiture', pris: fini }],
     infoBlocks: [{ id: 'ex-i1', title: 'Les clés', content: 'Dans la boîte à côté de la porte bleue.' }, { id: 'ex-i2', title: 'Wifi', content: "Le code est sur le frigo." }],
+    ...(!fini && { envies: [{ id: 'ex-e1', titre: 'Patinage sur le lac gelé', de: 'manon', votes: { lea: true, karim: true, manon: true } }, { id: 'ex-e2', titre: 'Un sauna, le soir', de: 'karim', votes: { karim: true, jo: true } }, { id: 'ex-e3', titre: 'Dormir jusqu\'à midi', de: 'jo', votes: { jo: true } }] }),
     ...(avant && { sondages: [{ id: 'ex-s1', question: 'On mange où le premier soir ?', de: 'karim', votes: { manon: 'a', jo: 'a' }, choix: [{ id: 'a', texte: 'Des crêpes au bord du canal' }, { id: 'b', texte: 'Une raclette à la maison' }] }] }),
   }
 }

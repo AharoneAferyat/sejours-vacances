@@ -6,6 +6,7 @@ import { cleFuseau } from '../utils/monnaies'
 import { exemple } from '../utils/exemple'
 import { datesOf, daysOf, seulementMoi } from '../utils/sejour'
 import { typeDe } from '../data/defaults'
+import { montreBloc } from '../utils/appareil'
 import { Icon } from './Elements'
 import { cuisiniers } from './Organisation'
 import '../styles/cartes.css'
@@ -418,7 +419,7 @@ function Horloge({ d, zone }) {
 export function SurPlace({ trip, complet, vid, lieu }) {
   const d = useHeure(), { weather } = useWeather(trip.lat, trip.lon), zone = useFuseau(trip.lat, trip.lon, weather?.zone), infos = useAlertes(complet, vid)
   const diff = zone ? avance(d, zone) - avance(d, ICI) : 0, jour = date(d, zone || undefined), chez = date(d)
-  const versMeteo = () => document.getElementById('meteo')?.scrollIntoView({ behavior: 'smooth' })
+  const versMeteo = () => montreBloc('meteo')
   return (
     <section className="q9-surplace">
       <div className="q9-in">

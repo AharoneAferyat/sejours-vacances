@@ -85,9 +85,28 @@ export function MonPaiement({ uid, trip, onClose }) {
   )
 }
 
+// Combien a été payé, quand ce n'est pas tout d'un coup. Renvoie la somme, ou '' si elle ne va pas.
+const partDe = (texte, max) => { const n = Math.round(nombreDe(texte) * 100) / 100; return n > 0 && n <= max ? n : '' }
+function Partie({ max, value, onChange }) {
+  const n = partDe(value, max)
+  return <div className="form-group"><label htmlFor="paie-partie">Combien ?</label><input id="paie-partie" type="number" inputMode="decimal" min="0" max={max} step="0.01" value={value} onChange={e => onChange(e.target.value)} placeholder="50" autoFocus />
+    <small role="status">{!value ? `Sur ${prix(max, 2)}.` : !n ? `Écris une somme entre 0,01 et ${prix(max, 2)}.` : n < max ? `Il restera ${prix(max - n, 2)}.` : 'Tout sera réglé.'}</small></div>
+}
+function ReglePartie({ dette, onRegle, onClose }) {
+  const [texte, setTexte] = useState(''), n = partDe(texte, dette.amount)
+  return (
+    <Fenetre titre={`${dette.from.name} rembourse ${dette.to.name}`} onClose={onClose} fermer="Annuler">
+      <form onSubmit={e => { e.preventDefault(); if (n) { onRegle(n); onClose() } }}>
+        <Partie max={dette.amount} value={texte} onChange={setTexte} />
+        <button className="q9-btn q9-jaune" style={{ width: '100%' }} disabled={!n}>Noter ce paiement</button>
+      </form>
+    </Fenetre>
+  )
+}
+
 // La personne qui doit : le site vérifie la dette, puis donne le lien ou l'IBAN
 export function Payer({ trip, dette, onRegle, onClose }) {
-  const [r, setR] = useState(null), qui = dette.to.name, somme = dette.amount
+  const [r, setR] = useState(null), [part, setPart] = useState(null), qui = dette.to.name, somme = part === null ? dette.amount : partDe(part, dette.amount) // part : null pour tout payer
   useEffect(() => {
     let la = true
     ;(async () => {
@@ -101,21 +120,23 @@ export function Payer({ trip, dette, onRegle, onClose }) {
   }, [trip.id, dette.to.id])
   const rien = r?.ok && !r.lien && !r.iban
   const demande = async () => {
-    const text = `Salut ${qui} ! Je te dois ${prix(somme, 2)} pour « ${trip.name} ». Note ton lien de paiement ou ton IBAN sur Wagon 9, dans Budget, « Comment me rembourser », et je te rembourse.`
+    const text = `Salut ${qui} ! Je te dois ${prix(dette.amount, 2)} pour « ${trip.name} ». Note ton lien de paiement ou ton IBAN sur Wagon 9, dans Budget, « Comment me rembourser », et je te rembourse.`
     try { if (navigator.share) return await navigator.share({ text }) } catch (e) { if (e.name === 'AbortError') return }
     copie(text, `Message copié. Colle-le à ${qui} où tu veux.`)
   }
   return (
     <Fenetre titre={`Rembourser ${qui}`} onClose={onClose}>
-      <p className="q9-a-payer">{prix(somme, 2)}</p>
+      <p className="q9-a-payer">{prix(somme || dette.amount, 2)}</p>
+      {part !== null && <Partie max={dette.amount} value={part} onChange={setPart} />}
+      <button className="q9-lien" onClick={() => setPart(part === null ? '' : null)}>{part === null ? 'Payer seulement une partie' : 'Tout payer'}</button>
       {!r && <p role="status">Je cherche ses coordonnées…</p>}
       {r?.erreur && <p role="alert">Je n'arrive pas à lire ses coordonnées pour l'instant. Demande-lui directement, puis touche « C'est réglé ».</p>}
       {rien && <><p>{qui} n'a pas encore noté comment se faire rembourser.</p><button className="q9-btn" onClick={demande}>Lui demander</button></>}
-      {r?.lien && <><a className="q9-btn q9-jaune q9-payer" href={lienAvecSomme(r.lien, somme)} target="_blank" rel="noreferrer">Payer sur {siteDe(r.lien)}</a><small className="q9-payer-lien">{lienAvecSomme(r.lien, somme)}</small></>}
+      {r?.lien && somme && <><a className="q9-btn q9-jaune q9-payer" href={lienAvecSomme(r.lien, somme)} target="_blank" rel="noreferrer">Payer sur {siteDe(r.lien)}</a><small className="q9-payer-lien">{lienAvecSomme(r.lien, somme)}</small></>}
       {r?.iban && <div className="q9-iban"><b>Par virement</b><p>{ecritIban(r.iban)}</p>{r.nom && <p>{r.nom}</p>}
-        <div className="q9-actions"><button className="q9-btn" onClick={() => copie(r.iban, 'IBAN copié')}>Copier l'IBAN</button><button className="q9-btn" onClick={() => copie(somme.toFixed(2).replace('.', ','), 'Somme copiée')}>Copier la somme</button></div></div>}
+        <div className="q9-actions"><button className="q9-btn" onClick={() => copie(r.iban, 'IBAN copié')}>Copier l'IBAN</button><button className="q9-btn" disabled={!somme} onClick={() => copie(somme.toFixed(2).replace('.', ','), 'Somme copiée')}>Copier la somme</button></div></div>}
       {(r?.lien || r?.iban) && <p className="q9-note">Vérifie le nom avant d'envoyer. Wagon 9 ne touche jamais à l'argent.</p>}
-      {r && <div className="form-group" style={{ marginTop: '1rem' }}><button className="q9-btn" style={{ width: '100%' }} onClick={() => { onRegle(); onClose() }}>C'est payé</button></div>}
+      {r && <div className="form-group" style={{ marginTop: '1rem' }}><button className="q9-btn" style={{ width: '100%' }} disabled={!somme} onClick={() => { onRegle(somme); onClose() }}>C'est payé</button></div>}
     </Fenetre>
   )
 }
@@ -308,6 +329,7 @@ export function Budget({ uid, trip, voyageurs, activeVoyageurId, onUpdate, onPro
   useEffect(() => { if (ouvre) { setShowAdd(true); onOuvert?.() } }, [ouvre])
   const [editing, setEditing] = useState(null) // dépense en cours de modification
   const [paie, setPaie] = useState(null) // la dette à rembourser, ou 'moi' pour mes coordonnées
+  const [partie, setPartie] = useState(null) // la dette payée en plusieurs fois
   const [ticket, setTicket] = useState(false)
   const [filtre, setFiltre] = useState('toutes')
   const [cherche, setCherche] = useState('')
@@ -351,7 +373,8 @@ export function Budget({ uid, trip, voyageurs, activeVoyageurId, onUpdate, onPro
     if (!await demander(e.settled ? 'Annuler ce remboursement ?' : 'Supprimer cette dépense ?')) return
     annulable(e.settled ? 'Remboursement annulé' : 'Dépense supprimée', () => (e.type === 'common' ? onUpdate({ expenses: toutes.filter(x => x.id !== e.id) }) : savePerso(perso.filter(x => x.id !== e.id))))
   }
-  const regler = d => ajouter({ id: 'exp_settle_' + Date.now(), label: `${d.from.name} a remboursé ${d.to.name}`, amount: d.amount, category: 'autre', type: 'common', payerId: d.from.id, participants: [d.to.id], dayId: '', date: '', settled: true, createdAt: Date.now() })
+  const verse = d => somme(rendus.filter(e => e.payerId === d.from.id && e.participants?.length === 1 && e.participants[0] === d.to.id))
+  const regler = (d, n = d.amount) => ajouter({ id: 'exp_settle_' + Date.now(), label: `${d.from.name} a remboursé ${d.to.name}`, amount: n, category: 'autre', type: 'common', payerId: d.from.id, participants: [d.to.id], dayId: '', date: '', settled: true, createdAt: Date.now() })
 
   // Un petit mot tout prêt pour récupérer son argent
   const relance = async d => {
@@ -400,13 +423,15 @@ export function Budget({ uid, trip, voyageurs, activeVoyageurId, onUpdate, onPro
             <h2>Qui doit combien</h2>
             <p>Chacun paie pour ce qu'il partage, selon les jours où il est là.</p>
             <ul className="q9-soldes">{gens.filter(v => !v.parti || Math.abs(balances[v.id]) > 0.05).map(v => <li key={v.id}><span>{OPTIONS.avatars && <Visage v={v} taille={34} />}{v.name}{v.parti && ' (parti)'}</span><b>{balances[v.id] > 0.05 ? `reçoit ${prix(balances[v.id])}` : balances[v.id] < -0.05 ? `doit ${prix(-balances[v.id])}` : 'à jour'}</b></li>)}</ul>
+            <div className="q9-actions">
             {OPTIONS.rembourser && uid && voyageurs.length > 1 && <button className="q9-lien" onClick={() => setPaie('moi')}>Comment me rembourser</button>}
             {OPTIONS.ticketSejour && communes.length > 0 && <button className="q9-btn" onClick={() => setTicket(true)}>Imprimer le ticket du séjour</button>}
+            </div>
           </div>
           <div>
             {debts.length === 0 ? <p className="q9-vide-liste">Tout le monde est quitte.</p> : (
               <ul className="q9-lignes">
-                {debts.map(d => <li key={d.from.id + d.to.id}><b>{d.from.name} rembourse {d.to.name}</b><b>{prix(d.amount)}</b>{OPTIONS.rembourser && uid && d.from.id === activeVoyageurId && d.to.uid && <button className="q9-btn q9-jaune" onClick={() => setPaie(d)}>Rembourser</button>}<button className="q9-lien" onClick={() => regler(d)}>C'est réglé</button>{OPTIONS.relance && d.to.id === activeVoyageurId && !d.from.parti && <button className="q9-lien" onClick={() => relance(d)}>Lui rappeler</button>}</li>)}
+                {debts.map(d => <li key={d.from.id + d.to.id}><b>{d.from.name} rembourse {d.to.name}</b><b>{prix(d.amount)}</b>{verse(d) > 0 && <span>Déjà versé : {prix(verse(d))}</span>}<span className="q9-outils">{OPTIONS.rembourser && uid && d.from.id === activeVoyageurId && d.to.uid && <button className="q9-btn q9-jaune" onClick={() => setPaie(d)}>Rembourser</button>}<button className="q9-lien" onClick={() => regler(d)}>C'est réglé</button><button className="q9-lien" onClick={() => setPartie(d)}>Payé en partie</button>{OPTIONS.relance && d.to.id === activeVoyageurId && !d.from.parti && <button className="q9-lien" onClick={() => relance(d)}>Lui rappeler</button>}</span></li>)}
               </ul>
             )}
             {rendus.length > 0 && (
@@ -456,7 +481,8 @@ export function Budget({ uid, trip, voyageurs, activeVoyageurId, onUpdate, onPro
 
       {ticket && <TicketSejour trip={trip} onClose={() => setTicket(false)} />}
       {paie === 'moi' && <MonPaiement uid={uid} trip={trip} onClose={() => setPaie(null)} />}
-      {paie?.to && <Payer trip={trip} dette={paie} onRegle={() => regler(paie)} onClose={() => setPaie(null)} />}
+      {paie?.to && <Payer trip={trip} dette={paie} onRegle={n => regler(paie, n)} onClose={() => setPaie(null)} />}
+      {partie && <ReglePartie dette={partie} onRegle={n => regler(partie, n)} onClose={() => setPartie(null)} />}
       {showAdd && <AddExpenseForm trip={trip} voyageurs={voyageurs} days={days} notees={[...toutes, ...perso]} onAdd={ajouter} onClose={() => setShowAdd(false)} currentVoyageurId={activeVoyageurId} />}
       {editing && <AddExpenseForm trip={trip} voyageurs={voyageurs} days={days} initial={editing} onAdd={modifier} onClose={() => setEditing(null)} currentVoyageurId={activeVoyageurId} />}
     </>
