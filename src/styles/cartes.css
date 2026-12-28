@@ -1,0 +1,59 @@
+/* Le plan du séjour et la carte des voyages : le même fond de nuit, les mêmes lignes */
+.q9-appli section.q9-plan { position: relative; overflow: hidden; background: #0b1137; color: #fff; }
+.q9-plan-monts { position: absolute; left: 0; bottom: 0; width: 100%; height: min(300px, 45%); }
+.q9-appli section.q9-plan > .q9-in { position: relative; display: grid; grid-template: "texte carte" auto "fiche carte" 1fr / 340px minmax(0, 1fr); gap: 20px 32px; align-items: start; }
+.q9-plan-texte { grid-area: texte; min-width: 0; } .q9-plan-texte p { margin: 10px 0 0; color: #e4e1ee; }
+.q9-plan-carte { grid-area: carte; position: relative; min-width: 0; } .q9-plan-carte > svg { position: absolute; inset: 0; display: block; }
+.q9-plan-puces { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.q9-plan-puces button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 15px; border: 2px solid #7c88bb; border-radius: 22px; background: #0b1137; color: #fff; font: 700 16px Figtree, sans-serif; cursor: pointer; }
+.q9-plan-puces button:hover { border-color: #fff; } .q9-plan-puces [aria-pressed=true] { border-color: #fff; background: #fff; color: var(--encre); }
+.q9-plan-puces i { flex: none; width: 14px; height: 14px; border: 1px solid var(--encre); border-radius: 7px; }
+.q9-plan-pages { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-weight: 700; } .q9-plan-pages span { min-width: 0; text-align: center; }
+.q9-plan-pages button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 2px solid #fff; border-radius: 22px; background: #0b1137; color: #fff; cursor: pointer; } .q9-plan-pages button:disabled { opacity: .35; cursor: default; }
+.q9-plan-carte path, .q9-plan-carte circle, .q9-plan-arret { transition: opacity .25s; } .q9-plan-carte .pale { opacity: .22; }
+.q9-plan-train { transition: transform .8s cubic-bezier(.3, .7, .2, 1); }
+.q9-plan-arret { position: absolute; width: var(--w); padding: 2px; border: 0; border-radius: 8px; background: none; color: #fff; text-align: center; cursor: pointer; }
+.q9-plan-arret::before { content: ''; position: absolute; width: 44px; height: 44px; } /* le rond se touche aussi */
+.q9-plan-arret span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 700 16px/1.2 Figtree, sans-serif; overflow-wrap: break-word; }
+.q9-appli .q9-plan .q9-plan-arret small { display: block; margin-top: 2px; color: #d5dbf2; font: 500 15px/1.2 Figtree, sans-serif; }
+.q9-plan-arret:hover span, .q9-plan-arret[aria-pressed=true] span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.q9-plan-arret.bas { transform: translate(-50%, 17px); } .q9-plan-arret.bas::before { bottom: 100%; left: calc(50% - 22px); margin-bottom: -5px; }
+.q9-plan-arret.haut { transform: translate(-50%, calc(-100% - 17px)); } .q9-plan-arret.haut::before { top: 100%; left: calc(50% - 22px); margin-top: -5px; }
+.q9-plan-arret.droite { transform: translate(18px, -50%); text-align: left; } .q9-plan-arret.droite::before { right: 100%; top: calc(50% - 22px); margin-right: -4px; }
+.q9-plan-arret.gauche { transform: translate(calc(-100% - 18px), -50%); text-align: right; } .q9-plan-arret.gauche::before { left: 100%; top: calc(50% - 22px); margin-left: -4px; }
+.q9-plan-hub { position: absolute; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-bottom: 4px; font: 800 25px/1.05 var(--titre); overflow-wrap: anywhere; }
+.q9-plan-hub.gauche { transform: translate(-100%, -50%); text-align: right; } .q9-plan-hub.dessus { transform: translate(-100%, calc(-100% - 14px)); } .q9-plan-hub.bas { transform: translateX(-50%); width: max-content; text-align: center; font-size: 23px; }
+.q9-plan-fiche { grid-area: fiche; position: relative; padding: 18px 20px; border-radius: 18px; background: #fff; color: var(--encre); }
+.q9-appli .q9-plan .q9-plan-fiche small { display: block; color: #b5321a; font-size: 15px; font-weight: 700; } .q9-appli .q9-plan-fiche h3 { margin: 6px 0; font: 800 28px/1.05 var(--titre); overflow-wrap: anywhere; }
+.q9-plan .q9-plan-fiche p { margin: 0 0 4px; color: inherit; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.q9-plan-fiche > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; } .q9-appli section .q9-plan-fiche .q9-btn { min-height: 46px; margin: 0; padding: 0 18px; font-size: 16px; }
+@media (max-width: 1020px) {
+  .q9-appli section.q9-plan > .q9-in { grid-template: "texte" "carte" "fiche" / minmax(0, 1fr); gap: 18px; }
+  .q9-plan-monts { height: 220px; bottom: 80px; }
+}
+@media (prefers-reduced-motion: reduce) { .q9-plan-train, .q9-plan-carte * { transition: none; } }
+/* Ton réseau */
+.q9-reseau { position: relative; display: grid; grid-template: "texte carte" auto "billet carte" 1fr / 360px minmax(0, 1fr); gap: 20px 0; margin-bottom: 28px; overflow: hidden; border-radius: 22px; background: #0b1137; color: #fff; }
+.q9-reseau-texte { grid-area: texte; min-width: 0; padding: 28px 0 0 28px; } .q9-carnet .q9-reseau h2 { margin: 0; color: #fff; } .q9-reseau-texte > p { margin: 10px 0 0; color: #e4e1ee; }
+.q9-reseau .q9-reseau-texte .q9-lien { margin-top: 14px; color: #fff; text-align: left; }
+.q9-reseau-carte { grid-area: carte; position: relative; min-width: 0; overflow: hidden; } .q9-reseau-carte > svg { position: absolute; inset: 0; display: block; }
+.q9-reseau-depart { margin-top: 18px; } .q9-reseau-depart label { display: block; margin-bottom: 6px; color: #fff; font-weight: 700; } .q9-reseau-depart > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.q9-reseau-depart input { flex: 1 1 130px; min-width: 0; min-height: 48px; padding: 0 14px; border: 2px solid #fff; border-radius: 12px; background: #fff; color: var(--encre); font: 500 16px Figtree, sans-serif; }
+.q9-appli .q9-reseau-depart .q9-btn { min-height: 48px; margin: 0; padding: 0 16px; font-size: 16px; } .q9-appli .q9-reseau-depart small { display: block; margin-top: 8px; color: #d5dbf2; font-size: 15px; } .q9-reseau-depart p { display: flex; gap: 18px; margin: 0; }
+.q9-reseau-gare { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 22px; background: none; color: #fff; cursor: pointer; }
+.q9-reseau-nom { --e: 17px; position: absolute; left: 22px; top: 22px; width: max-content; max-width: 260px; font: 800 24px/1 var(--titre); text-align: left; text-shadow: 0 0 5px #0b1137, 0 0 5px #0b1137, 0 0 3px #0b1137; pointer-events: none; }
+.q9-reseau-carte > .q9-reseau-nom.cache { display: none; } .q9-reseau-nom.dessus { z-index: 2; padding: 4px 8px; border-radius: 8px; background: #0b1137; }
+.q9-appli .q9-reseau .q9-reseau-nom small { display: block; margin-top: 2px; color: #d5dbf2; font: 600 14px/1.1 Figtree, sans-serif; }
+.q9-reseau-nom.droite { transform: translate(var(--e), -50%); } .q9-reseau-nom.gauche { transform: translate(calc(-100% - var(--e)), -50%); text-align: right; } .q9-reseau-nom.haut { transform: translate(-50%, calc(-100% - var(--e))); text-align: center; } .q9-reseau-nom.bas { transform: translate(-50%, var(--e)); text-align: center; }
+.q9-reseau-nom.bas-gauche { transform: translate(calc(-100% + 10px), var(--e)); text-align: right; } .q9-reseau-nom.bas-droite { transform: translate(-10px, var(--e)); } .q9-reseau-nom.haut-gauche { transform: translate(calc(-100% + 10px), calc(-100% - var(--e))); text-align: right; } .q9-reseau-nom.haut-droite { transform: translate(-10px, calc(-100% - var(--e))); }
+.q9-reseau-gare:hover .q9-reseau-nom, .q9-reseau-gare[aria-pressed=true] .q9-reseau-nom { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.q9-reseau-vide { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; }
+.q9-reseau-billet { grid-area: billet; align-self: start; min-width: 0; margin: 0 0 28px 28px; overflow: hidden; border-radius: 18px; background: #fff; color: var(--encre); } .q9-carnet .q9-reseau-billet > b { display: block; padding: 9px 20px; background: #c93a1b; color: #fff; font: 700 15px/1.3 Figtree, sans-serif; }
+.q9-reseau-billet > div { padding: 14px 20px 18px; } .q9-appli .q9-reseau-billet h3 { margin: 0; font: 800 28px/1.05 var(--titre); overflow-wrap: anywhere; } .q9-reseau-billet p { margin: 6px 0 0; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; } .q9-appli section .q9-reseau-billet .q9-btn { min-height: 46px; margin: 12px 0 0; font-size: 16px; }
+.q9-reseau-aussi .q9-lien { display: block; text-align: left; }
+@media (max-width: 1020px) {
+  .q9-reseau { grid-template: "texte" "carte" "billet" / minmax(0, 1fr); gap: 14px; } .q9-reseau-texte { padding: 22px 20px 0; } .q9-reseau-billet { margin: 0 16px 16px; }
+}
+@media (max-width: 500px) { .q9-reseau-nom { font-size: 21px; } }
+/* Installer le site */
+.q9-appli .q9-compte .q9-etapes { display: grid; gap: 6px; margin: 10px 0 0; padding-left: 22px; list-style: decimal; } .q9-appli .q9-compte .q9-etapes li { color: var(--gris); font-size: 16px; line-height: 1.5; } .q9-etapes li::marker { color: var(--rouge); font-weight: 700; }
