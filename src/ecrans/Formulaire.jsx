@@ -7,7 +7,7 @@ import { avertir, demander } from '../utils/dire'
 import { DECORS, decorDe, couleurs, Paysage } from './Dessins'
 import { rangeEtapes } from '../utils/actions'
 import { MonnaieEtape } from './Monnaies'
-import { geocodeAddress } from '../hooks/useWeather'
+import { situe } from '../hooks/useWeather'
 import { invitedDaysOf, inviteEmail } from '../firebase'
 import { tripDates } from '../utils/sejour'
 
@@ -46,22 +46,21 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
   const [geocoding, setGeocoding] = useState(false)
   const [geoResult, setGeoResult] = useState(null)
   // Nouvelle ville : l'ancienne position ne vaut plus rien, elle sera recherchée automatiquement
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v, ...(k === 'destination' && v !== f.destination ? { lat: null, lon: null, devise: '' } : {}) }))
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v, ...(k === 'destination' && v !== f.destination ? { lat: null, lon: null, devise: '' } : {}), ...(k === 'accommodation' && v !== f.accommodation ? { lat: null, lon: null } : {}) }))
 
   const nbDays = form.startDate && form.endDate && form.endDate >= form.startDate
     ? getDaysBetween(form.startDate, form.endDate).length : null
 
   const handleGeocode = async () => {
-    const addr = form.accommodation || form.destination
-    if (!addr) return avertir("Écris d'abord une ville ou une adresse")
+    if (!form.accommodation.trim() && !form.destination.trim()) return avertir("Écris d'abord une ville ou une adresse")
     setGeocoding(true)
-    const res = await geocodeAddress(addr)
+    const res = await situe(form.accommodation, form.destination)
     setGeocoding(false)
     if (res) {
-      setGeoResult(res.name)
+      setGeoResult(res)
       setForm(f => ({ ...f, lat: res.lat, lon: res.lon }))
     } else {
-      avertir('Adresse introuvable. Vérifie le nom de la ville')
+      avertir(form.destination.trim() ? 'Adresse introuvable. Vérifie le nom de la ville' : "Adresse introuvable. Écris la ville dans 'Destination', elle suffit pour la météo")
     }
   }
 
@@ -180,11 +179,12 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginBottom: '.9rem' }}>
           <button className="btn btn-primary" onClick={handleGeocode} disabled={geocoding} style={{ fontSize: '.8rem' }}>
-            {geocoding ? 'Je cherche…' : 'Localiser pour la météo'}
+            {geocoding ? 'Je cherche…' : 'Trouver sur la carte'}
           </button>
           {form.lat && (
             <span style={{ fontSize: '.8rem', color: 'var(--green)', fontWeight: 500 }}>
-              Trouvé : {geoResult ? geoResult.split(',')[0] : `${form.lat?.toFixed(3)}, ${form.lon?.toFixed(3)}`}
+              Trouvé : {geoResult ? geoResult.name.split(',').slice(0, geoResult.ville ? 1 : 3).join(',') : `${form.lat?.toFixed(3)}, ${form.lon?.toFixed(3)}`}
+              {geoResult?.ville && form.accommodation.trim() && ' (la ville seulement : la carte ne connaît pas cette rue)'}
             </span>
           )}
         </div>
@@ -241,7 +241,7 @@ export function TripForm({ initial: brut, actuel, onSave, onClose, onImport }) {
                   <div className="form-group"><ChampDate etiquette="Départ de l\'étape" vide="Départ" value={ed.endDate} du={ed.startDate} au={ed.endDate} ouvre={ed.startDate || form.endDate} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, endDate: e.target.value } : d))} /></div>
                 </div>
                 <div className="form-group" style={{ marginBottom: '.3rem' }}>
-                  <input name="q9-hebergement-optionnel" value={ed.accommodation} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, accommodation: e.target.value } : d))} placeholder="Hébergement (optionnel)" style={{ fontSize: '.82rem' }} />
+                  <input name="q9-hebergement-optionnel" value={ed.accommodation} onChange={e => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, accommodation: e.target.value, lat: null, lon: null } : d))} placeholder="Hébergement (optionnel)" style={{ fontSize: '.82rem' }} />
                 </div>
                 {OPTIONS.monnaies && <div className="form-group" style={{ marginBottom: '.4rem' }}><MonnaieEtape etape={ed} value={ed.devise} onChange={devise => setExtraDests(prev => prev.map((d, i) => i === idx ? { ...d, devise } : d))} /></div>}
                 <div style={{ display: 'flex', gap: '.3rem', flexWrap: 'wrap' }}>

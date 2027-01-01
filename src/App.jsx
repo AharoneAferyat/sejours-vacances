@@ -9,7 +9,7 @@ import { retire, monCout, seulementMoi, datesOf, isPartial, isThere, tripDates, 
 import { TripHeader, gareDe, useTrain } from './ecrans/EnTete'
 import { passe, montreLigne, useEnLigne, entretient } from './utils/appareil'
 import { JoinTripModal, Landing } from './ecrans/Accueil'
-import { useWeather, geocodeAddress } from './hooks/useWeather'
+import { useWeather, situe } from './hooks/useWeather'
 import { cleFuseau } from './utils/monnaies'
 import { aEmporter, surAffaire } from './utils/bagages'
 import { Logo, Vide, Volets } from './ecrans/Elements'
@@ -178,21 +178,21 @@ function Appli({ store, inscrire, onExemple }) {
   // Chaque écran s'ouvre en haut : on voit le train arriver
   useEffect(() => { window.scrollTo(0, 0); if (tab !== 'ai') setDemandeIA('') }, [tab])
 
-  // Le lieu est trouvé tout seul à partir du nom de la destination : c'est ce qui permet la météo
-  const lieu = trip && !isAdminManaging && !verrouille(trip, store.uid) && !(destLat && destLon) ? (destName || destAccommodation).trim() : ''
+  // Le lieu est trouvé tout seul, au logement si on a son adresse, sinon à la ville : c'est ce qui permet la météo et les distances
+  const lieu = trip && !isAdminManaging && !verrouille(trip, store.uid) && !(destLat && destLon) ? [(isMultiDest ? activeDest?.accommodation : destAccommodation) || '', destName] : null
   const lieuxCherches = useRef(new Set())
   useEffect(() => {
-    const cle = `${trip?.id}|${activeDest?.id}|${lieu}`
-    if (!lieu || lieuxCherches.current.has(cle)) return
+    const cle = `${trip?.id}|${activeDest?.id}|${lieu?.join('|')}`
+    if (!lieu?.join('').trim() || lieuxCherches.current.has(cle)) return
     lieuxCherches.current.add(cle)
-    geocodeAddress(lieu).then(res => {
+    situe(...lieu).then(res => {
       if (!res) return
       const pos = { lat: res.lat, lon: res.lon }
       store.updateTrip(trip.id, t => (isMultiDest
         ? { destinations: (t.destinations || []).map(d => (d.id === activeDest.id ? { ...d, ...pos } : d)) }
         : pos))
     })
-  }, [trip?.id, activeDest?.id, lieu])
+  }, [trip?.id, activeDest?.id, lieu?.join('|')])
 
   const vid = isAdminManaging ? (trip?.voyageurs?.some(v => v.id === adminVid) ? adminVid : (trip?.voyageurs?.find(v => v.uid === admin.uid) || trip?.voyageurs?.[0])?.id || null) : store.activeVoyageurId
 
@@ -431,7 +431,7 @@ function Appli({ store, inscrire, onExemple }) {
         {tab === 'ai' && trip && (
           <section className="q9-rouge"><div className="q9-in q9-etroit"><div className="q9-carte">
             <RechercheIA
-              trip={trip} destination={destName || trip.name} days={destDays}
+              trip={trip} destination={destName || trip.name} logement={destAccommodation} days={destDays}
               targetDayId={null}
               onSelectActivity={handleAIResult} onRetire={(dayId, actId) => surActivite(dayId, actId, () => [])}
               onClose={() => setTab('planning')}
@@ -504,7 +504,7 @@ function Appli({ store, inscrire, onExemple }) {
       {showAI && trip && (
         <RechercheIA
           trip={trip}
-          destination={destName || trip.name}
+          destination={destName || trip.name} logement={destAccommodation}
           days={destDays}
           targetDayId={aiTargetDayId}
           onSelectActivity={handleAIResult} onRetire={(dayId, actId) => surActivite(dayId, actId, () => [])}

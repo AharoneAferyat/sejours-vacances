@@ -6,6 +6,7 @@ import { Faits, Details } from './Planning'
 import { exemple } from '../utils/exemple'
 import { demandeIA, panneIA } from '../utils/ia'
 import { avertir } from '../utils/dire'
+import { sansSecrets } from '../utils/question'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -77,7 +78,7 @@ function PlanningDayCard({ dayPlan, dayObj, onAccept, onRefuse, onAlternative, s
 
 // ── Composant principal ───────────────────────────────────────────────────────
 
-export function AIRandoSearch({ trip, destination, days, targetDayId, onSelectActivity, onRetire, onClose, demande = '', inline = false }) {
+export function AIRandoSearch({ trip, destination, logement = '', days, targetDayId, onSelectActivity, onRetire, onClose, demande = '', inline = false }) {
   const [mode, setMode] = useState('search') // 'search' | 'planning'
 
   // Mode recherche libre
@@ -97,6 +98,9 @@ export function AIRandoSearch({ trip, destination, days, targetDayId, onSelectAc
 
   // ── Mode recherche libre ──
 
+  // Les idées partent du logement, quand son adresse est notée
+  const pres = logement.trim() && `Logement: ${sansSecrets(logement).slice(0, 200)}. C'est le point de départ. Sauf demande contraire, propose d'abord ce qui est proche, et commence "subtitle" par le trajet approximatif depuis le logement (exemple : "Environ 10 min à pied").`
+
   // Sans les dates, l'IA proposerait une baignade en décembre, et « demain » ne voudrait rien dire
   const quand = () => {
     const vise = targetDayId && days?.find(d => d.id === targetDayId), l = days?.filter(d => d.date) || []
@@ -109,7 +113,7 @@ export function AIRandoSearch({ trip, destination, days, targetDayId, onSelectAc
     const existingActs = days?.flatMap(d => d.activities?.map(a => a.title) || []).join(', ') || 'aucune'
     const prompt = `Tu es un expert en activités de voyage à ${destination || 'France'}.
 Recherche: "${query}"
-Lieu: ${destination || 'France'}
+Lieu: ${destination || 'France'}${pres ? `\n${pres}` : ''}
 Dates: ${quand()}
 Activités DÉJÀ planifiées (NE PAS reproposer celles-ci ni des variantes trop similaires): ${existingActs}
 
@@ -157,9 +161,8 @@ RÈGLES IMPORTANTES:
     const voyageurs = trip?.voyageurs?.length || 1
     const budget = trip?.monBudget ? `budget ${trip.monBudget} € par personne` : 'budget non précisé'
     const dateRange = days?.length ? `du ${formatDate(days[0]?.date)} au ${formatDate(days[days.length-1]?.date)}` : ''
-    const accom = ''
     const existingActs = days?.flatMap(d => d.activities?.map(a => a.title) || []).join(', ') || 'aucune'
-    return `Lieu: ${destination}, ${dateRange}, ${voyageurs} voyageur(s), ${budget}${accom ? ', ' + accom : ''}. Activités déjà planifiées: ${existingActs}.`
+    return `Lieu: ${destination}, ${dateRange}, ${voyageurs} voyageur(s), ${budget}. Activités déjà planifiées: ${existingActs}.${pres ? ` ${pres}` : ''}`
   }
 
   const generatePlanning = async () => {
@@ -271,7 +274,7 @@ Réponds UNIQUEMENT avec un objet JSON:
       <div className={inline ? 'q9-ia-page' : 'modal'} style={{ maxWidth: inline ? undefined : 600 }}>
         {!inline && <>
           <h2 className="q9-titre">Que faire à {destination || 'destination'} ?</h2>
-          <p className="q9-ia-aide">L'IA connaît ta destination et ce qui est déjà prévu. Tu as 30 demandes par jour.</p>
+          <p className="q9-ia-aide">L'IA connaît ta destination, ton logement et ce qui est déjà prévu. Tu as 30 demandes par jour.</p>
         </>}
 
         {/* Sélecteur de mode */}

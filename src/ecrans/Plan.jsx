@@ -162,9 +162,11 @@ async function pres(adresse, ville) {
 }
 
 // « Environ 8 minutes à pied depuis le logement ». Vide si on ne sait pas, ou si c'est trop loin pour que ça aide.
-export async function depuisLogement(lieu, logement, ville) {
+export async function depuisLogement(lieu, logement, ville, pos) {
   if (!lieu || !logement) return ''
-  const [a, b] = await Promise.all([pres(lieu, ville), pres(logement, ville)])
+  let [a, b] = await Promise.all([pres(lieu, ville), pres(logement, ville)])
+  // Rue inconnue sous cette écriture : la position du séjour sert, si elle a été trouvée plus finement que la ville
+  if (!b && pos?.lat && ville) { const centre = await trouve(ville); if (centre && distanceKm(centre, pos) > .05) b = pos }
   if (!a || !b) return ''
   const km = distanceKm(a, b) * 1.3 // les rues ne vont pas tout droit
   if (km > 80) return ''
@@ -472,7 +474,7 @@ function Carte({ trip, monDebut, lieu, choisi, prochain, onDetail }) {
   useEffect(() => {
     let la = true
     setPied('')
-    if (ou && !exemple.actif) depuisLogement(ou, trip.accommodation, lieu).then(t => la && setPied(t))
+    if (ou && !exemple.actif) depuisLogement(ou, trip.accommodation, lieu, { lat: trip.lat, lon: trip.lon }).then(t => la && setPied(t))
     return () => { la = false }
   }, [ou, trip.accommodation, lieu])
   const quand = `${jourSemaine(ligne.date)}${arret.startTime ? ` ${heureDite(arret.startTime)}` : ''}`
